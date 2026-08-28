@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZenOffice</title>
+<!--
+============================================================================
+ZENOFFICE — AI GUIDE
+============================================================================
+This single HTML file is a complete offline office suite: Slides, Docs,
+Sheets and PDF. All user content lives in ONE plain-JSON block directly
+below this comment:
+
+    <script type='application/json' id='zenoffice-data'> ... </script>
+
+To CREATE or EDIT documents as an AI assistant, edit only that JSON block.
+Everything else in the file is the application and must not be changed.
+Escape "<" as \u003c inside JSON strings (never emit a literal "</script").
+
+WORKSPACE SCHEMA
+  { "zenoffice": 1, "id": "ws-…", "title": "Workspace name", "docs": [ … ] }
+
+Each entry in "docs" is one document. Give every object a unique "id".
+
+SLIDES  — { "id", "type": "slides", "name", "slides": [Slide] }
+  Slide  — { "id", "background": "#rrggbb", "theme"?, "notes"?: "speaker notes",
+             "elements": [Element] }
+  Coordinate space is 1280 x 720, origin top-left, everything in px. Kinds:
+  text  — { "id", "kind": "text", "x","y","w","h", "text": "line1\nline2",
+            "fontSize": 28, "bold": false, "italic": false, "underline": false,
+            "color": "#111827", "align": "left|center|right",
+            "font": "sans|serif|mono", "rotate": 0, "opacity": 1 }
+  shape — { "id", "kind": "shape",
+            "shape": "rect|ellipse|triangle|diamond|hexagon|star|line|arrow",
+            "x","y","w","h", "fill": "#4f46e5", "stroke", "strokeWidth", "radius", "rotate" }
+  image — { "id", "kind": "image", "x","y","w","h", "src": "data:image/…",
+            "fitMode": "contain|cover" }
+  table — { "id", "kind": "table", "x","y","w","h", "header": true,
+            "rows": [["A","B"],["1","2"]], "fontSize": 20, "color",
+            "headerFill"?: paint, "headerColor"?, "colColors"?: ["#..",…],
+            "zebra"?: paint, "fill"?: paint, "stroke"?, "strokeWidth"?,
+            "radius"?, "firstColBold"?, "firstColColor"? }
+  chart — { "id", "kind": "chart", "chart": "bar|line|pie|area|scatter",
+            "x","y","w","h", "title", "labels": ["A","B"],
+            "series": [ { "name": "S1", "color": "#4f46e5", "data": [1,2] } ] }
+  Themes you can name in "theme": light, midnight, paper, forest, berry, slate.
+
+  PAINT — "background", a shape "fill" and a text "color" accept either a CSS
+  colour string or a gradient:
+    { "gradient": { "angle": 135, "stops": [ ["#04091a", 0], ["#1e3a8a", 1] ] } }
+    { "gradient": { "type": "radial", "cx": 0.5, "cy": 0.35, "r": 0.85,
+                    "stops": [ ["#1e3a8a", 0], ["#04091a", 1] ] } }
+  GLOW — any element: "glow": "#38bdf8", "glowSize": 30.
+  ANIMATION — any element: "anim": { "type": …, "delay": 0, "duration": 700 }
+    types: fade fadeUp fadeDown slideL slideR zoom pop blurIn wipe glow
+    Stagger delays ~120-180ms apart so a slide assembles itself.
+  Slide transition: "transition": "fade|slideL|slideR|zoom|none".
+  Animations play in present mode (and the ▶ Anim button), never while editing.
+
+  Tips: title ≈ fontSize 44-68 bold; body ≈ 22-28. Keep margins ≥ 60px and
+  never overlap two elements. One idea per slide beats a wall of bullets.
+
+DOC     — { "id", "type": "doc", "name", "blocks": [Block], "comments"?: [...] }
+  Block — { "id",
+            "kind": "h1|h2|h3|p|quote|code|bullet|number|todo|divider|callout|
+                     table|image|toc|pagebreak",
+            "text": "plain text",
+            "runs":  [ { "text": "…", "bold": true, "italic": true,
+                         "underline": true, "strike": true, "code": true,
+                         "color": "#b91c1c", "link": "https://…" } ],
+            "indent"?: 0-5,            // list nesting
+            "checked"?: false,         // todo
+            "lang"?: "js",             // code (js/ts/json/html/css/python/shell/sql)
+            "icon"?: "💡",             // callout
+            "title"?: "Contents",      // toc
+            "rows"?, "header"?,        // table
+            "src"?, "caption"? }       // image
+  If "runs" is present, the concatenated run texts MUST equal "text".
+
+SHEET   — { "id", "type": "sheet", "name", "sheets": [Tab] }
+  Tab   — { "id", "name": "Sheet1", "rows": 100, "cols": 26,
+            "colWidths": { "2": 160 },              // colIndex -> px
+            "frozenRows"?, "frozenCols"?, "hiddenRows"?: [n],
+            "rules"?: [ { "range": "A1:D20",
+                          "when": "gt|lt|eq|between|contains|empty|notEmpty",
+                          "v1", "v2", "bg", "color", "bold" } ],
+            "charts"?: [ { "id", "chart": "bar", "x", "y", "w", "h", "range": "A1:C5" } ],
+            "cells": { "R,C": Cell } }              // key "row,col", 0-based
+  Cell  — { "v": "raw input",   // "42", "hello", "=SUM(A1:A9)"
+            "style": { "bold", "italic", "align": "left|center|right",
+                       "color", "bg", "format": "number|percent|currency|date" } }
+  Formulas start with "=". Refs: A1, $A$1, ranges A1:B9, cross-tab Sheet2!A1.
+  ~150 functions incl. SUM AVERAGE MIN MAX COUNT COUNTIF SUMIF SUMIFS COUNTIFS
+  IF IFS SWITCH IFERROR IFNA AND OR NOT ROUND ABS SQRT POWER MOD SUMPRODUCT
+  MEDIAN STDEV VAR LARGE SMALL RANK PERCENTILE CORREL CONCAT TEXT VALUE FIND
+  SEARCH SUBSTITUTE REPLACE LEFT RIGHT MID LEN UPPER LOWER TRIM PROPER TEXTJOIN
+  TODAY NOW DATE YEAR MONTH DAY WEEKDAY EOMONTH EDATE DATEDIF NETWORKDAYS
+  VLOOKUP HLOOKUP XLOOKUP INDEX MATCH CHOOSE OFFSET SORT UNIQUE FILTER
+  TRANSPOSE PMT FV PV RATE NPER NPV IRR ISERROR ISBLANK ISNUMBER.
+
+PDF     — { "id", "type": "pdf", "name", "data": "base64 of the .pdf bytes",
+            "annotations": [ { "id", "page": 0, "kind": "highlight|note|text|ink|rect|arrow",
+                               "color": "#ffd400", "text"?,
+                               // PDF user space, y measured from the page BOTTOM
+                               "rects"? , "x"?, "y"?, "w"?, "h"?, "x2"?, "y2"?, "points"? } ] }
+
+WORKFLOWS FOR AI ASSISTANTS
+  • File-based agents (Claude Code, Codex, Cursor): edit the JSON block in
+    place and save. If the user already has the file open, they do NOT need to
+    reload: ZenOffice can re-read the file and merge your changes in live,
+    keeping their place (⌘K → "Watch the file for agent edits", or
+    "Check the file on disk for agent edits").
+  • Chat round-trip: ask the user to click "Copy JSON" in the app, paste it
+    to you, return the edited JSON, and they click "Paste JSON" to apply it.
+  • In-app AI panel (⌘J): changes are applied like a collaborator's — slide by
+    slide, with the slide being written locked, and the user can click or press
+    Stop at any moment to take over. Keep ids stable so only what you actually
+    changed is touched.
+  • KEEP IDS STABLE. ZenOffice fingerprints every slide, so on the next reload it
+    marks exactly what you changed and jumps the user there. Rewriting ids for
+    untouched slides makes everything look changed and destroys that signal.
+The app validates the JSON on load and reports problems instead of crashing.
+============================================================================
+-->

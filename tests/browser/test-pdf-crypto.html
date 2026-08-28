@@ -1,0 +1,295 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ZenOffice — PDF crypto tests</title>
+<pre id="out"></pre>
+<script>window.Zen = { editors: {}, exporters: {} };</script>
+<script src="../../src/71-pdf-crypto.js"></script>
+<script>
+/* Run with:
+     python3 -m http.server 8765 --directory <repo root>
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+       --disable-gpu --virtual-time-budget=60000 --dump-dom \
+       "http://localhost:8765/tests/browser/test-pdf-crypto.html" | grep -oE 'ZENTEST.*'
+   Fixtures come from gen-pdf-crypto-cases.py (pikepdf/qpdf). */
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const log = s => { out.textContent += s + '\n'; };
+function ok(name, cond, detail) {
+  if (cond) { pass++; log('ZENTEST pass ' + name); }
+  else { fail++; log('ZENTEST FAIL ' + name + (detail ? ' — ' + detail : '')); }
+}
+function eq(name, got, want) {
+  ok(name, got === want, 'got ' + JSON.stringify(got) + ' want ' + JSON.stringify(want));
+}
+
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+const unhex = h => { const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; };
+const asc = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 0xff; return a; };
+const b64bytes = b => { const s = atob(b); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+const b64str = b => atob(b);
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+const C = Zen.PdfCrypto, P = C._;
+
+/* ---------------- 1. primitives against published vectors ---------------- */
+function testMd5() {
+  /* RFC 1321 appendix A.5 test suite (cross-checked against python hashlib) */
+  const v = [
+    ['', 'd41d8cd98f00b204e9800998ecf8427e'],
+    ['a', '0cc175b9c0f1b6a831c399e269772661'],
+    ['abc', '900150983cd24fb0d6963f7d28e17f72'],
+    ['message digest', 'f96b697d7cb7938d525a2f31aaf161d0'],
+    ['abcdefghijklmnopqrstuvwxyz', 'c3fcd3d76192e4007dfb496cca67e13b'],
+    ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 'd174ab98d277d9f5a5611c2c9f419d9f'],
+    ['1234567890'.repeat(8), '57edf4a22be3c955ac49da2e2107b67a'],
+  ];
+  for (const [msg, want] of v) eq('md5("' + msg.slice(0, 16) + '")', hex(P.md5(asc(msg))), want);
+  /* block-boundary lengths 0..130 must not crash and must stay 16 bytes */
+  let sizesOk = true;
+  for (let n = 0; n <= 130; n++) if (P.md5(new Uint8Array(n)).length !== 16) sizesOk = false;
+  ok('md5 lengths 0..130', sizesOk);
+  /* 100 KB input exercises the >2^29 byte-length path only partially, but checks bulk */
+  eq('md5(100k zeros)', hex(P.md5(new Uint8Array(100000))), '0019d23bef56a136a1891211d7007f6f');
+}
+
+function testRc4() {
+  /* classic vectors */
+  eq('rc4 Key/Plaintext', hex(P.rc4(asc('Key'), asc('Plaintext'))), 'bbf316e8d940af0ad3');
+  eq('rc4 Wiki/pedia', hex(P.rc4(asc('Wiki'), asc('pedia'))), '1021bf0420');
+  eq('rc4 Secret/Attack at dawn', hex(P.rc4(asc('Secret'), asc('Attack at dawn'))), '45a01f645fc35b383552544b9bf5');
+  /* RFC 6229 keystream (encrypting zeros), 40-bit and 128-bit keys */
+  eq('rfc6229 40-bit key, bytes 0..31',
+    hex(P.rc4(unhex('0102030405'), new Uint8Array(32))),
+    'b2396305f03dc027ccc3524a0a1118a86982944f18fc82d589c403a47a0d0919');
+  eq('rfc6229 128-bit key, bytes 0..31',
+    hex(P.rc4(unhex('0102030405060708090a0b0c0d0e0f10'), new Uint8Array(32))),
+    '9ac7cc9a609d1ef7b2932899cde41b975248c4959014126a6e8a84f11d1a9e1c');
+  /* symmetry */
+  const data = new Uint8Array(1000).map((_, i) => (i * 7) & 0xff);
+  ok('rc4 is its own inverse', same(P.rc4(asc('k'), P.rc4(asc('k'), data)), data));
+}
+
+async function testAes() {
+  /* NIST SP 800-38A F.2 (verified with `openssl enc -nopad`) */
+  const pt = unhex('6bc1bee22e409f96e93d7e117393172a' + 'ae2d8a571e03ac9c9eb76fac45af8e51' +
+    '30c81c46a35ce411e5fbc1191a0a52ef' + 'f69f2445df4f9b17ad2b417be66c3710');
+  const iv = unhex('000102030405060708090a0b0c0d0e0f');
+  const k128 = unhex('2b7e151628aed2a6abf7158809cf4f3c');
+  const ct128 = '7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b2' +
+    '73bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7';
+  const k256 = unhex('603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4');
+  const ct256 = 'f58c4c04d6e5f1ba779eabfb5f7bfbd69cfc4e967edb808d679f777bc6702c7d' +
+    '39f23369a9d9bacfa530e26304231461b2eb05e2c39be9fcda6c19078c6a9d1b';
+
+  eq('aes-128-cbc encrypt (no pad)', hex(await P.aesCbcEncNoPad(k128, iv, pt)), ct128);
+  eq('aes-256-cbc encrypt (no pad)', hex(await P.aesCbcEncNoPad(k256, iv, pt)), ct256);
+  eq('aes-128-cbc decrypt (no pad)', hex(await P.aesCbcNoPad(k128, iv, unhex(ct128))), hex(pt));
+  eq('aes-256-cbc decrypt (no pad)', hex(await P.aesCbcNoPad(k256, iv, unhex(ct256))), hex(pt));
+  /* the padding-block trick must survive every ciphertext length, incl. 1 block */
+  let allOk = true;
+  for (const blocks of [1, 2, 3, 8]) {
+    const cut = pt.subarray(0, blocks * 16);
+    const c = await P.aesCbcEncNoPad(k128, iv, cut);
+    if (!same(await P.aesCbcNoPad(k128, iv, c), cut)) allOk = false;
+  }
+  ok('aesCbcNoPad round-trips 1/2/3/8 blocks', allOk);
+  ok('aesCbcNoPad rejects a partial block',
+    await P.aesCbcNoPad(k128, iv, new Uint8Array(17)).then(() => false, () => true));
+  /* PDF form: IV prefix + PKCS#5 padding, over every payload length 0..40 */
+  let pdfOk = true, msg = '';
+  for (let n = 0; n <= 40; n++) {
+    const body = new Uint8Array(n).map((_, i) => (i * 13 + 1) & 0xff);
+    const padLen = 16 - (n % 16);
+    const padded = new Uint8Array(n + padLen);
+    padded.set(body);
+    padded.fill(padLen, n);
+    const enc = await P.aesCbcEncNoPad(k128, iv, padded);
+    const wire = new Uint8Array(16 + enc.length);
+    wire.set(iv);
+    wire.set(enc, 16);
+    const got = await P.aesDecrypt(k128, wire);
+    if (!same(got, body)) { pdfOk = false; msg = 'len ' + n; }
+  }
+  ok('aesDecrypt strips PKCS#5 for payload lengths 0..40', pdfOk, msg);
+}
+
+function testPerms() {
+  const all = C.permissionsOf(-1), none = C.permissionsOf(0);
+  ok('permissionsOf(-1) allows everything', Object.values(all).every(v => v === true));
+  ok('permissionsOf(0) allows nothing', Object.values(none).every(v => v === false));
+  const p = C.permissionsOf(-3376); // qpdf "no print, no modify, allow copy" mask
+  eq('perms(-3376).print', p.print, false);
+  eq('perms(-3376).modify', p.modify, false);
+  eq('perms(-3376).copy', p.copy, true);
+  eq('perms(-3376).annotate', p.annotate, false);
+  eq('perms(-3376).fillForms', p.fillForms, false);
+  eq('perms(-3376).extract', p.extract, true);
+  eq('perms(-3376).assemble', p.assemble, false);
+  eq('perms(-3376).printHighRes', p.printHighRes, false);
+  eq('perms(4).print only', JSON.stringify(C.permissionsOf(4)),
+    JSON.stringify({ print: true, modify: false, copy: false, annotate: false, fillForms: false, extract: false, assemble: false, printHighRes: false }));
+  /* /P read as an unsigned 32-bit number must behave the same as the signed one */
+  eq('perms(4294963920) == perms(-3376)', JSON.stringify(C.permissionsOf(4294963920)), JSON.stringify(p));
+}
+
+/* ---------------- 2. real encrypted PDFs (qpdf via pikepdf) ---------------- */
+function fromJson(v) {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(fromJson);
+  if (v.name !== undefined) return { name: v.name };
+  if (v.b64 !== undefined) return { str: b64str(v.b64) };
+  if (v.ref !== undefined) return { ref: v.ref };
+  if (v.dict !== undefined) {
+    const d = {};
+    for (const k of Object.keys(v.dict)) d[k] = fromJson(v.dict[k]);
+    return { dict: d };
+  }
+  return v;
+}
+
+async function runCase(c) {
+  const encDict = fromJson(c.enc);
+  const id0 = c.id0 ? b64str(c.id0) : null;
+  let res;
+  try {
+    res = await C.open(encDict, id0, c.password);
+  } catch (e) {
+    ok(c.name, false, 'threw: ' + e.message);
+    return;
+  }
+  if (c.expect === 'fail') {
+    ok(c.name + ' refused', res && res.ok === false && res.needsPassword === true && res.reason === c.reason,
+      JSON.stringify(res));
+    return;
+  }
+  if (!res || !res.ok) { ok(c.name, false, 'open failed: ' + JSON.stringify(res)); return; }
+  eq(c.name + ' V', res.v, c.v);
+  eq(c.name + ' R', res.r, c.r);
+  eq(c.name + ' CFM', res.cfStm, c.cfStm);
+  eq(c.name + ' ownerOnly', res.ownerOnly, c.ownerOnly);
+  eq(c.name + ' authAs', res.authAs, c.authAs);
+  if (c.encryptMetadata !== undefined) eq(c.name + ' encryptMetadata', res.encryptMetadata, c.encryptMetadata);
+  if (c.perms) eq(c.name + ' perms', JSON.stringify(res.perms), JSON.stringify(c.perms));
+  if (res.r >= 5) eq(c.name + ' /Perms verified', res.permsVerified, true);
+
+  let streams = 0, strings = 0, bad = [];
+  for (const it of c.items) {
+    const ct = b64bytes(it.ct), want = b64bytes(it.pt);
+    try {
+      if (it.kind === 'stream') {
+        const got = await res.decryptStream(ct, it.obj, it.gen);
+        streams++;
+        if (!same(got, want)) bad.push('stream ' + it.obj);
+      } else if (it.kind === 'string') {
+        const got = await res.decryptString(b64str(it.ct), it.obj, it.gen);
+        strings++;
+        if (got !== b64str(it.pt)) bad.push('string ' + it.obj + '/' + it.key);
+      } else if (it.kind === 'metadata') {
+        /* EncryptMetadata false: decryptValue must leave the stream alone */
+        const v = await res.decryptValue({ stream: { dict: { Type: { name: 'Metadata' } }, bytes: ct } }, it.obj, it.gen);
+        if (!same(v.stream.bytes, want)) bad.push('metadata ' + it.obj);
+      }
+    } catch (e) { bad.push(it.kind + ' ' + it.obj + ': ' + e.message); }
+  }
+  ok(c.name + ' payload (' + streams + ' streams, ' + strings + ' strings)', bad.length === 0, bad.join('; '));
+
+  /* the first content stream must come back as readable PDF operators */
+  const content = c.items.find(i => i.kind === 'stream' && b64str(i.pt).startsWith('BT '));
+  if (content) {
+    const got = await res.decryptStream(b64bytes(content.ct), content.obj, content.gen);
+    let s = '';
+    for (const b of got) s += String.fromCharCode(b);
+    ok(c.name + ' content stream reads back',
+      s.startsWith('BT /F1 11 Tf') && s.includes('ZENOFFICE CRYPTO LINE 039'), s.slice(0, 40));
+  }
+}
+
+async function testDecryptValue(cases) {
+  /* deep decryption of a nested value, plus the /XRef pass-through rule */
+  const c = cases.find(x => x.name === 'R4-aesv2-user');
+  const res = await C.open(fromJson(c.enc), b64str(c.id0), c.password);
+  const s = c.items.find(i => i.kind === 'string');
+  const v = await res.decryptValue({
+    dict: { Deep: [{ str: b64str(s.ct) }, { dict: { Inner: { str: b64str(s.ct) } } }], Keep: { name: 'X' }, N: 42 },
+  }, s.obj, s.gen);
+  const want = b64str(s.pt);
+  ok('decryptValue nested strings', v.dict.Deep[0].str === want && v.dict.Deep[1].dict.Inner.str === want);
+  ok('decryptValue leaves names/numbers alone', v.dict.Keep.name === 'X' && v.dict.N === 42);
+  const st = c.items.find(i => i.kind === 'stream');
+  const xr = await res.decryptValue({ stream: { dict: { Type: { name: 'XRef' } }, bytes: b64bytes(st.ct) } }, st.obj, st.gen);
+  ok('decryptValue skips /XRef streams', same(xr.stream.bytes, b64bytes(st.ct)));
+}
+
+/* R=5 (deprecated Adobe extension level 3 AES-256) — qpdf will not write it, so
+   this is a self-built file: it checks the R5 hash, the U/O salt offsets, the
+   UE/OE unwrap and AESV3 stream decryption, not our reading of the spec. */
+async function testR5() {
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+  const sha256 = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+  const cat = a => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+  const ZERO = new Uint8Array(16);
+  const fileKey = rand(32), uv = rand(8), uk = rand(8), ov = rand(8), okS = rand(8);
+  const upw = asc('userpw'), opw = asc('ownerpw');
+
+  const U = cat([await sha256(cat([upw, uv])), uv, uk]);
+  const UE = await P.aesCbcEncNoPad(await sha256(cat([upw, uk])), ZERO, fileKey);
+  const O = cat([await sha256(cat([opw, ov, U])), ov, okS]);
+  const OE = await P.aesCbcEncNoPad(await sha256(cat([opw, okS, U])), ZERO, fileKey);
+
+  const body = asc('R5 AES-256 payload — ' + 'x'.repeat(100));
+  const padLen = 16 - (body.length % 16);
+  const padded = cat([body, new Uint8Array(padLen).fill(padLen)]);
+  const iv = rand(16);
+  const wire = cat([iv, await P.aesCbcEncNoPad(fileKey, iv, padded)]);
+
+  const latin = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return s; };
+  const enc = {
+    dict: {
+      Filter: { name: 'Standard' }, V: 5, R: 5, Length: 256, P: -3392,
+      O: { str: latin(O) }, U: { str: latin(U) }, OE: { str: latin(OE) }, UE: { str: latin(UE) },
+      CF: { dict: { StdCF: { dict: { CFM: { name: 'AESV3' }, Length: 32 } } } },
+      StmF: { name: 'StdCF' }, StrF: { name: 'StdCF' },
+    },
+  };
+  for (const [who, pw, expectAuth] of [['user', 'userpw', 'user'], ['owner', 'ownerpw', 'owner']]) {
+    const res = await C.open(enc, null, pw);
+    if (!res || !res.ok) { ok('R5 synthetic ' + who, false, JSON.stringify(res)); continue; }
+    eq('R5 synthetic ' + who + ' authAs', res.authAs, expectAuth);
+    ok('R5 synthetic ' + who + ' key', same(res.key, fileKey));
+    ok('R5 synthetic ' + who + ' stream', same(await res.decryptStream(wire, 7, 0), body));
+  }
+  const bad = await C.open(enc, null, 'nope');
+  ok('R5 synthetic wrong password', bad && bad.ok === false && bad.reason === 'wrong password', JSON.stringify(bad));
+}
+
+async function testMisc() {
+  eq('open(null) -> null', await C.open(null, null, ''), null);
+  const pub = await C.open({ dict: { Filter: { name: 'Adobe.PubSec' }, V: 4 } }, null, '');
+  ok('public-key handler reported as unsupported', pub && pub.ok === false && pub.unsupported === true, JSON.stringify(pub));
+  let threw = null;
+  try { await C.open({ dict: { Filter: { name: 'Standard' }, V: 4, R: 4, O: { str: 'x' }, U: { str: 'x'.repeat(32) }, P: -1, StmF: { name: 'Nope' }, CF: { dict: {} } } }, null, ''); }
+  catch (e) { threw = e.message; }
+  ok('missing crypt filter fails loud', /crypt filter/.test(threw || ''), String(threw));
+}
+
+/* ---------------- run ---------------- */
+(async () => {
+  try {
+    log('ZENTEST start (crypto.subtle=' + !!(window.crypto && window.crypto.subtle) + ')');
+    testMd5();
+    testRc4();
+    await testAes();
+    testPerms();
+    const cases = (await (await fetch('pdf-crypto-cases.json')).json()).cases;
+    log('ZENTEST fixtures ' + cases.length + ' cases');
+    for (const c of cases) await runCase(c);
+    await testDecryptValue(cases);
+    await testR5();
+    await testMisc();
+  } catch (e) {
+    fail++;
+    log('ZENTEST FATAL ' + (e && e.stack || e));
+  }
+  log('ZENTEST DONE pass=' + pass + ' fail=' + fail);
+})();
+</script>
