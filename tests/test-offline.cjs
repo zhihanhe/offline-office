@@ -20,6 +20,7 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     const home = () => page.locator('.logo').click();
     await page.goto(app);
     assert.equal(await page.title(), '小木箱 · 离线资料库');
+    assert.equal(await page.locator('.download-app').count(), 0);
     assert.equal(await page.locator('.library-nav .logo').innerText(), '小木箱');
     assert.equal(await page.locator('.library-nav .box-mark').evaluate(img => img.naturalWidth), 64);
     assert.equal(await page.locator('.doc-row').count(), 4);

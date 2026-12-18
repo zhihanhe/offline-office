@@ -190,6 +190,12 @@
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
     tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
+    if (Zen.preview) {
+      tree.append(el('a', { class: 'nav-item download-app', href: '/download', download: '小木箱.html',
+        title: '下载含示例的离线版。如需保留当前资料，请点「保存」。', onclick: dismiss },
+        svg('M12 3v12m-5-5 5 5 5-5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5'),
+        el('span', null, '下载离线版')));
+    }
     const folders = new Map();
     for (const d of ws.docs) {
       const folder = folderOf(d);

@@ -2,7 +2,7 @@
 
 把散落各处的资料收在一起，装进一个能随身带走的 HTML 文件。
 
-**[下载小木箱](https://github.com/zhihanhe/offline-office/raw/refs/heads/main/offline-office.html)** · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
+**[直接打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)** · [下载离线版](https://xiaomuxiang.zhihanhe007.chatgpt.site/download) · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
 
 ![小木箱的三栏工作区和使用指南](docs/screenshots/home.png)
 
@@ -17,8 +17,8 @@
 
 ## 开始使用
 
-1. 打开根目录的 [offline-office.html](offline-office.html)，点击 GitHub 文件页的「Download raw file」。可以改名为 `小木箱.html`，保留 `.html` 后缀。
-2. 双击文件，推荐使用新版桌面版 Chrome 或 Edge。可以先断网，再打开文件试用。示例文档可编辑、复制或删除。
+1. [打开公开站点](https://xiaomuxiang.zhihanhe007.chatgpt.site/) 即可使用。要断网使用，可以点左侧的「下载离线版」，或在 GitHub 的 [offline-office.html](offline-office.html) 文件页点「Download raw file」。
+2. 离线版双击文件即可打开，推荐使用新版桌面版 Chrome 或 Edge。可以先断网，再打开文件试用。示例文档可编辑、复制或删除。
 3. 选择左侧的「批量迁移」或「新建」。点击顶部的「保存」或按 Ctrl+S，Mac 使用 ⌘S。首次保存请选好目标位置。未提供本地写入接口的浏览器会下载一个新副本。
 4. 下次打开**刚保存的 HTML**。分享单份文件请使用「导出」，整个 HTML 内含应用、所有文档及历史版本。
 
@@ -28,7 +28,7 @@
 
 在带「预览」标记的专用站点上，打开页面时会读取 GitHub 主分支上的应用文件。页面可见时约每 20 秒向本站检查一次应用版本。尚未操作的页面会自动刷新，已操作的页面会提示另开新版。版本检查不会上传工作区。网络或代码仓库不可用时，站点可能显示上次可用的版本或内置备用版。
 
-应用更新与个人文件同步相互独立。编辑后请点「保存」保留自己的工作区。保存的 HTML 不带预览标记，双击后无需联网，也不再检查版本。要发布代码改动，请先运行 `./build.sh`，再将更新后的 `offline-office.html` 一并提交到主分支。
+应用更新与个人文件同步相互独立。「下载离线版」只含应用和示例。编辑后请点「保存」保留自己的工作区。保存的 HTML 不带预览标记，双击后无需联网，也不再检查版本。要发布代码改动，请先运行 `./build.sh`，再将更新后的 `offline-office.html` 一并提交到主分支。
 
 ## 从旧版升级
 
