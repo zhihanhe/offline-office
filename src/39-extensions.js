@@ -1,7 +1,7 @@
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.0.1';
+  const version = '1.0.2';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -61,7 +61,7 @@
       tabs.append(el('button', { onclick: () => show(name) }, name));
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
-    dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，点击工具栏的小木箱。Evernote、Notion 和有道的普通笔记仅用模拟网页测试。有道白板只保存可见画布的 PNG 图片，请先缩放到能看到全部图形。'),
+    dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，等正文显示后点击工具栏的小木箱。有道普通笔记已用两版公开编辑器测试。白板只保存可见区域的 PNG 图片。Evernote 和 Notion 仅用模拟网页测试。'),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　仅限已加载的正文和可读取的附件。多篇可在扩展里点「从网页迁移」。已用公开文件核验的格式请看「批量迁移」。',
         el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',

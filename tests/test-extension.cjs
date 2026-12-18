@@ -53,13 +53,15 @@ async function run() {
   const webKit = process.argv.includes('--webkit');
   const chrome = unpack('chromium'), safari = unpack('safari');
   const pregranted = process.argv.includes('--batch');
+  const youdaoNote = process.argv.includes('--youdao') && require('./youdao-note.cjs').prepare(dir);
   if (pregranted) {
     // In a separate disposable test profile, model a user who has already
-    // granted Notion. The shipped ZIP above must never include this grant.
+    // granted this provider. The shipped ZIP must never include this grant.
     const file = path.join(chrome.d, 'manifest.json');
     const m = JSON.parse(fs.readFileSync(file));
-    m.host_permissions = m.optional_host_permissions.filter(s => s.includes('notion.'));
-    m.optional_host_permissions = m.optional_host_permissions.filter(s => !s.includes('notion.'));
+    const host = youdaoNote ? 'note.youdao.com' : 'notion.';
+    m.host_permissions = m.optional_host_permissions.filter(s => s.includes(host));
+    m.optional_host_permissions = m.optional_host_permissions.filter(s => !s.includes(host));
     fs.writeFileSync(file, JSON.stringify(m));
   }
   const ctx = webKit ? await (await webkit.launch()).newContext() :
@@ -87,6 +89,7 @@ async function run() {
         if (webKit && /^\/[\w.]+$/.test(pathName)) return r.fulfill({ path: path.join(safari.d, pathName) });
       }
       if (board && url.startsWith('https://note.youdao.com/')) return board.serve(r);
+      if (youdaoNote && youdaoNote.handles(url)) return youdaoNote.serve(r);
       const fixture = fixtures.find(([u]) => u === url);
       if (!fixture) { traffic.push(url); return r.abort(); }
       return r.fulfill({ body: '<!doctype html><meta charset="utf-8"><nav>SECRET</nav>' + fixture[1], contentType: 'text/html; charset=utf-8' });
@@ -145,6 +148,14 @@ async function run() {
       };
     }
 
+    if (youdaoNote) {
+      await youdaoNote.check(source, press, library, pregranted);
+      assert.deepEqual(traffic, []);
+      assert.deepEqual(errors, []);
+      console.log('PASS Youdao Bulb v0/v1, visible title and body, retries, inactive editors, duplicate, offline reopen' +
+        (pregranted ? ', batch' : ''));
+      return;
+    }
     if (board) {
       await board.check(source, press, library);
       assert.deepEqual(traffic, []);

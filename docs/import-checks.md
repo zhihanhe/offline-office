@@ -22,7 +22,13 @@ ZIP 是容器。任意压缩包不会直接作为某个平台的备份导入。�
 
 ## 网页与白板
 
-浏览器扩展的普通网页笔记使用模拟页面测试，未用真实登录账号验证。文件导入的结果不代表网页迁移效果。
+Evernote 和 Notion 网页笔记使用模拟页面测试。三个平台均未使用真实登录账号验证。文件样本测试只覆盖文件入口。
+
+有道普通笔记测试加载公开的 [Bulb 编辑器](https://note.youdao.com/newEditor/bulb.html)和 [Bulb V1 编辑器](https://note.youdao.com/newEditorV1/bulb.html)。测试使用本地构造的有道外层页面，在同一标签页中交替显示这两版编辑器。测试脚本通过键盘写入两篇样本，保留旧编辑器内容，并在外层放置无关的列表和 Markdown 编辑区。所有浏览器网络请求均由测试环境本地处理或拦截。
+
+Chrome for Testing 和 Edge 的工具栏测试核对了中文标题、分段、加粗、原文链接、空正文提示、延迟加载、切换笔记、重复点击和离线 HTML 重开。批量测试在临时副本中预授有道网站权限。WebKit 使用模拟扩展接口、中文标题和英文正文。未核验私人笔记、整本迁移、长文未加载部分及有道附件的完整性。
+
+![两篇自建样本迁入本机收件箱后的标题和可编辑正文](screenshots/youdao-note.png)
 
 白板单独使用[有道公开的 Excalidraw 编辑器](https://note.youdao.com/excalidraw/index.html?readonly=false&platform=web)测试。测试把经过校验的编辑器放入本地构造的同源页面，在无账号、断网的浏览器中绘制矩形、文字和椭圆。Chrome for Testing 和 Edge 触发工具栏动作，WebKit 使用模拟扩展接口。测试核对了画布像素、标题、原文链接、空白画布拦截、去重和离线重开。尚未验证 Safari 原生安装或有道私人账号页面。
 
@@ -30,14 +36,18 @@ ZIP 是容器。任意压缩包不会直接作为某个平台的备份导入。�
 
 ## 复核方法
 
-[文件样本清单](../tests/import-samples.json)固定了上游仓库、提交、路径和 SHA-256。[白板资源清单](../tests/youdao-board-assets.json)记录公开编辑器文件的 SHA-256。仓库不附带这些第三方文件。以下测试仅在开发者主动传入 `--fetch` 时下载文件，校验失败即停止。导入阶段保持离线。
+[文件样本清单](../tests/import-samples.json)固定了上游仓库、提交、路径和 SHA-256。[有道普通笔记资源清单](../tests/youdao-note-assets.json)和[白板资源清单](../tests/youdao-board-assets.json)记录公开编辑器文件的 SHA-256。仓库不附带这些第三方文件。以下测试仅在开发者主动传入 `--fetch` 时下载文件，校验失败即停止。导入阶段保持离线。
 
 ```sh
 python3 extension/build.py
 node tests/test-public-imports.cjs --fetch
+node tests/test-extension.cjs --youdao --fetch
+node tests/test-extension.cjs --youdao --batch --fetch
+EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --youdao --fetch
+node tests/test-extension.cjs --webkit --youdao --fetch
 node tests/test-extension.cjs --board --fetch
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --board --fetch
 node tests/test-extension.cjs --webkit --board --fetch
 ```
 
-也可使用 `SAMPLE_DIR` 或 `BOARD_DIR` 指定已有的校验样本，省略 `--fetch`。其他测试中的自制文件只用于检测边界条件，不作为平台格式的证明。
+也可使用 `SAMPLE_DIR`、`YOUDAO_DIR` 或 `BOARD_DIR` 指定已有的校验样本，省略 `--fetch`。其他测试中的自制文件只用于检测边界条件，不作为平台格式的证明。

@@ -1,14 +1,14 @@
 # 小木箱搬家助手
 
-[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.0.1.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.0.1.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
+[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.0.2.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.0.2.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
 
 ## 从旧版更新
 
-在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.0.1。刷新笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
+在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.0.2。刷新笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
 
 ## 第一次使用
 
-网页迁移仍在试用。普通笔记只在模拟网页上验证过，未使用个人账号测试。
+网页迁移仍在试用。有道普通笔记使用两版公开编辑器测试，Evernote 和 Notion 使用模拟网页。三个平台均未使用个人账号测试。
 
 1. 在自己的浏览器里登录 Evernote、Notion 或有道云笔记，打开一篇有权限查看和保存的笔记。展开折叠内容，等图片和正文加载完成。
 2. 点击浏览器工具栏的小木箱图标。首次使用时，按浏览器提示允许访问当前网页。小木箱会打开本机收件箱，可以直接编辑、搜索或撤销迁移。
@@ -47,6 +47,12 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 脚本会核对 ZIP 的 SHA-256，调用 Apple 的打包工具，在独立目录中生成工程。在 Xcode 里选择目标、团队和签名后构建。发布还需要相应的开发者证书和分发流程。参见 [Apple 打包文档](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari)。
 
+## 有道普通笔记
+
+在有道网页打开一篇笔记，等右侧显示正文后，直接点浏览器工具栏的小木箱。单篇无需再选平台。收件箱会打开迁入的可编辑文档。扩展只读取当前页面已加载的内容，左侧列表中其他笔记不会一起迁入。
+
+如果旧版显示「新增 0 篇」，先按上方步骤更新到 1.0.2 并刷新有道网页。新版会短暂等待正文加载。如果提示找不到编辑器，请确认当前标签页显示的是普通笔记。如果提示没有可读取的正文，请先确认笔记已解锁并显示内容。重试时可以直接回到有道网页点小木箱。如果提示重复，收件箱会打开原文档。
+
 ## 有道白板
 
 在有道网页版打开白板，缩放和移动画布，让要保存的图形全部出现在画布内。选中图形时可先按 Esc 取消选择。点击扩展图标，收件箱里的「有道白板快照」应包含一张 PNG 图片，可在附件区下载。
@@ -82,7 +88,9 @@ node tests/test-extension.cjs --batch
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --batch
 node tests/test-extension.cjs --webkit
+node tests/test-extension.cjs --youdao --fetch
+node tests/test-extension.cjs --youdao --batch --fetch
 node tests/test-extension.cjs --board --fetch
 ```
 
-Chrome for Testing 和 Edge 测试在隔离配置中触发真实工具栏动作。批量测试在临时副本中预授 Notion 权限，验证按平台筛选和去重。WebKit 测试模拟扩展接口，加载 Safari 包内脚本。普通笔记使用合成网页。有道白板测试用隔离的本地外层页面加载经校验的有道公开版编辑器，未使用真实用户账号。发布签名版前还需在 Apple 设备验证安装、授权、重启和卸载行为。
+Chrome for Testing 和 Edge 测试在隔离配置中触发真实工具栏动作。批量测试在临时副本中预授对应平台权限。WebKit 测试模拟扩展接口，加载 Safari 包内脚本。有道普通笔记和白板测试用隔离的本地外层页面加载经校验的公开版编辑器，未使用真实用户账号。发布签名版前还需在 Apple 设备验证安装、授权、重启和卸载行为。

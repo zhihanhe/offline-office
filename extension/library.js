@@ -72,6 +72,9 @@
       let item;
       while ((item = await nextNote())) {
         const result = await accept(item.value, item.key);
+        // A toolbar retry can arrive while the old failure or batch report
+        // is still open. Don't leave that report covering the new document.
+        document.querySelector('dialog.extensions[open]:not([aria-busy="true"])')?.close();
         if (result.error) {
           if (!document.querySelector('dialog[open]')) Zen.openExtensions(result.error);
           else Zen.toast(result.error);
@@ -91,6 +94,7 @@
   Zen.openExtensions = (hint = '') => {
     if (document.querySelector('dialog[open]')) return;
     const dlg = Zen.extensionPanel('从网页迁移', '试用版 · 未在真实登录账号下验证');
+    const intro = el('p', { class: hint && hint !== openNoteHint ? 'extension-warning' : 'extension-lead' }, hint || openNoteHint);
     const buttons = el('div', { class: 'extension-download' });
     const status = el('p', { role: 'status', 'aria-live': 'polite' });
     const failures = el('ol');
@@ -101,6 +105,8 @@
     async function collect(source) {
       if (busy) return;
       busy = true;
+      intro.hidden = true;
+      dlg.setAttribute('aria-busy', 'true');
       for (const b of buttons.children) b.disabled = true;
       failures.replaceChildren();
       status.textContent = '等待浏览器授权…';
@@ -135,8 +141,14 @@
             missing += result.missing;
           }
         }
-        status.textContent = '新增 ' + added + ' 篇 · 重复 ' + duplicates + ' 篇 · 未迁入 ' + failures.childElementCount +
-          ' 篇' + (missing ? ' · ' + missing + ' 项资源需核对' : '');
+        if (!added && !duplicates && failures.childElementCount) {
+          status.textContent = '找到 ' + tabs.length + ' 个' + N.providers[source] + '标签页，均未迁入。请查看下方原因。';
+        } else if (duplicates === tabs.length) {
+          status.textContent = duplicates + ' 篇笔记都已迁入过。关闭此窗口即可查看原文档。';
+        } else {
+          status.textContent = '新增 ' + added + ' 篇 · 重复 ' + duplicates + ' 篇 · 未迁入 ' + failures.childElementCount +
+            ' 篇' + (missing ? ' · ' + missing + ' 项资源需核对' : '');
+        }
       } catch {
         status.textContent = '未能完成批量迁移。请检查储存空间和网站权限，或在单篇笔记上点击扩展图标。';
       } finally {
@@ -146,6 +158,7 @@
         }
         if (first) Zen.open(first);
         stop.hidden = true;
+        dlg.removeAttribute('aria-busy');
         for (const b of buttons.children) b.disabled = false;
         busy = false;
       }
@@ -153,10 +166,10 @@
     for (const [key, name] of Object.entries(N.providers)) {
       buttons.append(el('button', { class: 'btn primary', onclick: () => collect(key) }, name));
     }
-    dlg.append(el('p', { class: hint && hint !== openNoteHint ? 'extension-warning' : 'extension-lead' }, hint || openNoteHint),
+    dlg.append(intro,
       el('p', { class: 'extension-lead' }, '一次搬多篇，先在本窗口分别打开，再选择平台。允许访问该平台后，扩展会读取匹配的标签页，结束时尝试收回本次新增的网站权限。'),
       buttons, status, failures, stop,
-      el('footer', null, '有道白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。普通网页笔记仅用模拟页面测试。',
+      el('footer', null, '有道普通笔记请等正文显示后再迁入。白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :
           '资料仅保存在当前浏览器的扩展中。卸载或换电脑前请点击「保存」备份 HTML。')));

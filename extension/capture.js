@@ -49,14 +49,14 @@ async function captureNote(provider, hosts) {
     } catch { return ''; }
   }
 
+  const onScreen = el => {
+    if (!visible(el)) return false;
+    const r = el.getBoundingClientRect(), w = el.ownerDocument.defaultView;
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < w.innerWidth && r.top < w.innerHeight;
+  };
   // Youdao keeps regular and Markdown editors mounted behind the active
   // whiteboard. A board route must never fall through to their text or title.
   if (provider === 'youdao' && /(?:^#|\/)excalidraw\//i.test(location.hash.split('?')[0])) {
-    const onScreen = el => {
-      if (!visible(el)) return false;
-      const r = el.getBoundingClientRect(), w = el.ownerDocument.defaultView;
-      return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < w.innerWidth && r.top < w.innerHeight;
-    };
     const canvases = [];
     for (const frame of document.querySelectorAll('iframe')) {
       if (!onScreen(frame)) continue;
@@ -96,26 +96,66 @@ async function captureNote(provider, hosts) {
       return { error: '浏览器无法读取这块画布，可能含受限制的图片。没有迁入其他笔记。' };
     }
   }
-  // Editors in same-origin frames (including TinyMCE) are part of the page.
-  // Never request permissions for cross-origin embeds.
-  for (const d of docs) {
-    for (const f of d.querySelectorAll('iframe')) {
-      if (docs.length >= 12) break;
-      try { if (visible(f) && f.contentDocument?.body) docs.push(f.contentDocument); } catch {}
+  // Both generations of Youdao's Bulb editor render their own blocks without
+  // contenteditable. Only the active frame owns the current note. Sibling
+  // editors can still hold a previous note, even when this one is empty.
+  const startUrl = location.href;
+  const bulb = provider === 'youdao' && /(?:^#|\/)note\/[^/]+/i.test(location.hash.split('?')[0]);
+  const switched = { error: '读取时切换了有道笔记。请停留在要迁入的笔记上，重新点击小木箱。' };
+  function activeBulb() {
+    const current = document.querySelectorAll('iframe#bulb-editor');
+    const candidates = current.length ? current : document.querySelectorAll('iframe');
+    let found;
+    for (const frame of candidates) {
+      if (!onScreen(frame) || getComputedStyle(frame).opacity === '0') continue;
+      if (frame.matches('.cache-bulb-editor-v0, .cache-bulb-editor-v1') && !frame.matches('.cache-editor-show')) continue;
+      const doc = frame.contentDocument;
+      if (doc?.location.origin !== location.origin || !/^\/newEditor(?:V1)?\/bulb\.html$/i.test(doc.location.pathname)) continue;
+      if (found) return;
+      found = doc;
+    }
+    if (!found || visible(found.querySelector('#loading'))) return;
+    const roots = [...found.querySelectorAll('.bulb-editor-inner')].filter(visible);
+    if (roots.length === 1) return roots[0];
+  }
+  let root, titleNode;
+  if (bulb) {
+    const until = performance.now() + 3000;
+    for (;;) {
+      if (location.href !== startUrl) return switched;
+      root = activeBulb();
+      if (root && (root.innerText.trim() || root.querySelector('img, [download]'))) break;
+      if (performance.now() >= until) return { error: root ?
+        '当前有道笔记没有可读取的正文。请确认正文已加载或已解锁，再点工具栏的小木箱。' :
+        '未找到当前有道笔记的编辑器。请刷新有道网页，等正文显示后再点工具栏的小木箱。' };
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    docs[0] = root.ownerDocument;
+    titleNode = [...docs[0].querySelectorAll('.title-widget input[type=text], .title-widget textarea'),
+      ...document.querySelectorAll('top-title input.top-input[type=text]')].find(visible);
+  } else {
+    // Editors in same-origin frames (including TinyMCE) are part of the page.
+    // Never request permissions for cross-origin embeds.
+    for (const d of docs) {
+      for (const f of d.querySelectorAll('iframe')) {
+        if (docs.length >= 12) break;
+        try { if (visible(f) && f.contentDocument?.body) docs.push(f.contentDocument); } catch {}
+      }
     }
   }
   const all = (selector, includeNav = false) => docs.flatMap(d => [...d.querySelectorAll(selector)])
     .filter(el => (includeNav || !el.closest('nav, [role="navigation"]')) && visible(el));
   const text = el => (el?.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 300);
-  const titleNode = all(config.title)[0] || all('main h1, article h1, h1')[0];
+  if (!bulb) titleNode = all(config.title)[0] || all('main h1, article h1, h1')[0];
   const title = (titleNode?.matches('input[type="text"],input:not([type]),textarea') ? titleNode.value : text(titleNode)) ||
-    document.title.replace(/\s*[-–—|·]\s*(?:Evernote|Notion|有道云笔记).*$/i, '').trim();
+    (bulb ? '无标题笔记' : document.title.replace(/\s*[-–—|·]\s*(?:Evernote|Notion|有道云笔记).*$/i, '').trim());
   const usable = el => el !== titleNode && !el.matches('input,textarea,form') &&
     !el.querySelector('input[type="password"]') && (el.innerText?.trim() || el.querySelector('img, [download]'));
-  let root;
-  for (const selector of config.body.concat(['[contenteditable="true"][role="textbox"], body[contenteditable="true"], .mce-content-body', 'main article, article'])) {
-    root = all(selector).find(usable);
-    if (root) break;
+  if (!root) {
+    for (const selector of config.body.concat(['[contenteditable="true"][role="textbox"], body[contenteditable="true"], .mce-content-body', 'main article, article'])) {
+      root = all(selector).find(usable);
+      if (root) break;
+    }
   }
   if (!root) {
     const candidates = all('div[contenteditable="true"]').filter(usable);
@@ -249,6 +289,7 @@ async function captureNote(provider, hosts) {
   }
   try { note.html = await walk(root, 0); }
   catch (err) { return { error: err.message === tooLarge ? tooLarge : '正文已发生变化，请等待页面稳定后重试。' }; }
+  if (bulb && (location.href !== startUrl || root !== activeBulb())) return switched;
   if (!note.html || note.html.length > 16 * 1024 * 1024) return { error: note.html ? tooLarge : '正文为空，请检查笔记是否加载完成。' };
   return note;
 }
