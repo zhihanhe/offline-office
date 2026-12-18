@@ -16,7 +16,7 @@
 
 - [Evernote 桌面端导出](https://help.evernote.com/hc/en-us/articles/209005557-Export-Notes-and-Notebooks-as-ENEX-or-HTML)列出 ENEX 和 HTML。小木箱的 Evernote 入口只接收经样本验证的 ENEX。
 - [Notion 导出说明](https://www.notion.com/zh-cn/help/export-your-content)列出不同导出方式。请保留 ZIP 或解压后的目录结构、原文件名和页面 ID。小木箱会跳过已识别的工作区索引，避免重复计入页面数。
-- [有道 Windows 更新日志](https://note.youdao.com/help-center/changelog_windows.html)提到导出功能，没有给出本项目可依赖的完整备份格式规范。小木箱只读取已核对的有道 XML 1.0.3 结构。普通 HTML、Markdown 文档请在「本地文件」中导入。
+- [有道 Windows 更新日志](https://note.youdao.com/help-center/changelog_windows.html)提到导出功能，没有给出本项目可依赖的完整备份格式规范。普通笔记仅读取已核对的有道 XML 1.0.3 结构。另支持有道白板编辑器导出的 Excalidraw 场景。普通 HTML、Markdown 文档请在「本地文件」中导入。
 
 ZIP 是容器。任意压缩包不会直接作为某个平台的备份导入。只有识别到相应的页面或数据库标识，才会按 Notion 导出包处理。
 
@@ -32,7 +32,11 @@ Chrome for Testing 和 Edge 的工具栏测试核对了中文标题、分段、�
 
 白板单独使用[有道公开的 Excalidraw 编辑器](https://note.youdao.com/excalidraw/index.html?readonly=false&platform=web)测试。测试把经过校验的编辑器放入本地构造的同源页面，在无账号、断网的浏览器中绘制矩形、文字和椭圆。Chrome for Testing 和 Edge 触发工具栏动作，WebKit 使用模拟扩展接口。测试核对了画布像素、标题、原文链接、空白画布拦截、去重和离线重开。尚未验证 Safari 原生安装或有道私人账号页面。
 
-白板只保存当前可见画布的 PNG 图片。请先缩放到能看到全部图形。超过 1200 万像素或任一边超过 8192 像素时会按比例缩小。图形不可单独编辑。详见[扩展说明](extensions.md)。
+[白板实测](../tests/youdao-board.cjs)逐字节比对有道公开版编辑器导出的原件。迁入后检查三个元素对应区域的像素，双击改字、移动椭圆、撤销和重做，再添加箭头。将小木箱的编辑版导回该编辑器，确认修改后的文字、椭圆位置和新增箭头。关闭编辑器的导出接口后，另测 PNG 快照是否与原画布像素一致。详见[扩展说明](extensions.md#有道白板)。
+
+[旧数据测试](../tests/test-youdao-library.cjs)的 `CASE=upgrade` 使用 1.2.1 安装包和当时的应用 HTML 迁入模拟全库。保留浏览器原资料库，只更换网页代码，验证旧附件自动显示、负坐标、隐藏已删除图形、文字与矩形绑定、修改保存、刷新重开以及窄屏操作。Chrome 与 Edge 均通过，升级后未再次请求模拟有道接口。
+
+[离线导入](../tests/test-notes.cjs)用自建白板核对本地图片、拒绝加载远程图片、保留未知元素、撤销和丢弃修改、原附件字节不变及拒绝伪装成白板的网页。
 
 ## 有道个人库迁移
 
@@ -61,7 +65,7 @@ Chrome for Testing 和 Edge 使用打包脚本，在隔离副本预授有道网�
 
 - 39 篇笔记分批追加到选定的标签页，包含空目录和一个 5 MiB 测试附件。核对原文档、附件内容、当前指南定位、重新打开和重复导入后的本地修改。
 - 切换到另一个地址重新读取 7 篇有道笔记，确认只发送本次涉及的笔记。目标刷新或切换工作区时中止。Chrome 和 Edge 另测了同址旧标签页拒绝覆盖、接收下一篇和三平台混合收件箱。
-- Chrome 和 Edge 的[原目录升级测试](../tests/test-extension-upgrade.cjs)先把一篇模拟有道笔记写入 1.2.0，再将 1.2.1 解到同一目录。在相同浏览器配置中核对扩展 ID、收件箱旧笔记和目标页刷新后的正文。
+- Chrome 和 Edge 的[原目录升级测试](../tests/test-extension-upgrade.cjs)先把一篇模拟有道笔记写入 1.2.1，再将 1.3.0 解到同一目录。在相同浏览器配置中核对扩展 ID、收件箱旧笔记和目标页刷新后的正文。
 
 ## 复核方法
 
@@ -71,7 +75,7 @@ Chrome for Testing 和 Edge 使用打包脚本，在隔离副本预授有道网�
 python3 extension/build.py
 node tests/test-public-imports.cjs --fetch
 node tests/test-extension-upgrade.cjs
-for scenario in normal short denied html timeout switched retry
+for scenario in normal short denied html timeout switched retry upgrade
 do
   CASE=$scenario node tests/test-youdao-library.cjs --three --fetch
 done

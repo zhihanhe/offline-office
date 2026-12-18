@@ -37,8 +37,9 @@ const hosted = 'https://offline.test/';
 const dir = fs.mkdtempSync(path.join(__dirname, '.run-'));
 const unpack = platform => {
   const d = path.join(dir, platform);
-  const name = fs.readdirSync(path.join(__dirname, '../downloads')).filter(s => s.startsWith('xiaomuxiang-' + platform + '-') && s.endsWith('.zip')).sort().at(-1);
-  execFileSync('unzip', ['-q', path.join(__dirname, '../downloads', name), '-d', d]);
+  const downloads = process.env.ZIP_DIR || path.join(__dirname, '../downloads');
+  const name = fs.readdirSync(downloads).filter(s => s.startsWith('xiaomuxiang-' + platform + '-') && s.endsWith('.zip')).sort().at(-1);
+  execFileSync('unzip', ['-q', path.join(downloads, name), '-d', d]);
   const m = JSON.parse(fs.readFileSync(path.join(d, 'manifest.json')));
   assert.equal(m.manifest_version, 3);
   assert.deepEqual(m.permissions, ['activeTab', 'scripting']);
@@ -133,9 +134,12 @@ async function run() {
       // Safari scripts and editor in WebKit, mocking only the extension bridge.
       const capture = fs.readFileSync(path.join(safari.d, 'capture.js'), 'utf8');
       library = await ctx.newPage();
+      if (board) await library.exposeFunction('readBoardFrame', (func, args) =>
+        source.evaluate('(' + func + ')(...' + JSON.stringify(args) + ')'));
       await library.addInitScript(() => {
         window.browser = {
           runtime: { id: 'test', onMessage: { addListener(fn) { window.wake = fn; } } },
+          scripting: { executeScript: async ({ func, args }) => [{ result: await window.readBoardFrame(String(func), args) }] },
           tabs: { getCurrent: async () => ({ id: 2 }) }, permissions: { getAll: async () => ({ origins: [] }) },
         };
       });
@@ -143,7 +147,8 @@ async function run() {
       await library.waitForFunction(() => typeof window.wake === 'function');
       press = async () => {
         const [key, hosts] = await library.evaluate(url => [sourceOf(url), noteHosts[sourceOf(url)]], source.url());
-        const clip = key ? await source.evaluate('(' + capture + ')(' + JSON.stringify(key) + ',' + JSON.stringify(hosts) + ')') : { error: '不支持此网站' };
+        const clip = board ? await library.evaluate(url => readNoteTab({ id: 1, url }), source.url()) :
+          key ? await source.evaluate('(' + capture + ')(' + JSON.stringify(key) + ',' + JSON.stringify(hosts) + ')') : { error: '不支持此网站' };
         await library.evaluate(async clip => { await enqueue(clip); window.wake({ type: 'open-inbox' }, { id: 'test' }, () => {}); }, clip);
       };
     } else {
@@ -170,7 +175,7 @@ async function run() {
       await board.check(source, press, library);
       assert.deepEqual(traffic, []);
       assert.deepEqual(errors, []);
-      console.log('PASS Youdao Excalidraw editor, matching PNG, blank-board rejection, deduplication, offline reopen');
+      console.log('PASS Youdao Excalidraw editor, scene export, shape/text edits, deduplication, offline reopen, editor round-trip and PNG fallback');
       return;
     }
     for (let index = 0; index < 4; index++) {

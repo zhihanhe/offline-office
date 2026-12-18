@@ -75,12 +75,89 @@ exports.prepare = dir => {
     console.log('Drawn ink', pixels);
     assert.ok(pixels.every(n => n > 20), 'missing drawing or text');
     const original = await canvas.evaluate(el => el.toDataURL());
+    const api = source.frames().find(f => f.url().startsWith(base));
+    const scene = await api.evaluate(() => window.editorApi.getContent());
+    const native = JSON.parse(scene);
+    assert.deepEqual(native.elements.map(e => e.type), ['rectangle', 'ellipse', 'text']);
     await press();
+    await library.locator('.board-view canvas').waitFor();
     await library.waitForFunction(() => Zen.state.ws.docs.length === 1 && !Zen.state.dirty);
+    const initial = await library.evaluate(() => Zen.currentDoc());
+    assert.equal(initial.note.sourceUrl, url);
+    assert.equal(initial.note.attachments[0].name, '画布样本.excalidraw');
+    assert.equal(Buffer.from(initial.note.attachments[0].data, 'base64').toString(), scene);
+    assert.ok(!JSON.stringify(initial).includes('UNRELATED_EDITOR'));
+    assert.match(await library.locator('.board-bar').innerText(), /3 个元素/);
+    // The rectangle, ellipse and text must have ink at their respective positions.
+    const ink = await library.locator('.board-view canvas').evaluate(c => {
+      const ctx = c.getContext('2d');
+      return [[110,170,75,440],[1220,170,125,440],[195,330,240,125]].map(rect =>
+        ctx.getImageData(...rect).data.filter((value,i) => i%4 === 0 && value < 150).length);
+    });
+    console.log('Imported ink', ink);
+    assert.ok(ink.every(n => n > 20));
+    if (process.env.BOARD_SCREEN) await library.screenshot({ path: process.env.BOARD_SCREEN });
+    await library.getByRole('button', { name: '编辑白板', exact: true }).click();
+    const stage = library.locator('.board-stage canvas');
+    const rect = await stage.boundingBox();
+    const transform = await stage.evaluate((c, items) => Zen.board.fit(items, c.clientWidth, c.clientHeight), native.elements);
+    const at = (x,y) => [rect.x + transform.x + x*transform.z, rect.y + transform.y + y*transform.z];
+    const text = library.locator('.board-stage textarea');
+    await library.mouse.dblclick(...at(322, 263));
+    assert.equal(await text.inputValue(), '12345');
+    await text.fill('改字 678');
+    await text.press('Enter');
+    await library.mouse.move(...at(700, 275));
+    await library.mouse.down();
+    await library.mouse.move(...at(657, 240), { steps: 6 });
+    await library.mouse.up();
+    await library.getByRole('button', { name: '撤销白板操作' }).click();
+    await library.getByRole('button', { name: '重做白板操作' }).click();
+    await library.getByRole('button', { name: '箭头', exact: true }).click();
+    await library.mouse.move(...at(430, 300));
+    await library.mouse.down();
+    await library.mouse.move(...at(550, 270), { steps: 5 });
+    await library.mouse.up();
+    await library.getByRole('button', { name: '保存白板' }).click();
+    await library.waitForFunction(() => !Zen.state.dirty && Zen.currentDoc().note.attachments[0].boardElements?.length === 4);
+    const fileOf = p => p.evaluate(() => Zen.currentDoc().note.attachments[0]);
+    const edited = await fileOf(library);
+    assert.equal(edited.data, initial.note.attachments[0].data);
+    const [rectangle, ellipse, label, arrow] = edited.boardElements;
+    assert.deepEqual(rectangle, native.elements[0]);
+    assert.equal(label.text, '改字 678');
+    assert.equal(label.originalText, label.text);
+    assert.ok(Math.abs(ellipse.x - 567) < 2 && Math.abs(ellipse.y - 145) < 2);
+    assert.equal(arrow.type, 'arrow');
+    const pending = library.waitForEvent('download');
+    await library.getByRole('button', { name: '导出 .excalidraw' }).click();
+    const download = await pending;
+    const exported = fs.readFileSync(await download.path(), 'utf8');
+    assert.deepEqual(JSON.parse(exported), { ...native, elements: edited.boardElements });
+    // Confirm repeat capture of the original keeps the edited copy.
+    await press();
+    await library.getByText(/这篇笔记已经迁入/).waitFor();
+    await library.reload();
+    await library.locator('.board-view canvas').waitFor();
+    assert.deepEqual(await fileOf(library), edited);
+    const editFile = path.join(dir, 'edited.html');
+    fs.writeFileSync(editFile, await library.evaluate(() => Zen.buildFileString()));
+    const local = await ctx.newPage();
+    await local.goto(pathToFileURL(editFile).href);
+    await local.locator('.board-view canvas').waitFor();
+    assert.deepEqual(await fileOf(local), edited);
+    // Disable scene export only in the synthetic page to verify the PNG fallback.
+    await api.evaluate(() => {
+      window.savedEditorExport = window.editorApi.getContent;
+      window.editorApi.getContent = undefined;
+    });
+
+    await press();
+    await library.waitForFunction(() => Zen.state.ws.docs.length === 2 && !Zen.state.dirty);
     await library.getByText(/有道白板快照/).waitFor();
-    const doc = await library.evaluate(() => Zen.state.ws.docs[0]);
+    const doc = await library.evaluate(() => Zen.currentDoc());
     assert.ok(!JSON.stringify(doc).includes('UNRELATED_EDITOR'));
-    assert.equal(doc.name, '画布样本');
+    assert.equal(doc.name, '画布样本 (2)');
     assert.equal(doc.note.sourceUrl, url);
     assert.equal(doc.note.clip.whiteboard, true);
     assert.equal(doc.note.attachments[0].name, '画布样本.png');
@@ -98,7 +175,6 @@ exports.prepare = dir => {
       return a.length === b.length && a.every((value, i) => value === b[i]);
     }, [original, image]);
     assert.ok(match, 'drawing changed');
-    if (process.env.BOARD_SCREEN) await library.screenshot({ path: process.env.BOARD_SCREEN });
     await press();
     await library.getByText(/这篇笔记已经迁入/).waitFor();
     const file = path.join(dir, 'board.html');
@@ -106,8 +182,19 @@ exports.prepare = dir => {
     const offline = await ctx.newPage();
     await offline.goto(pathToFileURL(file).href);
     const docs = await offline.evaluate(() => Zen.state.ws.docs);
-    assert.deepEqual(docs, [doc]);
+    assert.ok(docs.some(d => d.note.clip.whiteboard));
+    await offline.evaluate(id => Zen.open(id), doc.id);
     await offline.locator('.dblock img').first().waitFor();
+    // Load the exported edit back into the public editor, still fully offline.
+    await api.evaluate(data => {
+      window.editorApi.getContent = window.savedEditorExport;
+      window.editorApi.setContent(data);
+    }, exported);
+    await api.waitForFunction(() => JSON.parse(window.editorApi.getContent()).elements.length === 4);
+    const restored = await api.evaluate(() => JSON.parse(window.editorApi.getContent()).elements);
+    assert.equal(restored.find(e => e.type === 'text').text, label.text);
+    assert.ok(Math.abs(restored.find(e => e.type === 'ellipse').x - ellipse.x) < 1);
+    assert.ok(restored.some(e => e.type === 'arrow'));
   }
   return { serve, check };
 };

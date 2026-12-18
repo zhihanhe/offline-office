@@ -24,6 +24,8 @@ src/32-enex.js
 src/33-youdao.js
 src/34-note-files.js
 src/35-note-view.js
+src/35-board.js
+src/35-board-editor.js
 src/36-notion.js
 src/37-notion-content.js
 src/38-notion-view.js
@@ -74,11 +76,19 @@ src/90-boot.js
   cat src/14-notes.css
   cat src/15-notion.css
   cat src/16-extensions.css
+  cat src/17-board.css
   printf '</style>\n'
   printf '</head>\n<body>\n<div id="app"></div>\n<script>\n'
   for f in $JS_FILES; do
     if [ ! -f "$f" ]; then echo "Missing $f" >&2; exit 1; fi
     printf '\n/* ==== %s ==== */\n' "$f"
+    if [ "$f" = src/35-board.js ]; then
+      printf '/* Rough.js 4.6.6\n'
+      cat vendor/roughjs/LICENSE
+      printf '\n*/\n(function () {\n'
+      cat vendor/roughjs/rough.js
+      printf '\nZen.boardInk = rough;\n})();\n'
+    fi
     cat "$f"
   done
   printf '</script>\n</body>\n</html>\n'

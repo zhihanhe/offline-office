@@ -1,7 +1,7 @@
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.2.1';
+  const version = '1.3.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -109,7 +109,7 @@
       el('button', { class: 'btn primary', onclick: () => { dlg.close(); Zen.openWebMigration(); } }, '从网页迁移')),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
-        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。有道白板在全库迁移时保留可下载的原件，单篇采集只保存可见区域的 PNG 图片。 ',
+        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。有道白板可编辑原件中的常见图形。单篇采集未读到图形时，仅保存可见区域的 PNG 快照。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();

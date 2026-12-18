@@ -29,7 +29,9 @@
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
-    if (ydFolder && (n.youdao.original || n.youdao.issues?.length)) {
+    const boards = n.attachments.filter(Zen.board.isBoard);
+    for (const file of boards) header.append(Zen.board.preview(file));
+    if (ydFolder && (n.youdao.original && !boards.length || n.youdao.issues?.length)) {
       header.append(el('div', { class: 'note-clip-info warning' },
         n.youdao.original ? '已将文件保存在下方附件中。' : '',
         n.youdao.issues?.length ? '部分内容需要核对，请保留有道原件。' : ''));
@@ -37,7 +39,8 @@
     if (n.clip && typeof n.clip === 'object') {
       const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
       header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
-        n.clip.whiteboard ? '有道白板快照 · 仅保存当前可见画布，图形不可分别编辑' :
+        n.clip.board ? '有道白板 · 编辑仅保存在小木箱，原件可在下方下载' :
+        n.clip.whiteboard ? '有道白板快照 · 只有 PNG 图片。要编辑图形，请用最新扩展重新迁移源白板。' :
         n.clip.selection ? '网页迁移 · 仅所选文字' : '网页迁移 · 仅含已加载内容',
         missing ? ' · ' + missing + ' 项资源未保存，请回原页面核对' : '',
         n.notion && typeof n.sourceUrl === 'string' && /^https:\/\//i.test(n.sourceUrl) ?
@@ -47,7 +50,7 @@
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {
       const files = el('details', { class: 'note-files', open: doc.type !== 'sheet' && n.attachments.length <= 3 },
-        el('summary', null, '附件 · ' + n.attachments.length));
+        el('summary', null, (boards.length ? '原始附件 · ' : '附件 · ') + n.attachments.length));
       const list = el('div');
       for (const file of n.attachments) {
         list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: () => N.download(file) },

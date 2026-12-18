@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
       await button(folder ? '选择文件夹' : '选择文件').click();
       const input = await chooser;
       if (!folder && ['Evernote', '有道云笔记'].includes(source)) {
-        assert.equal(await input.element().getAttribute('accept'), source === 'Evernote' ? '.enex' : '.note');
+        assert.equal(await input.element().getAttribute('accept'), source === 'Evernote' ? '.enex' : '.note,.excalidraw');
       }
       await input.setFiles(folder ? fixture(files) : files.map(fixture));
       await modal.getByText('核对迁移内容').waitFor();
@@ -157,9 +157,59 @@ const { chromium } = require('playwright');
     await saved.setViewportSize({ width: 390, height: 844 });
     assert.equal(await saved.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(await download('下载附件 民宿预订.pdf', 'reopened.bin', saved), read('ticket.bin'));
+    // Also exercise the offline picker, not just browser captures. Unknown
+    // objects and embedded assets must survive an edit without DOM activation.
+    const scene = {
+      type: 'excalidraw', version: 2, appState: { viewBackgroundColor: '#ffffff' },
+      elements: [
+        { type: 'rectangle', id: 'box', x: 100, y: 50, width: 120, height: 96, strokeColor: '#111111' },
+        { type: 'image', id: 'img', fileId: 'local', x: 300, y: 50, width: 50, height: 50 },
+        { type: 'image', id: 'blocked', fileId: 'remote', x: 410, y: 50, width: 50, height: 50 },
+        { type: 'embeddable', id: 'url', link: 'https://example.invalid/private', unknown: '<script>window.BAD=true</script>' },
+      ],
+      files: {
+        local: { dataURL: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+XyV55QAAAABJRU5ErkJggg==' },
+        remote: { dataURL: 'https://example.invalid/picture' },
+      },
+    };
+    fs.writeFileSync(fixture('本地.excalidraw'), JSON.stringify(scene));
+    fs.writeFileSync(fixture('网页.excalidraw'), '<html><form>login</form></html>');
+    assert.match(await scan('有道云笔记', ['网页.excalidraw']), /没有可识别的 Excalidraw/);
+    await cancel();
+    assert.match(await scan('有道云笔记', ['本地.excalidraw']), /部分元素未显示/);
+    await confirm(1);
+    await button('查看文件').click();
+    await page.locator('.board-card .board-alert').filter({ hasText: '2 个元素未能显示' }).waitFor();
+    await button('编辑白板').click();
+    const stage = page.locator('.board-stage canvas');
+    const draw = async () => {
+      await button('菱形').click();
+      const rect = await stage.boundingBox();
+      await page.mouse.move(rect.x + 50, rect.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(rect.x + 180, rect.y + 148, {steps: 8});
+      await page.mouse.up();
+    };
+    await draw();
+    await page.locator('.board-editor').getByRole('button', { name: '取消' }).click();
+    await button('放弃修改').click();
+    assert.ok(!await page.evaluate(() => Zen.currentDoc().note.attachments[0].boardElements));
+    await button('编辑白板').click();
+    await draw();
+    await button('保存白板').click();
+    const exported = JSON.parse(await download('导出 .excalidraw', 'edited.excalidraw'));
+    assert.deepEqual(exported.files, scene.files);
+    assert.deepEqual(exported.elements.slice(0,4), scene.elements);
+    assert.equal(exported.elements[4].type, 'diamond');
+    assert.deepEqual(await download('下载附件 本地.excalidraw','original.bin'), read('本地.excalidraw'));
+    await page.evaluate(() => Zen.undo());
+    assert.ok(!await page.evaluate(() => Zen.currentDoc().note.attachments[0].boardElements));
+    await page.evaluate(() => Zen.redo());
+    assert.equal(await page.evaluate(() => Zen.currentDoc().note.attachments[0].boardElements.length), 5);
+    assert.equal(await page.evaluate(() => !!window.BAD), false);
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);
-    console.log('Offline notes passed: ENEX, .note XML, rejected unverified formats, local documents, preview, duplicates, tags, attachments, undo, mobile, save/reopen, no HTTP.');
+    console.log('Offline notes passed: ENEX, .note XML, editable .excalidraw, rejected unverified formats, local documents, preview, duplicates, tags, attachments, undo, mobile, save/reopen, no HTTP.');
   } finally {
     await browser?.close();
     fs.rmSync(dir, { recursive: true, force: true });

@@ -14,7 +14,7 @@
   const folderPath = path => path.map(p => p.name).join(' / ');
   Zen.importYoudao = async ({ tab, stopped, update, save }) => {
     const job = Zen.uid('yd');
-    const report = { folders: 0, found: 0, added: 0, duplicates: 0, attachments: 0, originals: 0, excluded: 0,
+    const report = { folders: 0, found: 0, added: 0, duplicates: 0, attachments: 0, originals: 0, boards: 0, excluded: 0,
       failed: 0, skipped: 0, review: 0, unprocessed: 0, issues: [], items: [] };
     const ws = Zen.state.ws, pending = [], folders = new Map((ws.youdaoFolders || []).map(f => [f.id, f]));
     const existing = new Map();
@@ -90,7 +90,13 @@
       catch { failure = errors.save; throw Error(failure); }
       for (const row of batch) {
         row.item.status = row.selected ? '新增' : '已存在';
-        if (row.doc.note.youdao.original) row.item.original = true;
+        if (row.board) {
+          row.item.board = true;
+          if (row.selected) report.boards++;
+        } else if (row.doc.note.youdao.original) {
+          row.item.original = true;
+          if (row.selected) report.originals++;
+        }
         if (row.notes.length) row.item.review = row.notes;
       }
       report.added += added.length;
@@ -98,7 +104,6 @@
       for (const doc of added) {
         first ||= doc.id;
         report.attachments += doc.note.attachments.length;
-        if (doc.note.youdao.original) report.originals++;
       }
     }
     async function file({ entry, parents, item }) {
@@ -115,6 +120,16 @@
         report.duplicates++;
         item.status = '已存在';
         if (past.note.youdao.original) item.original = true;
+        const board = past.note.attachments.find(Zen.board.isBoard);
+        if (board) {
+          try {
+            const scene = Zen.board.parse(Zen.b64ToBytes(board.data));
+            if (scene.elements.some(Zen.board.drawable) || !scene.elements.length) {
+              item.board = true;
+              delete item.original;
+            }
+          } catch { /* Preserve the original attachment label. */ }
+        }
         first ||= past.id;
         selected.add(past.id);
         return;

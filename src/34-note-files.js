@@ -60,6 +60,17 @@
       const { path, file } = item;
       if (!N.accepts('youdao', path)) { other.push(item); continue; }
       try {
+        if (Zen.board.isBoard(file)) {
+          if (file.size > 24 * 1024 * 1024) throw Error('单个白板超过 24 MiB。');
+          const bytes = await bytesOf(file);
+          const scene = Zen.board.parse(bytes);
+          const draft = N.draft('youdao', path, notebook || N.dir(path) || '本地白板');
+          draft.name = N.base(path);
+          N.attach(draft, bytes, file.name, 'application/json');
+          if (scene.elements.some(e => !e?.isDeleted && !Zen.board.drawable(e))) draft.warnings.add('部分元素未显示，请核对原件');
+          yield await N.finish(draft, file.size);
+          continue;
+        }
         const text = (await file.text()).trim();
         if (!text.startsWith('<')) throw new Error('只验证过有道 XML 1.0.3 的 .note 文件，请核对原件。');
         const d = N.draft('youdao', path, notebook);
@@ -76,7 +87,7 @@
     if (mode === 'files') yield* N.localFiles(extra, cancelled);
     else for (const { path, file } of extra) yield {
       path, size: file.size, selected: false, notes: [],
-      skip: '有道仅接收已核验的 .note 文件和笔记引用的本地附件。通用文档请用「本地文件」。',
+      skip: '有道接收 .note 笔记、.excalidraw 白板及笔记引用的本地附件。通用文档请用「本地文件」。',
     };
   };
 })();

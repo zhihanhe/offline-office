@@ -1,0 +1,44 @@
+/* The preview is framed by the note. Canvas colors come from the source scene. */
+.board-card { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
+.board-card .board-view { cursor: zoom-in; display: block; width: 100%; padding: 0; }
+.board-view canvas { display: block; width: 100%; }
+.board-bar, .board-editor header, .board-editor footer, .board-tools, .board-zoom { display: flex; align-items: center; gap: 8px; }
+.board-bar { padding: 10px 13px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.board-bar strong, .board-editor header strong { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: auto; }
+.board-bar strong { font-size: 13px; color: var(--ink-2); }
+.board-alert { padding: 10px 14px; font-size: 13px; color: var(--warning); }
+.board-alert:empty { display: none; }
+.board-editor { width: min(1440px,96vw); height: 94vh; height: 94dvh; margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); padding: 0; box-shadow: var(--shadow); overflow: hidden; }
+.board-editor[open] { display: flex; flex-direction: column; }
+.board-editor::backdrop { background: var(--veil); }
+.board-editor header { padding: 12px 16px; }
+.board-editor footer { padding: 8px 16px; gap: 14px; justify-content: space-between; font-size: 13px; }
+.board-editor .btn { flex: none; }
+.board-hint { color: var(--ink-2); }
+.board-tools { flex-wrap: wrap; justify-content: center; padding: 7px; background: var(--nav); gap: 4px; border-top: 1px solid var(--line); }
+.board-tools i { width: 1px; height: 22px; background: var(--line); margin: 0 5px; }
+.board-tools button, .board-zoom button, .board-tools input, .board-tools select { height: 34px; min-width: 34px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; padding: 5px; font-size: 13px; cursor: pointer; }
+.board-tools select, .board-tools input { background: var(--panel); border: 1px solid var(--line); }
+.board-tools input { width: 34px; padding: 3px; }
+.board-tools svg, .board-zoom svg { width: 19px; height: 19px; }
+.board-tools button:hover, .board-zoom button:hover { background: var(--hover); }
+.board-tools button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+.board-tools button:disabled { opacity: .35; cursor: default; }
+.board-zoom { gap: 1px; }
+.board-zoom button:nth-child(2) { min-width: 52px; font-variant-numeric: tabular-nums; }
+.board-stage { position: relative; flex: 1; overflow: hidden; min-height: 0; border-block: 1px solid var(--line); }
+.board-stage canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.board-stage textarea { position: absolute; padding: 4px; line-height: 1.25; border: 1px solid #316cbb; background: white; color: #202124; border-radius: 4px; max-width: 100%; min-height: 64px; max-height: 100%; }
+@media (max-width: 760px) {
+  .board-editor { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .board-editor header, .board-editor footer { padding: 7px; gap: 3px; }
+  .board-editor header strong { font-size: 14px; }
+  .board-tools { gap: 2px; }
+  .board-hint, .board-tools i { display: none; }
+  .board-editor .btn { padding-inline: 6px; font-size: 13px; }
+}
+@container (max-width: 430px) {
+  .board-bar { padding: 8px; gap: 4px; }
+  .board-bar strong { flex-basis: 100%; }
+  .board-bar .btn { font-size: 13px; }
+}

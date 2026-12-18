@@ -59,13 +59,22 @@ async function run() {
   if (fresh) {
     pages.ROOT = [file('x', '第一篇.note', { domain: 0 }), file('j', '第二篇.note', { domain: 0 }),
       file('board', '白板.excalidraw', { domain: 1 })];
-    entries.board = JSON.stringify({ type: 'excalidraw', version: 2, elements: [{ type: 'ellipse' }] });
+    entries.board = JSON.stringify({ type: 'excalidraw', version: 2, elements: [
+      { id: 'box', type: 'rectangle', x: -380, y: -80, width: 180, height: 236, boundElements: [{ type: 'text', id: 'text' }] },
+      { id: 'text', type: 'text', text: '草稿', x: -320, y: 22, width: 60, height: 30, fontSize: 24, containerId: 'box', textAlign: 'center' },
+      { id: 'ball', type: 'ellipse', x: -45, y: -30, width: 200, height: 180, strokeWidth: 4 },
+      { id: 'deleted', type: 'rectangle', x: 99000, y: 99000, width: 100, height: 200, isDeleted: true },
+    ], appState: { viewBackgroundColor: '#fff' }, files: {} });
   }
   const ext = path.join(dir, 'extension');
-  const downloads = process.env.ZIP_DIR || path.join(__dirname, '../downloads');
+  const legacy = fresh && process.env.CASE === 'upgrade';
+  const downloads = legacy ? path.join(__dirname, '../downloads') : process.env.ZIP_DIR || path.join(__dirname, '../downloads');
   const prefix = safari ? 'xiaomuxiang-safari-' : 'xiaomuxiang-chromium-';
-  const archive = fs.readdirSync(downloads).filter(n => n.startsWith(prefix) && n.endsWith('.zip')).sort().at(-1);
+  const archive = legacy ? prefix + '1.2.1.zip' : fs.readdirSync(downloads).filter(n => n.startsWith(prefix) && n.endsWith('.zip')).sort().at(-1);
   execFileSync('unzip', ['-q', path.join(downloads, archive), '-d', ext]);
+  // Seed the real old site's database using its original HTML and old MV3 package.
+  let oldSite = legacy && JSON.parse(fs.readFileSync(path.join(ext, 'template.js'), 'utf8')
+    .trim().slice('window.__ZEN_SRC__ = '.length, -1));
   const config = path.join(ext, 'manifest.json');
   const m = JSON.parse(fs.readFileSync(config));
   assert.deepEqual(m.permissions, ['activeTab', 'scripting']);
@@ -90,6 +99,7 @@ async function run() {
         return route.fulfill({ path: path.join(ext, url.pathname) });
       const reject = () => { violations.push(req.method() + ' ' + url.pathname); return route.abort(); };
       if (url.origin === 'https://box.test' && req.isNavigationRequest()) {
+        if (oldSite) return route.fulfill({ body: oldSite, contentType: 'text/html; charset=utf-8' });
         return route.fulfill({ path: process.env.SITE_HTML || path.join(__dirname, '../offline-office.html'),
           contentType: 'text/html; charset=utf-8' });
       }
@@ -210,6 +220,7 @@ async function run() {
         const board = docs.find(d => d.note.youdao.id === 'board');
         assert.equal(Buffer.from(board.note.attachments[0].data, 'base64').toString(), entries.board);
         assert.ok(board.note.youdao.original);
+        if (!legacy && mode !== 'recovered') assert.match(await lib.locator('.yd-counts').innerText(), /白板 1.*仅存原件 0/);
         if (mode === 'short') assert.ok(docs.find(d => d.note.youdao.id === 'j').blocks.some(b => b.text === '补全正文'));
         if (mode === 'normal') {
           assert.ok(docs.filter(d => d.note.youdao.id !== 'board').every(d => d.blocks.some(b => b.text === '一级标题')));
@@ -222,6 +233,62 @@ async function run() {
         assert.equal(output.length,expected);
         assert.equal(target.url(), root + '#d=d-guide');
         assert.doesNotMatch(JSON.stringify(output),/DO_NOT_SAVE|SYNTHETIC/);
+        if (legacy) {
+          const openBoard = async () => {
+            await target.locator('.doc-row').filter({ hasText: '白板.excalidraw' }).first().click();
+            await target.locator('.note-heading').filter({ hasText: '白板.excalidraw' }).waitFor();
+          };
+          await openBoard();
+          await target.waitForFunction(() => location.hash === '#d=' + Zen.currentDoc().id);
+          assert.equal(await target.locator('.board-view').count(), 0);
+          const issued = requested.length;
+          oldSite = '';
+          await target.reload();
+          await target.locator('.board-view').waitFor();
+          assert.match(await target.locator('.board-bar').innerText(), /3 个元素/);
+          if (process.env.PREVIEW_SCREEN) await target.screenshot({ path: process.env.PREVIEW_SCREEN });
+          const edit = () => target.getByRole('button', { name: '编辑白板', exact: true }).click();
+          await edit();
+          const stage = target.locator('.board-stage canvas');
+          const box = await stage.boundingBox();
+          const camera = await stage.evaluate((canvas, raw) => Zen.board.fit(
+            JSON.parse(raw).elements.filter(e => !e.isDeleted), canvas.clientWidth, canvas.clientHeight
+          ), entries.board);
+          const position = (x,y) => [box.x + camera.x + x * camera.z, box.y + camera.y + y * camera.z];
+          await target.mouse.move(...position(-350, -70));
+          await target.mouse.down();
+          await target.mouse.move(...position(-370, -50), { steps: 4 });
+          await target.mouse.up();
+          await target.mouse.dblclick(...position(-300, 40));
+          const text = target.locator('.board-stage textarea');
+          assert.equal(await text.inputValue(), '草稿');
+          await text.fill('定稿');
+          await text.press('Enter');
+          await target.getByRole('button', {name:'保存白板'}).click();
+          await target.waitForFunction(() => Zen.state.saveStatus.includes('已存到本浏览器'));
+          await target.reload();
+          await target.locator('.board-view').waitFor();
+          const current = await target.evaluate(() => Zen.currentDoc().note.attachments[0]);
+          assert.equal(Buffer.from(current.data, 'base64').toString(), entries.board);
+          const [rectangle, label, ellipse, deleted] = current.boardElements;
+          assert.equal(label.text, '定稿');
+          assert.equal(label.containerId, rectangle.id);
+          assert.equal(label.x + label.width / 2, rectangle.x + rectangle.width / 2);
+          assert.ok(Math.abs(rectangle.x + 400) < 1);
+          assert.deepEqual(ellipse, JSON.parse(entries.board).elements[2]);
+          assert.equal(deleted.isDeleted, true);
+          assert.equal(requested.length, issued);
+          await target.setViewportSize({ width: 360, height: 680 });
+          if (await target.locator('.library-list').isVisible()) await openBoard();
+          await edit();
+          assert.ok(await target.locator('.board-editor').evaluate(d => d.scrollWidth === d.clientWidth && d.scrollHeight === d.clientHeight));
+          await target.getByRole('button', { name: '取消', exact: true }).click();
+          assert.ok(await target.evaluate(() => {
+            const c = document.querySelector('.board-view canvas');
+            return c.getBoundingClientRect().right <= innerWidth;
+          }));
+          console.log('PASS website upgrade with a stored 1.2.1 board, bound text, edits, reload, mobile and no source access');
+        }
       }
       assert.deepEqual(violations, []);
       console.log('PASS fresh install, two notes and one board:', mode);

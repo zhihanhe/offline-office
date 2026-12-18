@@ -42,7 +42,7 @@
         ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
         ['evernote', 'Evernote', '在 Evernote 桌面端导出 ENEX，需要标签时勾选「标签」。缺少笔记本名时按文件名归类。', '把 .enex 文件拖到这里', '公开样本已核对正文、标签和内嵌附件。在线图片不会自动下载。'],
         ['notion', 'Notion', '在 Notion 选择「Markdown 和 CSV」或「HTML」导出。保留原文件名和目录，选择 ZIP 或解压后的文件夹。', '把 Notion 导出包或文件夹拖到这里', '公开样本已核对页面层级、CSV 表格和本地附件。请核对缺失的链接和资源。'],
-        ['youdao', '有道云笔记', '仅验证过 XML 1.0.3 版 .note 样本的正文。笔记本、标签和附件请对照原件核查。', '把 .note 文件拖到这里', '如果已有 Markdown 或 HTML 文档，请从「本地文件」导入。'],
+        ['youdao', '有道云笔记', '支持 XML 1.0.3 版 .note 笔记和 .excalidraw 白板。白板编辑时保留原件。', '把 .note 或 .excalidraw 文件拖到这里', '如果已有 Markdown 或 HTML 文档，请从「本地文件」导入。'],
       ];
       const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
       for (const [id, label] of sources) {

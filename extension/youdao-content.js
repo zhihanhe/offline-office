@@ -145,6 +145,14 @@
       (markdown ? 'markdown' : 'note') + '/' + file.id + '/';
     N.metadata(d, { created: file.created, updated: file.updated });
     const remaining = bindResources(d, file.resources, read);
+    let editableBoard = false;
+    if (board) {
+      try {
+        const scene = Zen.board.parse(bytes);
+        editableBoard = !scene.elements.length || scene.elements.some(Zen.board.drawable);
+        if (scene.elements.some(e => !e?.isDeleted && !Zen.board.drawable(e))) d.warnings.add('部分白板元素未显示，请核对原件');
+      } catch { d.warnings.add('未识别出白板图形，已保留下载的原件'); }
+    }
     if (note || markdown) {
       const raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       if (markdown) await N.markdown(d, raw);
@@ -163,7 +171,8 @@
         d.note.youdao.original = true;
       }
     } else {
-      // Never turn a binary file or a whiteboard into guessed editable text.
+      // Keep the exact source bytes and the legacy fingerprint, so a
+      // v1.2.1 attachment can be edited without importing a second copy.
       const attachment = N.attach(d, bytes, file.name, result.mime);
       d.note.youdao.original = true;
       if (/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(d.note.attachments[attachment].mime))
@@ -172,6 +181,8 @@
     await remaining();
     if (!d.blocks.length) N.block(d, 'p', { text: '' });
     d.note.youdao.issues = [...d.warnings];
-    return N.finish(d, result.size);
+    const row = await N.finish(d, result.size);
+    row.board = editableBoard;
+    return row;
   };
 })();

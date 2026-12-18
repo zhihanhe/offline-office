@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F9u5regrW0LNrinEZ/h6UDyYLDp8S2ITaZHjt4g6GB4='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IsFBMnC98WvIKwTwzK0O6lxGi7QqCs/9qh+Gi7ddWd0='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -1546,6 +1546,50 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .web-migration .extension-tabs { font-size: 12px; }
   .web-steps { padding: 13px 12px; }
 }
+/* The preview is framed by the note. Canvas colors come from the source scene. */
+.board-card { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
+.board-card .board-view { cursor: zoom-in; display: block; width: 100%; padding: 0; }
+.board-view canvas { display: block; width: 100%; }
+.board-bar, .board-editor header, .board-editor footer, .board-tools, .board-zoom { display: flex; align-items: center; gap: 8px; }
+.board-bar { padding: 10px 13px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.board-bar strong, .board-editor header strong { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: auto; }
+.board-bar strong { font-size: 13px; color: var(--ink-2); }
+.board-alert { padding: 10px 14px; font-size: 13px; color: var(--warning); }
+.board-alert:empty { display: none; }
+.board-editor { width: min(1440px,96vw); height: 94vh; height: 94dvh; margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); padding: 0; box-shadow: var(--shadow); overflow: hidden; }
+.board-editor[open] { display: flex; flex-direction: column; }
+.board-editor::backdrop { background: var(--veil); }
+.board-editor header { padding: 12px 16px; }
+.board-editor footer { padding: 8px 16px; gap: 14px; justify-content: space-between; font-size: 13px; }
+.board-editor .btn { flex: none; }
+.board-hint { color: var(--ink-2); }
+.board-tools { flex-wrap: wrap; justify-content: center; padding: 7px; background: var(--nav); gap: 4px; border-top: 1px solid var(--line); }
+.board-tools i { width: 1px; height: 22px; background: var(--line); margin: 0 5px; }
+.board-tools button, .board-zoom button, .board-tools input, .board-tools select { height: 34px; min-width: 34px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; padding: 5px; font-size: 13px; cursor: pointer; }
+.board-tools select, .board-tools input { background: var(--panel); border: 1px solid var(--line); }
+.board-tools input { width: 34px; padding: 3px; }
+.board-tools svg, .board-zoom svg { width: 19px; height: 19px; }
+.board-tools button:hover, .board-zoom button:hover { background: var(--hover); }
+.board-tools button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+.board-tools button:disabled { opacity: .35; cursor: default; }
+.board-zoom { gap: 1px; }
+.board-zoom button:nth-child(2) { min-width: 52px; font-variant-numeric: tabular-nums; }
+.board-stage { position: relative; flex: 1; overflow: hidden; min-height: 0; border-block: 1px solid var(--line); }
+.board-stage canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.board-stage textarea { position: absolute; padding: 4px; line-height: 1.25; border: 1px solid #316cbb; background: white; color: #202124; border-radius: 4px; max-width: 100%; min-height: 64px; max-height: 100%; }
+@media (max-width: 760px) {
+  .board-editor { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .board-editor header, .board-editor footer { padding: 7px; gap: 3px; }
+  .board-editor header strong { font-size: 14px; }
+  .board-tools { gap: 2px; }
+  .board-hint, .board-tools i { display: none; }
+  .board-editor .btn { padding-inline: 6px; font-size: 13px; }
+}
+@container (max-width: 430px) {
+  .board-bar { padding: 8px; gap: 4px; }
+  .board-bar strong { flex-basis: 100%; }
+  .board-bar .btn { font-size: 13px; }
+}
 </style>
 </head>
 <body>
@@ -2418,7 +2462,7 @@ window.addEventListener('beforeunload', e => {
     return doc;
   };
 
-  const EXT_ACCEPT = '.enex,.note,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
+  const EXT_ACCEPT = '.enex,.note,.excalidraw,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
   const blockValid = b => record(b) &&
     (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&
@@ -3274,7 +3318,7 @@ window.addEventListener('beforeunload', e => {
         ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
         ['evernote', 'Evernote', '在 Evernote 桌面端导出 ENEX，需要标签时勾选「标签」。缺少笔记本名时按文件名归类。', '把 .enex 文件拖到这里', '公开样本已核对正文、标签和内嵌附件。在线图片不会自动下载。'],
         ['notion', 'Notion', '在 Notion 选择「Markdown 和 CSV」或「HTML」导出。保留原文件名和目录，选择 ZIP 或解压后的文件夹。', '把 Notion 导出包或文件夹拖到这里', '公开样本已核对页面层级、CSV 表格和本地附件。请核对缺失的链接和资源。'],
-        ['youdao', '有道云笔记', '仅验证过 XML 1.0.3 版 .note 样本的正文。笔记本、标签和附件请对照原件核查。', '把 .note 文件拖到这里', '如果已有 Markdown 或 HTML 文档，请从「本地文件」导入。'],
+        ['youdao', '有道云笔记', '支持 XML 1.0.3 版 .note 笔记和 .excalidraw 白板。白板编辑时保留原件。', '把 .note 或 .excalidraw 文件拖到这里', '如果已有 Markdown 或 HTML 文档，请从「本地文件」导入。'],
       ];
       const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
       for (const [id, label] of sources) {
@@ -3885,7 +3929,7 @@ window.addEventListener('beforeunload', e => {
   const N = Zen.notes = {};
   N.providers = { evernote: 'Evernote', youdao: '有道云笔记', notion: 'Notion' };
   // The picker, drag-and-drop and the general file importer share these rules.
-  N.formats = { evernote: ['.enex'], youdao: ['.note'], notion: ['.zip', '.md', '.csv', '.html'] };
+  N.formats = { evernote: ['.enex'], youdao: ['.note', '.excalidraw'], notion: ['.zip', '.md', '.csv', '.html'] };
   N.accepts = (provider, path) => N.formats[provider].some(ext => path.toLowerCase().endsWith(ext));
   N.native = path => N.accepts('evernote', path) || N.accepts('youdao', path) || /\.zip$/i.test(path);
   N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');
@@ -4407,6 +4451,17 @@ window.addEventListener('beforeunload', e => {
       const { path, file } = item;
       if (!N.accepts('youdao', path)) { other.push(item); continue; }
       try {
+        if (Zen.board.isBoard(file)) {
+          if (file.size > 24 * 1024 * 1024) throw Error('单个白板超过 24 MiB。');
+          const bytes = await bytesOf(file);
+          const scene = Zen.board.parse(bytes);
+          const draft = N.draft('youdao', path, notebook || N.dir(path) || '本地白板');
+          draft.name = N.base(path);
+          N.attach(draft, bytes, file.name, 'application/json');
+          if (scene.elements.some(e => !e?.isDeleted && !Zen.board.drawable(e))) draft.warnings.add('部分元素未显示，请核对原件');
+          yield await N.finish(draft, file.size);
+          continue;
+        }
         const text = (await file.text()).trim();
         if (!text.startsWith('<')) throw new Error('只验证过有道 XML 1.0.3 的 .note 文件，请核对原件。');
         const d = N.draft('youdao', path, notebook);
@@ -4423,7 +4478,7 @@ window.addEventListener('beforeunload', e => {
     if (mode === 'files') yield* N.localFiles(extra, cancelled);
     else for (const { path, file } of extra) yield {
       path, size: file.size, selected: false, notes: [],
-      skip: '有道仅接收已核验的 .note 文件和笔记引用的本地附件。通用文档请用「本地文件」。',
+      skip: '有道接收 .note 笔记、.excalidraw 白板及笔记引用的本地附件。通用文档请用「本地文件」。',
     };
   };
 })();
@@ -4460,7 +4515,9 @@ window.addEventListener('beforeunload', e => {
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
-    if (ydFolder && (n.youdao.original || n.youdao.issues?.length)) {
+    const boards = n.attachments.filter(Zen.board.isBoard);
+    for (const file of boards) header.append(Zen.board.preview(file));
+    if (ydFolder && (n.youdao.original && !boards.length || n.youdao.issues?.length)) {
       header.append(el('div', { class: 'note-clip-info warning' },
         n.youdao.original ? '已将文件保存在下方附件中。' : '',
         n.youdao.issues?.length ? '部分内容需要核对，请保留有道原件。' : ''));
@@ -4468,7 +4525,8 @@ window.addEventListener('beforeunload', e => {
     if (n.clip && typeof n.clip === 'object') {
       const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
       header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
-        n.clip.whiteboard ? '有道白板快照 · 仅保存当前可见画布，图形不可分别编辑' :
+        n.clip.board ? '有道白板 · 编辑仅保存在小木箱，原件可在下方下载' :
+        n.clip.whiteboard ? '有道白板快照 · 只有 PNG 图片。要编辑图形，请用最新扩展重新迁移源白板。' :
         n.clip.selection ? '网页迁移 · 仅所选文字' : '网页迁移 · 仅含已加载内容',
         missing ? ' · ' + missing + ' 项资源未保存，请回原页面核对' : '',
         n.notion && typeof n.sourceUrl === 'string' && /^https:\/\//i.test(n.sourceUrl) ?
@@ -4478,7 +4536,7 @@ window.addEventListener('beforeunload', e => {
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {
       const files = el('details', { class: 'note-files', open: doc.type !== 'sheet' && n.attachments.length <= 3 },
-        el('summary', null, '附件 · ' + n.attachments.length));
+        el('summary', null, (boards.length ? '原始附件 · ' : '附件 · ') + n.attachments.length));
       const list = el('div');
       for (const file of n.attachments) {
         list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: () => N.download(file) },
@@ -4489,6 +4547,631 @@ window.addEventListener('beforeunload', e => {
       header.append(files);
     }
     return header;
+  };
+})();
+
+/* ==== src/35-board.js ==== */
+/* Rough.js 4.6.6
+MIT License
+
+Copyright (c) 2019 Preet Shihn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+(function () {
+var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e,a=Math.PI/180*s,h=Math.cos(a),r=Math.sin(a);for(const e of t){const[t,s]=e;e[0]=(t-n)*h-(s-o)*r+n,e[1]=(t-n)*r+(s-o)*h+o}}}function e(t,e){return t[0]===e[0]&&t[1]===e[1]}function s(s,n,o,a=1){const h=o,r=Math.max(n,.1),i=s[0]&&s[0][0]&&"number"==typeof s[0][0]?[s]:s,c=[0,0];if(h)for(const e of i)t(e,c,h);const l=function(t,s,n){const o=[];for(const s of t){const t=[...s];e(t[0],t[t.length-1])||t.push([t[0][0],t[0][1]]),t.length>2&&o.push(t)}const a=[];s=Math.max(s,.1);const h=[];for(const t of o)for(let e=0;e<t.length-1;e++){const s=t[e],n=t[e+1];if(s[1]!==n[1]){const t=Math.min(s[1],n[1]);h.push({ymin:t,ymax:Math.max(s[1],n[1]),x:t===s[1]?s[0]:n[0],islope:(n[0]-s[0])/(n[1]-s[1])})}}if(h.sort(((t,e)=>t.ymin<e.ymin?-1:t.ymin>e.ymin?1:t.x<e.x?-1:t.x>e.x?1:t.ymax===e.ymax?0:(t.ymax-e.ymax)/Math.abs(t.ymax-e.ymax))),!h.length)return a;let r=[],i=h[0].ymin,c=0;for(;r.length||h.length;){if(h.length){let t=-1;for(let e=0;e<h.length&&!(h[e].ymin>i);e++)t=e;h.splice(0,t+1).forEach((t=>{r.push({s:i,edge:t})}))}if(r=r.filter((t=>!(t.edge.ymax<=i))),r.sort(((t,e)=>t.edge.x===e.edge.x?0:(t.edge.x-e.edge.x)/Math.abs(t.edge.x-e.edge.x))),(1!==n||c%s==0)&&r.length>1)for(let t=0;t<r.length;t+=2){const e=t+1;if(e>=r.length)break;const s=r[t].edge,n=r[e].edge;a.push([[Math.round(s.x),i],[Math.round(n.x),i]])}i+=n,r.forEach((t=>{t.edge.x=t.edge.x+n*t.edge.islope})),c++}return a}(i,r,a);if(h){for(const e of i)t(e,c,-h);!function(e,s,n){const o=[];e.forEach((t=>o.push(...t))),t(o,s,n)}(l,c,-h)}return l}function n(t,e){var n;const o=e.hachureAngle+90;let a=e.hachureGap;a<0&&(a=4*e.strokeWidth),a=Math.round(Math.max(a,.1));let h=1;return e.roughness>=1&&((null===(n=e.randomizer)||void 0===n?void 0:n.next())||Math.random())>.7&&(h=a),s(t,a,o,h||1)}class o{constructor(t){this.helper=t}fillPolygons(t,e){return this._fillPolygons(t,e)}_fillPolygons(t,e){const s=n(t,e);return{type:"fillSketch",ops:this.renderLines(s,e)}}renderLines(t,e){const s=[];for(const n of t)s.push(...this.helper.doubleLineOps(n[0][0],n[0][1],n[1][0],n[1][1],e));return s}}function a(t){const e=t[0],s=t[1];return Math.sqrt(Math.pow(e[0]-s[0],2)+Math.pow(e[1]-s[1],2))}class h extends o{fillPolygons(t,e){let s=e.hachureGap;s<0&&(s=4*e.strokeWidth),s=Math.max(s,.1);const o=n(t,Object.assign({},e,{hachureGap:s})),h=Math.PI/180*e.hachureAngle,r=[],i=.5*s*Math.cos(h),c=.5*s*Math.sin(h);for(const[t,e]of o)a([t,e])&&r.push([[t[0]-i,t[1]+c],[...e]],[[t[0]+i,t[1]-c],[...e]]);return{type:"fillSketch",ops:this.renderLines(r,e)}}}class r extends o{fillPolygons(t,e){const s=this._fillPolygons(t,e),n=Object.assign({},e,{hachureAngle:e.hachureAngle+90}),o=this._fillPolygons(t,n);return s.ops=s.ops.concat(o.ops),s}}class i{constructor(t){this.helper=t}fillPolygons(t,e){const s=n(t,e=Object.assign({},e,{hachureAngle:0}));return this.dotsOnLines(s,e)}dotsOnLines(t,e){const s=[];let n=e.hachureGap;n<0&&(n=4*e.strokeWidth),n=Math.max(n,.1);let o=e.fillWeight;o<0&&(o=e.strokeWidth/2);const h=n/4;for(const r of t){const t=a(r),i=t/n,c=Math.ceil(i)-1,l=t-c*n,u=(r[0][0]+r[1][0])/2-n/4,p=Math.min(r[0][1],r[1][1]);for(let t=0;t<c;t++){const a=p+l+t*n,r=u-h+2*Math.random()*h,i=a-h+2*Math.random()*h,c=this.helper.ellipse(r,i,o,o,e);s.push(...c.ops)}}return{type:"fillSketch",ops:s}}}class c{constructor(t){this.helper=t}fillPolygons(t,e){const s=n(t,e);return{type:"fillSketch",ops:this.dashedLine(s,e)}}dashedLine(t,e){const s=e.dashOffset<0?e.hachureGap<0?4*e.strokeWidth:e.hachureGap:e.dashOffset,n=e.dashGap<0?e.hachureGap<0?4*e.strokeWidth:e.hachureGap:e.dashGap,o=[];return t.forEach((t=>{const h=a(t),r=Math.floor(h/(s+n)),i=(h+n-r*(s+n))/2;let c=t[0],l=t[1];c[0]>l[0]&&(c=t[1],l=t[0]);const u=Math.atan((l[1]-c[1])/(l[0]-c[0]));for(let t=0;t<r;t++){const a=t*(s+n),h=a+s,r=[c[0]+a*Math.cos(u)+i*Math.cos(u),c[1]+a*Math.sin(u)+i*Math.sin(u)],l=[c[0]+h*Math.cos(u)+i*Math.cos(u),c[1]+h*Math.sin(u)+i*Math.sin(u)];o.push(...this.helper.doubleLineOps(r[0],r[1],l[0],l[1],e))}})),o}}class l{constructor(t){this.helper=t}fillPolygons(t,e){const s=e.hachureGap<0?4*e.strokeWidth:e.hachureGap,o=e.zigzagOffset<0?s:e.zigzagOffset,a=n(t,e=Object.assign({},e,{hachureGap:s+o}));return{type:"fillSketch",ops:this.zigzagLines(a,o,e)}}zigzagLines(t,e,s){const n=[];return t.forEach((t=>{const o=a(t),h=Math.round(o/(2*e));let r=t[0],i=t[1];r[0]>i[0]&&(r=t[1],i=t[0]);const c=Math.atan((i[1]-r[1])/(i[0]-r[0]));for(let t=0;t<h;t++){const o=2*t*e,a=2*(t+1)*e,h=Math.sqrt(2*Math.pow(e,2)),i=[r[0]+o*Math.cos(c),r[1]+o*Math.sin(c)],l=[r[0]+a*Math.cos(c),r[1]+a*Math.sin(c)],u=[i[0]+h*Math.cos(c+Math.PI/4),i[1]+h*Math.sin(c+Math.PI/4)];n.push(...this.helper.doubleLineOps(i[0],i[1],u[0],u[1],s),...this.helper.doubleLineOps(u[0],u[1],l[0],l[1],s))}})),n}}const u={};class p{constructor(t){this.seed=t}next(){return this.seed?(2**31-1&(this.seed=Math.imul(48271,this.seed)))/2**31:Math.random()}}const f=0,d=1,g=2,M={A:7,a:7,C:6,c:6,H:1,h:1,L:2,l:2,M:2,m:2,Q:4,q:4,S:4,s:4,T:2,t:2,V:1,v:1,Z:0,z:0};function k(t,e){return t.type===e}function b(t){const e=[],s=function(t){const e=new Array;for(;""!==t;)if(t.match(/^([ \t\r\n,]+)/))t=t.substr(RegExp.$1.length);else if(t.match(/^([aAcChHlLmMqQsStTvVzZ])/))e[e.length]={type:f,text:RegExp.$1},t=t.substr(RegExp.$1.length);else{if(!t.match(/^(([-+]?[0-9]+(\.[0-9]*)?|[-+]?\.[0-9]+)([eE][-+]?[0-9]+)?)/))return[];e[e.length]={type:d,text:`${parseFloat(RegExp.$1)}`},t=t.substr(RegExp.$1.length)}return e[e.length]={type:g,text:""},e}(t);let n="BOD",o=0,a=s[o];for(;!k(a,g);){let h=0;const r=[];if("BOD"===n){if("M"!==a.text&&"m"!==a.text)return b("M0,0"+t);o++,h=M[a.text],n=a.text}else k(a,d)?h=M[n]:(o++,h=M[a.text],n=a.text);if(!(o+h<s.length))throw new Error("Path data ended short");for(let t=o;t<o+h;t++){const e=s[t];if(!k(e,d))throw new Error("Param not a number: "+n+","+e.text);r[r.length]=+e.text}if("number"!=typeof M[n])throw new Error("Bad segment: "+n);{const t={key:n,data:r};e.push(t),o+=h,a=s[o],"M"===n&&(n="L"),"m"===n&&(n="l")}}return e}function y(t){let e=0,s=0,n=0,o=0;const a=[];for(const{key:h,data:r}of t)switch(h){case"M":a.push({key:"M",data:[...r]}),[e,s]=r,[n,o]=r;break;case"m":e+=r[0],s+=r[1],a.push({key:"M",data:[e,s]}),n=e,o=s;break;case"L":a.push({key:"L",data:[...r]}),[e,s]=r;break;case"l":e+=r[0],s+=r[1],a.push({key:"L",data:[e,s]});break;case"C":a.push({key:"C",data:[...r]}),e=r[4],s=r[5];break;case"c":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"C",data:t}),e=t[4],s=t[5];break}case"Q":a.push({key:"Q",data:[...r]}),e=r[2],s=r[3];break;case"q":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"Q",data:t}),e=t[2],s=t[3];break}case"A":a.push({key:"A",data:[...r]}),e=r[5],s=r[6];break;case"a":e+=r[5],s+=r[6],a.push({key:"A",data:[r[0],r[1],r[2],r[3],r[4],e,s]});break;case"H":a.push({key:"H",data:[...r]}),e=r[0];break;case"h":e+=r[0],a.push({key:"H",data:[e]});break;case"V":a.push({key:"V",data:[...r]}),s=r[0];break;case"v":s+=r[0],a.push({key:"V",data:[s]});break;case"S":a.push({key:"S",data:[...r]}),e=r[2],s=r[3];break;case"s":{const t=r.map(((t,n)=>n%2?t+s:t+e));a.push({key:"S",data:t}),e=t[2],s=t[3];break}case"T":a.push({key:"T",data:[...r]}),e=r[0],s=r[1];break;case"t":e+=r[0],s+=r[1],a.push({key:"T",data:[e,s]});break;case"Z":case"z":a.push({key:"Z",data:[]}),e=n,s=o}return a}function m(t){const e=[];let s="",n=0,o=0,a=0,h=0,r=0,i=0;for(const{key:c,data:l}of t){switch(c){case"M":e.push({key:"M",data:[...l]}),[n,o]=l,[a,h]=l;break;case"C":e.push({key:"C",data:[...l]}),n=l[4],o=l[5],r=l[2],i=l[3];break;case"L":e.push({key:"L",data:[...l]}),[n,o]=l;break;case"H":n=l[0],e.push({key:"L",data:[n,o]});break;case"V":o=l[0],e.push({key:"L",data:[n,o]});break;case"S":{let t=0,a=0;"C"===s||"S"===s?(t=n+(n-r),a=o+(o-i)):(t=n,a=o),e.push({key:"C",data:[t,a,...l]}),r=l[0],i=l[1],n=l[2],o=l[3];break}case"T":{const[t,a]=l;let h=0,c=0;"Q"===s||"T"===s?(h=n+(n-r),c=o+(o-i)):(h=n,c=o);const u=n+2*(h-n)/3,p=o+2*(c-o)/3,f=t+2*(h-t)/3,d=a+2*(c-a)/3;e.push({key:"C",data:[u,p,f,d,t,a]}),r=h,i=c,n=t,o=a;break}case"Q":{const[t,s,a,h]=l,c=n+2*(t-n)/3,u=o+2*(s-o)/3,p=a+2*(t-a)/3,f=h+2*(s-h)/3;e.push({key:"C",data:[c,u,p,f,a,h]}),r=t,i=s,n=a,o=h;break}case"A":{const t=Math.abs(l[0]),s=Math.abs(l[1]),a=l[2],h=l[3],r=l[4],i=l[5],c=l[6];if(0===t||0===s)e.push({key:"C",data:[n,o,i,c,i,c]}),n=i,o=c;else if(n!==i||o!==c){x(n,o,i,c,t,s,a,h,r).forEach((function(t){e.push({key:"C",data:t})})),n=i,o=c}break}case"Z":e.push({key:"Z",data:[]}),n=a,o=h}s=c}return e}function w(t,e,s){return[t*Math.cos(s)-e*Math.sin(s),t*Math.sin(s)+e*Math.cos(s)]}function x(t,e,s,n,o,a,h,r,i,c){const l=(u=h,Math.PI*u/180);var u;let p=[],f=0,d=0,g=0,M=0;if(c)[f,d,g,M]=c;else{[t,e]=w(t,e,-l),[s,n]=w(s,n,-l);const h=(t-s)/2,c=(e-n)/2;let u=h*h/(o*o)+c*c/(a*a);u>1&&(u=Math.sqrt(u),o*=u,a*=u);const p=o*o,k=a*a,b=p*k-p*c*c-k*h*h,y=p*c*c+k*h*h,m=(r===i?-1:1)*Math.sqrt(Math.abs(b/y));g=m*o*c/a+(t+s)/2,M=m*-a*h/o+(e+n)/2,f=Math.asin(parseFloat(((e-M)/a).toFixed(9))),d=Math.asin(parseFloat(((n-M)/a).toFixed(9))),t<g&&(f=Math.PI-f),s<g&&(d=Math.PI-d),f<0&&(f=2*Math.PI+f),d<0&&(d=2*Math.PI+d),i&&f>d&&(f-=2*Math.PI),!i&&d>f&&(d-=2*Math.PI)}let k=d-f;if(Math.abs(k)>120*Math.PI/180){const t=d,e=s,r=n;d=i&&d>f?f+120*Math.PI/180*1:f+120*Math.PI/180*-1,p=x(s=g+o*Math.cos(d),n=M+a*Math.sin(d),e,r,o,a,h,0,i,[d,t,g,M])}k=d-f;const b=Math.cos(f),y=Math.sin(f),m=Math.cos(d),P=Math.sin(d),v=Math.tan(k/4),S=4/3*o*v,O=4/3*a*v,L=[t,e],T=[t+S*y,e-O*b],D=[s+S*P,n-O*m],A=[s,n];if(T[0]=2*L[0]-T[0],T[1]=2*L[1]-T[1],c)return[T,D,A].concat(p);{p=[T,D,A].concat(p);const t=[];for(let e=0;e<p.length;e+=3){const s=w(p[e][0],p[e][1],l),n=w(p[e+1][0],p[e+1][1],l),o=w(p[e+2][0],p[e+2][1],l);t.push([s[0],s[1],n[0],n[1],o[0],o[1]])}return t}}const P={randOffset:function(t,e){return G(t,e)},randOffsetWithRange:function(t,e,s){return E(t,e,s)},ellipse:function(t,e,s,n,o){const a=T(s,n,o);return D(t,e,o,a).opset},doubleLineOps:function(t,e,s,n,o){return $(t,e,s,n,o,!0)}};function v(t,e,s,n,o){return{type:"path",ops:$(t,e,s,n,o)}}function S(t,e,s){const n=(t||[]).length;if(n>2){const o=[];for(let e=0;e<n-1;e++)o.push(...$(t[e][0],t[e][1],t[e+1][0],t[e+1][1],s));return e&&o.push(...$(t[n-1][0],t[n-1][1],t[0][0],t[0][1],s)),{type:"path",ops:o}}return 2===n?v(t[0][0],t[0][1],t[1][0],t[1][1],s):{type:"path",ops:[]}}function O(t,e,s,n,o){return function(t,e){return S(t,!0,e)}([[t,e],[t+s,e],[t+s,e+n],[t,e+n]],o)}function L(t,e){if(t.length){const s="number"==typeof t[0][0]?[t]:t,n=j(s[0],1*(1+.2*e.roughness),e),o=e.disableMultiStroke?[]:j(s[0],1.5*(1+.22*e.roughness),z(e));for(let t=1;t<s.length;t++){const a=s[t];if(a.length){const t=j(a,1*(1+.2*e.roughness),e),s=e.disableMultiStroke?[]:j(a,1.5*(1+.22*e.roughness),z(e));for(const e of t)"move"!==e.op&&n.push(e);for(const t of s)"move"!==t.op&&o.push(t)}}return{type:"path",ops:n.concat(o)}}return{type:"path",ops:[]}}function T(t,e,s){const n=Math.sqrt(2*Math.PI*Math.sqrt((Math.pow(t/2,2)+Math.pow(e/2,2))/2)),o=Math.ceil(Math.max(s.curveStepCount,s.curveStepCount/Math.sqrt(200)*n)),a=2*Math.PI/o;let h=Math.abs(t/2),r=Math.abs(e/2);const i=1-s.curveFitting;return h+=G(h*i,s),r+=G(r*i,s),{increment:a,rx:h,ry:r}}function D(t,e,s,n){const[o,a]=F(n.increment,t,e,n.rx,n.ry,1,n.increment*E(.1,E(.4,1,s),s),s);let h=q(o,null,s);if(!s.disableMultiStroke&&0!==s.roughness){const[o]=F(n.increment,t,e,n.rx,n.ry,1.5,0,s),a=q(o,null,s);h=h.concat(a)}return{estimatedPoints:a,opset:{type:"path",ops:h}}}function A(t,e,s,n,o,a,h,r,i){const c=t,l=e;let u=Math.abs(s/2),p=Math.abs(n/2);u+=G(.01*u,i),p+=G(.01*p,i);let f=o,d=a;for(;f<0;)f+=2*Math.PI,d+=2*Math.PI;d-f>2*Math.PI&&(f=0,d=2*Math.PI);const g=2*Math.PI/i.curveStepCount,M=Math.min(g/2,(d-f)/2),k=V(M,c,l,u,p,f,d,1,i);if(!i.disableMultiStroke){const t=V(M,c,l,u,p,f,d,1.5,i);k.push(...t)}return h&&(r?k.push(...$(c,l,c+u*Math.cos(f),l+p*Math.sin(f),i),...$(c,l,c+u*Math.cos(d),l+p*Math.sin(d),i)):k.push({op:"lineTo",data:[c,l]},{op:"lineTo",data:[c+u*Math.cos(f),l+p*Math.sin(f)]})),{type:"path",ops:k}}function _(t,e){const s=m(y(b(t))),n=[];let o=[0,0],a=[0,0];for(const{key:t,data:h}of s)switch(t){case"M":a=[h[0],h[1]],o=[h[0],h[1]];break;case"L":n.push(...$(a[0],a[1],h[0],h[1],e)),a=[h[0],h[1]];break;case"C":{const[t,s,o,r,i,c]=h;n.push(...Z(t,s,o,r,i,c,a,e)),a=[i,c];break}case"Z":n.push(...$(a[0],a[1],o[0],o[1],e)),a=[o[0],o[1]]}return{type:"path",ops:n}}function I(t,e){const s=[];for(const n of t)if(n.length){const t=e.maxRandomnessOffset||0,o=n.length;if(o>2){s.push({op:"move",data:[n[0][0]+G(t,e),n[0][1]+G(t,e)]});for(let a=1;a<o;a++)s.push({op:"lineTo",data:[n[a][0]+G(t,e),n[a][1]+G(t,e)]})}}return{type:"fillPath",ops:s}}function C(t,e){return function(t,e){let s=t.fillStyle||"hachure";if(!u[s])switch(s){case"zigzag":u[s]||(u[s]=new h(e));break;case"cross-hatch":u[s]||(u[s]=new r(e));break;case"dots":u[s]||(u[s]=new i(e));break;case"dashed":u[s]||(u[s]=new c(e));break;case"zigzag-line":u[s]||(u[s]=new l(e));break;default:s="hachure",u[s]||(u[s]=new o(e))}return u[s]}(e,P).fillPolygons(t,e)}function z(t){const e=Object.assign({},t);return e.randomizer=void 0,t.seed&&(e.seed=t.seed+1),e}function W(t){return t.randomizer||(t.randomizer=new p(t.seed||0)),t.randomizer.next()}function E(t,e,s,n=1){return s.roughness*n*(W(s)*(e-t)+t)}function G(t,e,s=1){return E(-t,t,e,s)}function $(t,e,s,n,o,a=!1){const h=a?o.disableMultiStrokeFill:o.disableMultiStroke,r=R(t,e,s,n,o,!0,!1);if(h)return r;const i=R(t,e,s,n,o,!0,!0);return r.concat(i)}function R(t,e,s,n,o,a,h){const r=Math.pow(t-s,2)+Math.pow(e-n,2),i=Math.sqrt(r);let c=1;c=i<200?1:i>500?.4:-.0016668*i+1.233334;let l=o.maxRandomnessOffset||0;l*l*100>r&&(l=i/10);const u=l/2,p=.2+.2*W(o);let f=o.bowing*o.maxRandomnessOffset*(n-e)/200,d=o.bowing*o.maxRandomnessOffset*(t-s)/200;f=G(f,o,c),d=G(d,o,c);const g=[],M=()=>G(u,o,c),k=()=>G(l,o,c),b=o.preserveVertices;return a&&(h?g.push({op:"move",data:[t+(b?0:M()),e+(b?0:M())]}):g.push({op:"move",data:[t+(b?0:G(l,o,c)),e+(b?0:G(l,o,c))]})),h?g.push({op:"bcurveTo",data:[f+t+(s-t)*p+M(),d+e+(n-e)*p+M(),f+t+2*(s-t)*p+M(),d+e+2*(n-e)*p+M(),s+(b?0:M()),n+(b?0:M())]}):g.push({op:"bcurveTo",data:[f+t+(s-t)*p+k(),d+e+(n-e)*p+k(),f+t+2*(s-t)*p+k(),d+e+2*(n-e)*p+k(),s+(b?0:k()),n+(b?0:k())]}),g}function j(t,e,s){if(!t.length)return[];const n=[];n.push([t[0][0]+G(e,s),t[0][1]+G(e,s)]),n.push([t[0][0]+G(e,s),t[0][1]+G(e,s)]);for(let o=1;o<t.length;o++)n.push([t[o][0]+G(e,s),t[o][1]+G(e,s)]),o===t.length-1&&n.push([t[o][0]+G(e,s),t[o][1]+G(e,s)]);return q(n,null,s)}function q(t,e,s){const n=t.length,o=[];if(n>3){const a=[],h=1-s.curveTightness;o.push({op:"move",data:[t[1][0],t[1][1]]});for(let e=1;e+2<n;e++){const s=t[e];a[0]=[s[0],s[1]],a[1]=[s[0]+(h*t[e+1][0]-h*t[e-1][0])/6,s[1]+(h*t[e+1][1]-h*t[e-1][1])/6],a[2]=[t[e+1][0]+(h*t[e][0]-h*t[e+2][0])/6,t[e+1][1]+(h*t[e][1]-h*t[e+2][1])/6],a[3]=[t[e+1][0],t[e+1][1]],o.push({op:"bcurveTo",data:[a[1][0],a[1][1],a[2][0],a[2][1],a[3][0],a[3][1]]})}if(e&&2===e.length){const t=s.maxRandomnessOffset;o.push({op:"lineTo",data:[e[0]+G(t,s),e[1]+G(t,s)]})}}else 3===n?(o.push({op:"move",data:[t[1][0],t[1][1]]}),o.push({op:"bcurveTo",data:[t[1][0],t[1][1],t[2][0],t[2][1],t[2][0],t[2][1]]})):2===n&&o.push(...R(t[0][0],t[0][1],t[1][0],t[1][1],s,!0,!0));return o}function F(t,e,s,n,o,a,h,r){const i=[],c=[];if(0===r.roughness){t/=4,c.push([e+n*Math.cos(-t),s+o*Math.sin(-t)]);for(let a=0;a<=2*Math.PI;a+=t){const t=[e+n*Math.cos(a),s+o*Math.sin(a)];i.push(t),c.push(t)}c.push([e+n*Math.cos(0),s+o*Math.sin(0)]),c.push([e+n*Math.cos(t),s+o*Math.sin(t)])}else{const l=G(.5,r)-Math.PI/2;c.push([G(a,r)+e+.9*n*Math.cos(l-t),G(a,r)+s+.9*o*Math.sin(l-t)]);const u=2*Math.PI+l-.01;for(let h=l;h<u;h+=t){const t=[G(a,r)+e+n*Math.cos(h),G(a,r)+s+o*Math.sin(h)];i.push(t),c.push(t)}c.push([G(a,r)+e+n*Math.cos(l+2*Math.PI+.5*h),G(a,r)+s+o*Math.sin(l+2*Math.PI+.5*h)]),c.push([G(a,r)+e+.98*n*Math.cos(l+h),G(a,r)+s+.98*o*Math.sin(l+h)]),c.push([G(a,r)+e+.9*n*Math.cos(l+.5*h),G(a,r)+s+.9*o*Math.sin(l+.5*h)])}return[c,i]}function V(t,e,s,n,o,a,h,r,i){const c=a+G(.1,i),l=[];l.push([G(r,i)+e+.9*n*Math.cos(c-t),G(r,i)+s+.9*o*Math.sin(c-t)]);for(let a=c;a<=h;a+=t)l.push([G(r,i)+e+n*Math.cos(a),G(r,i)+s+o*Math.sin(a)]);return l.push([e+n*Math.cos(h),s+o*Math.sin(h)]),l.push([e+n*Math.cos(h),s+o*Math.sin(h)]),q(l,null,i)}function Z(t,e,s,n,o,a,h,r){const i=[],c=[r.maxRandomnessOffset||1,(r.maxRandomnessOffset||1)+.3];let l=[0,0];const u=r.disableMultiStroke?1:2,p=r.preserveVertices;for(let f=0;f<u;f++)0===f?i.push({op:"move",data:[h[0],h[1]]}):i.push({op:"move",data:[h[0]+(p?0:G(c[0],r)),h[1]+(p?0:G(c[0],r))]}),l=p?[o,a]:[o+G(c[f],r),a+G(c[f],r)],i.push({op:"bcurveTo",data:[t+G(c[f],r),e+G(c[f],r),s+G(c[f],r),n+G(c[f],r),l[0],l[1]]});return i}function Q(t){return[...t]}function H(t,e=0){const s=t.length;if(s<3)throw new Error("A curve must have at least three points.");const n=[];if(3===s)n.push(Q(t[0]),Q(t[1]),Q(t[2]),Q(t[2]));else{const s=[];s.push(t[0],t[0]);for(let e=1;e<t.length;e++)s.push(t[e]),e===t.length-1&&s.push(t[e]);const o=[],a=1-e;n.push(Q(s[0]));for(let t=1;t+2<s.length;t++){const e=s[t];o[0]=[e[0],e[1]],o[1]=[e[0]+(a*s[t+1][0]-a*s[t-1][0])/6,e[1]+(a*s[t+1][1]-a*s[t-1][1])/6],o[2]=[s[t+1][0]+(a*s[t][0]-a*s[t+2][0])/6,s[t+1][1]+(a*s[t][1]-a*s[t+2][1])/6],o[3]=[s[t+1][0],s[t+1][1]],n.push(o[1],o[2],o[3])}}return n}function N(t,e){return Math.pow(t[0]-e[0],2)+Math.pow(t[1]-e[1],2)}function B(t,e,s){const n=N(e,s);if(0===n)return N(t,e);let o=((t[0]-e[0])*(s[0]-e[0])+(t[1]-e[1])*(s[1]-e[1]))/n;return o=Math.max(0,Math.min(1,o)),N(t,J(e,s,o))}function J(t,e,s){return[t[0]+(e[0]-t[0])*s,t[1]+(e[1]-t[1])*s]}function K(t,e,s,n){const o=n||[];if(function(t,e){const s=t[e+0],n=t[e+1],o=t[e+2],a=t[e+3];let h=3*n[0]-2*s[0]-a[0];h*=h;let r=3*n[1]-2*s[1]-a[1];r*=r;let i=3*o[0]-2*a[0]-s[0];i*=i;let c=3*o[1]-2*a[1]-s[1];return c*=c,h<i&&(h=i),r<c&&(r=c),h+r}(t,e)<s){const s=t[e+0];if(o.length){(a=o[o.length-1],h=s,Math.sqrt(N(a,h)))>1&&o.push(s)}else o.push(s);o.push(t[e+3])}else{const n=.5,a=t[e+0],h=t[e+1],r=t[e+2],i=t[e+3],c=J(a,h,n),l=J(h,r,n),u=J(r,i,n),p=J(c,l,n),f=J(l,u,n),d=J(p,f,n);K([a,c,p,d],0,s,o),K([d,f,u,i],0,s,o)}var a,h;return o}function U(t,e){return X(t,0,t.length,e)}function X(t,e,s,n,o){const a=o||[],h=t[e],r=t[s-1];let i=0,c=1;for(let n=e+1;n<s-1;++n){const e=B(t[n],h,r);e>i&&(i=e,c=n)}return Math.sqrt(i)>n?(X(t,e,c+1,n,a),X(t,c,s,n,a)):(a.length||a.push(h),a.push(r)),a}function Y(t,e=.15,s){const n=[],o=(t.length-1)/3;for(let s=0;s<o;s++){K(t,3*s,e,n)}return s&&s>0?X(n,0,n.length,s):n}const tt="none";class et{constructor(t){this.defaultOptions={maxRandomnessOffset:2,roughness:1,bowing:1,stroke:"#000",strokeWidth:1,curveTightness:0,curveFitting:.95,curveStepCount:9,fillStyle:"hachure",fillWeight:-1,hachureAngle:-41,hachureGap:-1,dashOffset:-1,dashGap:-1,zigzagOffset:-1,seed:0,disableMultiStroke:!1,disableMultiStrokeFill:!1,preserveVertices:!1,fillShapeRoughnessGain:.8},this.config=t||{},this.config.options&&(this.defaultOptions=this._o(this.config.options))}static newSeed(){return Math.floor(Math.random()*2**31)}_o(t){return t?Object.assign({},this.defaultOptions,t):this.defaultOptions}_d(t,e,s){return{shape:t,sets:e||[],options:s||this.defaultOptions}}line(t,e,s,n,o){const a=this._o(o);return this._d("line",[v(t,e,s,n,a)],a)}rectangle(t,e,s,n,o){const a=this._o(o),h=[],r=O(t,e,s,n,a);if(a.fill){const o=[[t,e],[t+s,e],[t+s,e+n],[t,e+n]];"solid"===a.fillStyle?h.push(I([o],a)):h.push(C([o],a))}return a.stroke!==tt&&h.push(r),this._d("rectangle",h,a)}ellipse(t,e,s,n,o){const a=this._o(o),h=[],r=T(s,n,a),i=D(t,e,a,r);if(a.fill)if("solid"===a.fillStyle){const s=D(t,e,a,r).opset;s.type="fillPath",h.push(s)}else h.push(C([i.estimatedPoints],a));return a.stroke!==tt&&h.push(i.opset),this._d("ellipse",h,a)}circle(t,e,s,n){const o=this.ellipse(t,e,s,s,n);return o.shape="circle",o}linearPath(t,e){const s=this._o(e);return this._d("linearPath",[S(t,!1,s)],s)}arc(t,e,s,n,o,a,h=!1,r){const i=this._o(r),c=[],l=A(t,e,s,n,o,a,h,!0,i);if(h&&i.fill)if("solid"===i.fillStyle){const h=Object.assign({},i);h.disableMultiStroke=!0;const r=A(t,e,s,n,o,a,!0,!1,h);r.type="fillPath",c.push(r)}else c.push(function(t,e,s,n,o,a,h){const r=t,i=e;let c=Math.abs(s/2),l=Math.abs(n/2);c+=G(.01*c,h),l+=G(.01*l,h);let u=o,p=a;for(;u<0;)u+=2*Math.PI,p+=2*Math.PI;p-u>2*Math.PI&&(u=0,p=2*Math.PI);const f=(p-u)/h.curveStepCount,d=[];for(let t=u;t<=p;t+=f)d.push([r+c*Math.cos(t),i+l*Math.sin(t)]);return d.push([r+c*Math.cos(p),i+l*Math.sin(p)]),d.push([r,i]),C([d],h)}(t,e,s,n,o,a,i));return i.stroke!==tt&&c.push(l),this._d("arc",c,i)}curve(t,e){const s=this._o(e),n=[],o=L(t,s);if(s.fill&&s.fill!==tt)if("solid"===s.fillStyle){const e=L(t,Object.assign(Object.assign({},s),{disableMultiStroke:!0,roughness:s.roughness?s.roughness+s.fillShapeRoughnessGain:0}));n.push({type:"fillPath",ops:this._mergedShape(e.ops)})}else{const e=[],o=t;if(o.length){const t="number"==typeof o[0][0]?[o]:o;for(const n of t)n.length<3?e.push(...n):3===n.length?e.push(...Y(H([n[0],n[0],n[1],n[2]]),10,(1+s.roughness)/2)):e.push(...Y(H(n),10,(1+s.roughness)/2))}e.length&&n.push(C([e],s))}return s.stroke!==tt&&n.push(o),this._d("curve",n,s)}polygon(t,e){const s=this._o(e),n=[],o=S(t,!0,s);return s.fill&&("solid"===s.fillStyle?n.push(I([t],s)):n.push(C([t],s))),s.stroke!==tt&&n.push(o),this._d("polygon",n,s)}path(t,e){const s=this._o(e),n=[];if(!t)return this._d("path",n,s);t=(t||"").replace(/\n/g," ").replace(/(-\s)/g,"-").replace("/(ss)/g"," ");const o=s.fill&&"transparent"!==s.fill&&s.fill!==tt,a=s.stroke!==tt,h=!!(s.simplification&&s.simplification<1),r=function(t,e,s){const n=m(y(b(t))),o=[];let a=[],h=[0,0],r=[];const i=()=>{r.length>=4&&a.push(...Y(r,e)),r=[]},c=()=>{i(),a.length&&(o.push(a),a=[])};for(const{key:t,data:e}of n)switch(t){case"M":c(),h=[e[0],e[1]],a.push(h);break;case"L":i(),a.push([e[0],e[1]]);break;case"C":if(!r.length){const t=a.length?a[a.length-1]:h;r.push([t[0],t[1]])}r.push([e[0],e[1]]),r.push([e[2],e[3]]),r.push([e[4],e[5]]);break;case"Z":i(),a.push([h[0],h[1]])}if(c(),!s)return o;const l=[];for(const t of o){const e=U(t,s);e.length&&l.push(e)}return l}(t,1,h?4-4*(s.simplification||1):(1+s.roughness)/2),i=_(t,s);if(o)if("solid"===s.fillStyle)if(1===r.length){const e=_(t,Object.assign(Object.assign({},s),{disableMultiStroke:!0,roughness:s.roughness?s.roughness+s.fillShapeRoughnessGain:0}));n.push({type:"fillPath",ops:this._mergedShape(e.ops)})}else n.push(I(r,s));else n.push(C(r,s));return a&&(h?r.forEach((t=>{n.push(S(t,!1,s))})):n.push(i)),this._d("path",n,s)}opsToPath(t,e){let s="";for(const n of t.ops){const t="number"==typeof e&&e>=0?n.data.map((t=>+t.toFixed(e))):n.data;switch(n.op){case"move":s+=`M${t[0]} ${t[1]} `;break;case"bcurveTo":s+=`C${t[0]} ${t[1]}, ${t[2]} ${t[3]}, ${t[4]} ${t[5]} `;break;case"lineTo":s+=`L${t[0]} ${t[1]} `}}return s.trim()}toPaths(t){const e=t.sets||[],s=t.options||this.defaultOptions,n=[];for(const t of e){let e=null;switch(t.type){case"path":e={d:this.opsToPath(t),stroke:s.stroke,strokeWidth:s.strokeWidth,fill:tt};break;case"fillPath":e={d:this.opsToPath(t),stroke:tt,strokeWidth:0,fill:s.fill||tt};break;case"fillSketch":e=this.fillSketch(t,s)}e&&n.push(e)}return n}fillSketch(t,e){let s=e.fillWeight;return s<0&&(s=e.strokeWidth/2),{d:this.opsToPath(t),stroke:e.fill||tt,strokeWidth:s,fill:tt}}_mergedShape(t){return t.filter(((t,e)=>0===e||"move"!==t.op))}}class st{constructor(t,e){this.canvas=t,this.ctx=this.canvas.getContext("2d"),this.gen=new et(e)}draw(t){const e=t.sets||[],s=t.options||this.getDefaultOptions(),n=this.ctx,o=t.options.fixedDecimalPlaceDigits;for(const a of e)switch(a.type){case"path":n.save(),n.strokeStyle="none"===s.stroke?"transparent":s.stroke,n.lineWidth=s.strokeWidth,s.strokeLineDash&&n.setLineDash(s.strokeLineDash),s.strokeLineDashOffset&&(n.lineDashOffset=s.strokeLineDashOffset),this._drawToContext(n,a,o),n.restore();break;case"fillPath":{n.save(),n.fillStyle=s.fill||"";const e="curve"===t.shape||"polygon"===t.shape||"path"===t.shape?"evenodd":"nonzero";this._drawToContext(n,a,o,e),n.restore();break}case"fillSketch":this.fillSketch(n,a,s)}}fillSketch(t,e,s){let n=s.fillWeight;n<0&&(n=s.strokeWidth/2),t.save(),s.fillLineDash&&t.setLineDash(s.fillLineDash),s.fillLineDashOffset&&(t.lineDashOffset=s.fillLineDashOffset),t.strokeStyle=s.fill||"",t.lineWidth=n,this._drawToContext(t,e,s.fixedDecimalPlaceDigits),t.restore()}_drawToContext(t,e,s,n="nonzero"){t.beginPath();for(const n of e.ops){const e="number"==typeof s&&s>=0?n.data.map((t=>+t.toFixed(s))):n.data;switch(n.op){case"move":t.moveTo(e[0],e[1]);break;case"bcurveTo":t.bezierCurveTo(e[0],e[1],e[2],e[3],e[4],e[5]);break;case"lineTo":t.lineTo(e[0],e[1])}}"fillPath"===e.type?t.fill(n):t.stroke()}get generator(){return this.gen}getDefaultOptions(){return this.gen.defaultOptions}line(t,e,s,n,o){const a=this.gen.line(t,e,s,n,o);return this.draw(a),a}rectangle(t,e,s,n,o){const a=this.gen.rectangle(t,e,s,n,o);return this.draw(a),a}ellipse(t,e,s,n,o){const a=this.gen.ellipse(t,e,s,n,o);return this.draw(a),a}circle(t,e,s,n){const o=this.gen.circle(t,e,s,n);return this.draw(o),o}linearPath(t,e){const s=this.gen.linearPath(t,e);return this.draw(s),s}polygon(t,e){const s=this.gen.polygon(t,e);return this.draw(s),s}arc(t,e,s,n,o,a,h=!1,r){const i=this.gen.arc(t,e,s,n,o,a,h,r);return this.draw(i),i}curve(t,e){const s=this.gen.curve(t,e);return this.draw(s),s}path(t,e){const s=this.gen.path(t,e);return this.draw(s),s}}const nt="http://www.w3.org/2000/svg";class ot{constructor(t,e){this.svg=t,this.gen=new et(e)}draw(t){const e=t.sets||[],s=t.options||this.getDefaultOptions(),n=this.svg.ownerDocument||window.document,o=n.createElementNS(nt,"g"),a=t.options.fixedDecimalPlaceDigits;for(const h of e){let e=null;switch(h.type){case"path":e=n.createElementNS(nt,"path"),e.setAttribute("d",this.opsToPath(h,a)),e.setAttribute("stroke",s.stroke),e.setAttribute("stroke-width",s.strokeWidth+""),e.setAttribute("fill","none"),s.strokeLineDash&&e.setAttribute("stroke-dasharray",s.strokeLineDash.join(" ").trim()),s.strokeLineDashOffset&&e.setAttribute("stroke-dashoffset",`${s.strokeLineDashOffset}`);break;case"fillPath":e=n.createElementNS(nt,"path"),e.setAttribute("d",this.opsToPath(h,a)),e.setAttribute("stroke","none"),e.setAttribute("stroke-width","0"),e.setAttribute("fill",s.fill||""),"curve"!==t.shape&&"polygon"!==t.shape||e.setAttribute("fill-rule","evenodd");break;case"fillSketch":e=this.fillSketch(n,h,s)}e&&o.appendChild(e)}return o}fillSketch(t,e,s){let n=s.fillWeight;n<0&&(n=s.strokeWidth/2);const o=t.createElementNS(nt,"path");return o.setAttribute("d",this.opsToPath(e,s.fixedDecimalPlaceDigits)),o.setAttribute("stroke",s.fill||""),o.setAttribute("stroke-width",n+""),o.setAttribute("fill","none"),s.fillLineDash&&o.setAttribute("stroke-dasharray",s.fillLineDash.join(" ").trim()),s.fillLineDashOffset&&o.setAttribute("stroke-dashoffset",`${s.fillLineDashOffset}`),o}get generator(){return this.gen}getDefaultOptions(){return this.gen.defaultOptions}opsToPath(t,e){return this.gen.opsToPath(t,e)}line(t,e,s,n,o){const a=this.gen.line(t,e,s,n,o);return this.draw(a)}rectangle(t,e,s,n,o){const a=this.gen.rectangle(t,e,s,n,o);return this.draw(a)}ellipse(t,e,s,n,o){const a=this.gen.ellipse(t,e,s,n,o);return this.draw(a)}circle(t,e,s,n){const o=this.gen.circle(t,e,s,n);return this.draw(o)}linearPath(t,e){const s=this.gen.linearPath(t,e);return this.draw(s)}polygon(t,e){const s=this.gen.polygon(t,e);return this.draw(s)}arc(t,e,s,n,o,a,h=!1,r){const i=this.gen.arc(t,e,s,n,o,a,h,r);return this.draw(i)}curve(t,e){const s=this.gen.curve(t,e);return this.draw(s)}path(t,e){const s=this.gen.path(t,e);return this.draw(s)}}return{canvas:(t,e)=>new st(t,e),svg:(t,e)=>new ot(t,e),generator:t=>new et(t),newSeed:()=>et.newSeed()}}();
+
+Zen.boardInk = rough;
+})();
+/* Excalidraw attachments stay byte-for-byte intact. An edited element list
+   is stored separately from the original bytes and the embedded images. No scene text, link or SVG becomes DOM. */
+(function () {
+  const B = Zen.board = {}, el = Zen.el;
+  const supported = new Set(['rectangle', 'ellipse', 'diamond', 'text', 'line', 'arrow', 'freedraw', 'draw', 'image', 'frame']);
+  const paths = new Set(['line', 'arrow', 'freedraw', 'draw']);
+  const finite = n => Number.isFinite(n) && Math.abs(n) <= 1e8;
+  const color = B.color = (value, fallback) => typeof value === 'string' &&
+    /^(?:#[a-f\d]{3,8}|[a-z]{1,24}|(?:rgb|hsl)a?\([\d.,% +\-]+\))$/i.test(value) && CSS.supports('color', value) ? value : fallback;
+  const num = B.num = (v, fallback, low, high) => Number.isFinite(v) ? Zen.clamp(v, low, high) : fallback;
+  B.isBoard = file => /\.excalidraw$/i.test(file.name);
+  B.parse = bytes => {
+    if (bytes.length > 24 * 1024 * 1024) throw Error('白板超过 24 MiB，请下载原件查看。');
+    let scene;
+    try { scene = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); } catch {}
+    if (scene?.type !== 'excalidraw' || !Array.isArray(scene.elements))
+      throw Error('附件中没有可识别的 Excalidraw 图形数据。请下载原件核对，或从有道重新迁移。');
+    return scene;
+  };
+  B.drawable = e => !!e && !e.isDeleted && supported.has(e.type) &&
+    [e.x, e.y, e.width, e.height].every(finite) &&
+    (e.type !== 'text' || typeof e.text === 'string') &&
+    (!paths.has(e.type) || (Array.isArray(e.points) && e.points.length &&
+      e.points.every(p => Array.isArray(p) && finite(p[0]) && finite(p[1]))));
+  B.visible = elements => elements.filter(B.drawable);
+  B.localBox = e => {
+    if (!paths.has(e.type)) return [e.x, e.y, e.x + e.width, e.y + e.height];
+    let x = Infinity, y = Infinity, r = -Infinity, b = -Infinity;
+    for (const [a, c] of e.points) {
+      x = Math.min(x, a); y = Math.min(y, c);
+      r = Math.max(r, a); b = Math.max(b, c);
+    }
+    return [x + e.x, y + e.y, r + e.x, b + e.y];
+  };
+  const angle = B.angle = e => finite(e.angle) ? e.angle : 0;
+  B.bounds = elements => {
+    let x = Infinity, y = Infinity, r = -Infinity, b = -Infinity;
+    for (const e of elements) {
+      const [l, t, right, bottom] = B.localBox(e);
+      const a = Math.abs(Math.cos(angle(e))), c = Math.abs(Math.sin(angle(e)));
+      const w = Math.abs(right - l), h = Math.abs(bottom - t);
+      const dx = (a * w + c * h) / 2, dy = (c * w + a * h) / 2;
+      const cx = (l + right) / 2, cy = (t + bottom) / 2;
+      x = Math.min(x, cx - dx); y = Math.min(y, cy - dy);
+      r = Math.max(r, cx + dx); b = Math.max(b, cy + dy);
+    }
+    return [x, y, r, b];
+  };
+  B.fit = (elements, width, height, maxZoom = 2) => {
+    if (!elements.length) return { x: width / 2, y: height / 2, z: 1 };
+    const [l, t, r, b] = B.bounds(elements);
+    const z = Math.min(maxZoom, width * .82 / Math.max(1, r - l), height * .78 / Math.max(1, b - t));
+    return { x: (width - (l + r) * z) / 2, y: (height - (t + b) * z) / 2, z };
+  };
+  B.font = e => (e.fontFamily === 3 ? 'monospace' : e.fontFamily === 1 ?
+    '"Virgil","Comic Sans MS","Kaiti SC","KaiTi",cursive,sans-serif' : 'Arial,sans-serif');
+  function drawText(ctx, e, ink) {
+    const lines = e.text.split('\n');
+    const size = num(e.fontSize, 20, 1, 4096);
+    const line = num(e.lineHeight, (e.height / lines.length / size) || 1.25, .5, 5) * size;
+    const align = ['center', 'right'].includes(e.textAlign) ? e.textAlign : 'left';
+    ctx.font = size + 'px ' + B.font(e);
+    ctx.fillStyle = ink;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    const x = align === 'center' ? e.width / 2 : align === 'right' ? e.width : 0;
+    lines.forEach((s, n) => ctx.fillText(s, x, line * (n + .5), Math.max(1, e.width)));
+  }
+  function arrowhead(ctx, head, tail, kind, width) {
+    if (!kind) return;
+    const len = Math.min(17 + width, Math.hypot(tail[0] - head[0], tail[1] - head[1]) * .42);
+    ctx.save();
+    ctx.translate(head[0], head[1]);
+    ctx.rotate(Math.atan2(tail[1] - head[1], tail[0] - head[0]));
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    if (kind === 'dot' || kind === 'circle') ctx.arc(0, 0, width * 2 + 2, 0, Math.PI * 2);
+    else {
+      const offset = kind === 'bar' ? 0 : len;
+      ctx.moveTo(offset, -len * .42); ctx.lineTo(0, 0); ctx.lineTo(offset, len * .42);
+    }
+    if (['dot', 'circle', 'triangle'].includes(kind)) ctx.fill(); else ctx.stroke();
+    ctx.restore();
+  }
+  // Limit image sources to raster data already embedded in this file.
+  function localImage(scene, id) {
+    if (typeof id !== 'string' || !scene.files || !Object.hasOwn(scene.files, id)) return null;
+    const data = scene.files[id]?.dataURL;
+    return typeof data === 'string' && /^data:image\/(?:png|jpe?g|gif|webp|bmp|avif);base64,/i.test(data) ? data : null;
+  }
+  B.painter = (canvas, scene, repaint) => {
+    const ctx = canvas.getContext('2d');
+    const generator = Zen.boardInk.generator(), painter = Zen.boardInk.canvas(canvas);
+    const cache = new WeakMap(), images = new Map();
+    const background = color(scene.appState?.viewBackgroundColor, '#ffffff');
+    function imageOf(e) {
+      if (!images.has(e.fileId)) {
+        const data = localImage(scene, e.fileId);
+        if (!data) return;
+        const image = new Image();
+        images.set(e.fileId, image);
+        image.onload = () => { if (canvas.isConnected) repaint(); };
+        image.src = data;
+      }
+      const image = images.get(e.fileId);
+      if (image?.naturalWidth) return image;
+    }
+    function shape(e, stroke, width, dash) {
+      if (cache.has(e)) return cache.get(e);
+      const w = e.width, h = e.height;
+      const fill = color(e.backgroundColor, 'transparent');
+      const o = {
+        seed: num(e.seed, 1, -2147483647, 2147483647) || 1, stroke, strokeWidth: width,
+        roughness: num(e.roughness, 1, 0, 3), strokeLineDash: dash,
+        disableMultiStroke: dash.length > 0, fillWeight: width / 2, hachureGap: Math.max(width * 4, 3),
+        fillStyle: ['hachure', 'cross-hatch', 'zigzag'].includes(e.fillStyle) && Math.abs(w) + Math.abs(h) < 5000 ? e.fillStyle : 'solid',
+      };
+      if (fill !== 'transparent' && !paths.has(e.type)) o.fill = fill;
+      let result;
+      if (e.type === 'ellipse') result = generator.ellipse(w / 2, h / 2, w, h, { ...o, curveFitting: 1 });
+      else if (e.type === 'diamond') result = generator.polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]], o);
+      else if (paths.has(e.type)) {
+        const points = e.points.map(([x, y]) => [x, y]);
+        result = points.length > 2 && (e.roundness || e.strokeSharpness === 'round')
+          ? generator.curve(points, o) : generator.linearPath(points, o);
+      } else result = generator.rectangle(0, 0, w, h, o);
+      cache.set(e, result);
+      return result;
+    }
+    function draw(e) {
+      const [l, t, r, b] = B.localBox(e), cx = (l + r) / 2, cy = (t + b) / 2;
+      ctx.translate(cx, cy); ctx.rotate(angle(e)); ctx.translate(e.x - cx, e.y - cy);
+      ctx.globalAlpha = num(e.opacity, 100, 0, 100) / 100;
+      const ink = color(e.strokeColor, '#1e1e1e'), width = num(e.strokeWidth, 1, .25, 100);
+      const dash = e.strokeStyle === 'dashed' ? [8, 8 + width] : e.strokeStyle === 'dotted' ? [1, 5 + width] : [];
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.strokeStyle = ctx.fillStyle = ink;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      if (e.type === 'text') drawText(ctx, e, ink);
+      else if (e.type === 'image') {
+        const image = imageOf(e);
+        if (image) {
+          const sx = e.scale?.[0] === -1 ? -1 : 1, sy = e.scale?.[1] === -1 ? -1 : 1;
+          ctx.translate(sx < 0 ? e.width : 0, sy < 0 ? e.height : 0);
+          ctx.scale(sx, sy);
+          ctx.drawImage(image, 0, 0, e.width, e.height);
+        } else {
+          ctx.fillStyle = '#efebe5'; ctx.fillRect(0, 0, e.width, e.height);
+          ctx.fillStyle = '#806956'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('图片未载入', e.width / 2, e.height / 2, Math.max(1, e.width));
+        }
+      } else if (e.type === 'frame') {
+        ctx.strokeStyle = '#a8a8a8'; ctx.strokeRect(0, 0, e.width, e.height);
+      } else if (e.type === 'freedraw' || e.type === 'draw' || e.points?.length > 2000) {
+        ctx.beginPath(); ctx.lineWidth = width * 2;
+        for (const [x, y] of e.points) ctx.lineTo(x, y);
+        if (e.points.length === 1) ctx.lineTo(e.points[0][0] + .01, e.points[0][1]);
+        ctx.stroke();
+      } else {
+        painter.draw(shape(e, ink, width, dash));
+        if (e.type === 'arrow' && e.points.length > 1) {
+          arrowhead(ctx, e.points[0], e.points[1], e.startArrowhead, width);
+          arrowhead(ctx, e.points.at(-1), e.points.at(-2), e.endArrowhead === undefined ? 'arrow' : e.endArrowhead, width);
+        }
+      }
+    }
+    return (elements, camera, ratio = 1) => {
+      ctx.resetTransform();
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(ratio, ratio);
+      ctx.save();
+      ctx.translate(camera.x, camera.y); ctx.scale(camera.z, camera.z);
+      let missing = 0;
+      for (const e of elements) {
+        ctx.save();
+        try {
+          draw(e);
+          if (e.type === 'image' && !images.get(e.fileId)?.naturalWidth) missing++;
+        } catch { missing++; }
+        finally { ctx.restore(); }
+      }
+      ctx.restore();
+      return missing;
+    };
+  };
+
+  B.download = (file, scene, elements) => {
+    const name = Zen.notes.filename(file.name).replace(/\.excalidraw$/i, '');
+    const blob = new Blob([JSON.stringify({ ...scene, elements }, null, 2)], { type: 'application/json' });
+    Zen.download(name + '-编辑版.excalidraw', blob);
+  };
+  B.preview = file => {
+    const card = el('section', { class: 'board-card', 'aria-label': '白板预览' });
+    let scene;
+    try {
+      const bytes = Zen.b64ToBytes(file.data);
+      if (file.size !== bytes.length) throw Error('附件大小异常，请下载原件核对。');
+      scene = B.parse(bytes);
+    } catch (e) {
+      card.append(el('div', { class: 'board-alert' }, '无法预览白板 · ' + e.message));
+      return card;
+    }
+    let elements = Array.isArray(file.boardElements) ? file.boardElements : scene.elements;
+    const canvas = el('canvas', { width: 1440, height: 800, role: 'img', 'aria-label': '白板图形' });
+    const info = el('strong'), warning = el('div', { class: 'board-alert' });
+    const paint = B.painter(canvas, scene, show);
+    function show() {
+      const visible = B.visible(elements);
+      const skipped = elements.filter(e => !e?.isDeleted).length - visible.length;
+      const missing = paint(visible, B.fit(visible, canvas.width, canvas.height, 6));
+      info.textContent = '白板 · ' + visible.length + ' 个元素' + (file.boardElements ? ' · 已编辑' : '');
+      warning.textContent = skipped + missing ? (skipped + missing) + ' 个元素未能显示，原始数据仍保留在附件中。' :
+        !visible.length ? '没有可见图形。可以打开编辑器绘制，也可以核对下方原件。' : '';
+      canvas.setAttribute('aria-label', '白板图形 · ' + visible.filter(e => e.type === 'text').map(e => e.text.slice(0, 60)).slice(0, 10).join(' '));
+    }
+    const edit = () => B.edit(file, scene, elements, next => {
+      elements = next;
+      file.boardElements = next;
+      Zen.markDirty();
+      Zen.history.flushPending();
+      show();
+    });
+    card.append(el('button', { class: 'board-view', title: '点击编辑白板', 'aria-label': '打开白板', onclick: edit }, canvas),
+      el('div', { class: 'board-bar' }, info,
+        el('button', { class: 'btn subtle', onclick: () => B.download(file, scene, elements) }, '导出 .excalidraw'),
+        el('button', { class: 'btn primary', onclick: edit }, '编辑白板')), warning);
+    show();
+    return card;
+  };
+})();
+
+/* ==== src/35-board-editor.js ==== */
+/* Model-space edits. A drag is one undo step. Unchanged objects are shared
+   across local undo steps, including the scene's embedded image files. */
+(function () {
+  const B = Zen.board, el = Zen.el;
+  const tools = [
+    ['select', '选择与移动', '<path d="M4 3l16 10-7 1-4 7z"/>'],
+    ['pan', '平移画布', '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M9 19l3 3 3-3M19 9l3 3-3 3"/>'],
+    ['rectangle', '矩形', '<rect x="3" y="5" width="18" height="14" rx="2"/>'],
+    ['ellipse', '椭圆', '<ellipse cx="12" cy="12" rx="9" ry="8"/>'],
+    ['diamond', '菱形', '<path d="M12 2L22 12 12 22 2 12z"/>'],
+    ['arrow', '箭头', '<path d="M4 20L20 4M9 4h11v11"/>'],
+    ['line', '直线', '<path d="M4 20L20 4"/>'],
+    ['freedraw', '画笔', '<path d="M4 15L16 3l5 5L9 20l-6 1zM13 6l5 5"/>'],
+    ['text', '文字', '<path d="M4 8V4h16v4M12 4v16M8 20h8"/>'],
+  ];
+  const nonce = () => Math.floor(Math.random() * 2147483646) + 1;
+  const blank = (type, x, y, strokeColor, strokeWidth) => ({
+    id: Zen.uid('shape'), type, x, y, width: 0, height: 0, angle: 0, strokeColor, strokeWidth,
+    strokeStyle: 'solid', backgroundColor: 'transparent', fillStyle: 'solid', opacity: 100,
+    roughness: 1, strokeSharpness: 'sharp', roundness: null, groupIds: [], frameId: null,
+    seed: nonce(), version: 1, versionNonce: nonce(), updated: Date.now(), boundElements: null,
+    isDeleted: false, locked: false, link: null,
+  });
+  const changed = (e, patch) => ({ ...e, ...patch, updated: Date.now(),
+    version: B.num(e.version, 0, 0, 1e9) + 1, versionNonce: nonce() });
+  const mutable = e => B.drawable(e) && !e.locked;
+  function hit(e, x, y, pad) {
+    const [l, t, r, b] = B.localBox(e);
+    const cx = (l + r) / 2, cy = (t + b) / 2, a = -B.angle(e);
+    const u = cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a);
+    const v = cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a);
+    if (u < l - pad || u > r + pad || v < t - pad || v > b + pad) return false;
+    if (!['freedraw', 'line', 'arrow', 'draw'].includes(e.type)) return true;
+    const px = u - e.x, py = v - e.y;
+    return e.points.some(([x1, y1], i) => {
+      const [x2, y2] = e.points[i + 1] || [x1, y1], dx = x2 - x1, dy = y2 - y1;
+      const k = Zen.clamp(((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      return Math.hypot(px - x1 - k * dx, py - y1 - k * dy) <= pad + B.num(e.strokeWidth, 1, 0, 100);
+    });
+  }
+  function related(list, picked) {
+    const ids = new Set([picked.id, picked.containerId].filter(Boolean));
+    const group = Array.isArray(picked.groupIds) && picked.groupIds.at(-1);
+    if (group) for (const e of list) if (Array.isArray(e?.groupIds) && e.groupIds.includes(group)) ids.add(e.id);
+    return list.filter(e => mutable(e) && (e === picked || ids.has(e.id) || ids.has(e.containerId)));
+  }
+
+  B.edit = (file, scene, original, save) => {
+    Zen.history.flushPending();
+    const dlg = el('dialog', { class: 'board-editor', 'aria-label': '编辑白板' });
+    const canvas = el('canvas', { tabindex: 0, 'aria-label': '编辑画布' });
+    const stage = el('div', { class: 'board-stage' }, canvas);
+    const ctx = canvas.getContext('2d'), paint = B.painter(canvas, scene, redraw);
+    const toolbar = el('div', { class: 'board-tools', role: 'group', 'aria-label': '绘图工具' });
+    const zoomLabel = el('button', { title: '适应画布', 'aria-label': '适应画布', onclick: fit });
+    const hint = el('span', { class: 'board-hint' });
+    const cancel = el('button', { class: 'btn subtle', onclick: close }, '取消');
+    const done = el('button', { class: 'btn primary', onclick: finish }, '保存白板');
+    const input = el('input', { type: 'color', title: '线条颜色', 'aria-label': '线条颜色', value: '#202124' });
+    const width = el('select', { title: '线条粗细', 'aria-label': '线条粗细' },
+      [1, 2, 4, 6].map(n => el('option', { value: n }, n + ' px')));
+    let elements = original, selected = -1, tool = 'select', gesture, textBox, confirmClose = false;
+    let camera, ratio, w, h, space = false;
+    const undo = [], redo = [];
+    const icon = (label, path, onclick) => el('button', { type: 'button', title: label,
+      'aria-label': label, onclick }, typeof path === 'string' ? Zen.svg(path) : path);
+    const back = icon('撤销白板操作', '<path d="M9 5L3 11l6 6M3 11h12a6 6 0 0 1 5 9"/>', () => travel(undo, redo));
+    const forward = icon('重做白板操作', '<path d="M15 5l6 6-6 6M21 11H9a6 6 0 0 0-5 9"/>', () => travel(redo, undo));
+    const del = icon('删除所选', Zen.icons.trash(), remove);
+    const toolButtons = tools.map(([key, label, svg]) => icon(label, svg, () => choose(key)));
+    const divider = () => el('i');
+    toolbar.append(...toolButtons, divider(), input, width, divider(), del, back, forward);
+    const controls = el('div', { class: 'board-zoom' },
+      icon('缩小画布', '<path d="M5 12h14"/>', () => zoom(.8)), zoomLabel,
+      icon('放大画布', Zen.icons.plus(), () => zoom(1.25)),
+      icon('显示全部图形', '<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>', fit));
+    dlg.append(el('header', null, el('strong', null, file.name), cancel, done), toolbar, stage,
+      el('footer', null, controls, hint, el('button', { class: 'btn subtle',
+        onclick: () => B.download(file, scene, elements) }, '导出 .excalidraw')));
+    document.body.append(dlg);
+    dlg.showModal();
+    const dirty = () => elements !== original;
+    const guard = e => { if (dirty() || textBox) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', guard);
+    dlg.oncancel = e => { e.preventDefault(); close(); };
+    dlg.onclose = () => {
+      observer.disconnect();
+      window.removeEventListener('beforeunload', guard);
+      dlg.remove();
+    };
+    function close() {
+      if (textBox) { textBox.remove(); textBox = null; return; }
+      if (dirty() && !confirmClose) {
+        confirmClose = true;
+        cancel.textContent = '放弃修改';
+        hint.textContent = '还没保存，确定放弃修改吗？';
+        return;
+      }
+      dlg.close();
+    }
+    function finish() {
+      textBox?.blur();
+      if (gesture) return;
+      if (dirty()) save(elements);
+      dlg.close();
+    }
+    function screenBox(e) {
+      const [l, t, r, b] = B.bounds([e]), { x, y, z } = camera;
+      return [x + z * l - 5, y + z * t - 5, x + z * r + 5, y + z * b + 5];
+    }
+    function redraw() {
+      if (!camera) return;
+      const visible = B.visible(elements);
+      const missing = paint(visible, camera, ratio);
+      const current = elements[selected];
+      if (mutable(current)) {
+        const [l, t, r, b] = screenBox(current);
+        ctx.save();
+        ctx.strokeStyle = '#316cbb'; ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 3]); ctx.strokeRect(l, t, r - l, b - t);
+        ctx.setLineDash([]); ctx.fillStyle = '#fff';
+        ctx.fillRect(r - 5, b - 5, 10, 10); ctx.strokeRect(r - 5, b - 5, 10, 10);
+        ctx.restore();
+      }
+      back.disabled = !undo.length; forward.disabled = !redo.length;
+      del.disabled = !mutable(current);
+      zoomLabel.textContent = Math.max(.1, Math.round(camera.z * 100)) + '%';
+      if (confirmClose) return;
+      const partial = missing || elements.some(e => !e?.isDeleted && !B.drawable(e));
+      hint.textContent = partial ? '部分元素未显示，保存时保留原数据' :
+        dirty() ? '修改待保存 · 原件保留在附件中' : '拖动图形，双击修改文字 · 滚轮缩放';
+    }
+    function fit() { camera = B.fit(B.visible(elements), w, h); redraw(); }
+    function resize() {
+      const oldW = w, oldH = h;
+      w = stage.clientWidth; h = stage.clientHeight;
+      ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(12e6 / Math.max(1, w * h)));
+      canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      if (!camera) return fit();
+      camera.x += (w - oldW) / 2; camera.y += (h - oldH) / 2;
+      redraw();
+    }
+    function zoom(factor, sx = w / 2, sy = h / 2) {
+      if (gesture || textBox) return;
+      const z = Zen.clamp(camera.z * factor, .000001, 24);
+      camera.x = sx - (sx - camera.x) * z / camera.z;
+      camera.y = sy - (sy - camera.y) * z / camera.z;
+      camera.z = z;
+      redraw();
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    function choose(next, index = -1) {
+      tool = next; selected = index;
+      toolButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(tools[i][0] === next)));
+      canvas.style.cursor = next === 'pan' ? 'grab' : next === 'text' ? 'text' : next === 'select' ? 'default' : 'crosshair';
+      confirmClose = false; cancel.textContent = '取消';
+      redraw();
+    }
+    function commit(before, after, index = selected) {
+      if (before !== after) {
+        undo.push(before); redo.length = 0;
+        if (undo.length > 50) undo.shift();
+      }
+      elements = after;
+      choose('select', index);
+    }
+    function travel(from, to) {
+      if (!from.length || gesture) return;
+      to.push(elements); elements = from.pop();
+      choose('select');
+    }
+    function remove() {
+      const e = elements[selected];
+      if (!mutable(e) || gesture) return;
+      const deleting = new Set(related(elements, e));
+      const ids = new Set([...deleting].map(e => e.id).filter(Boolean));
+      commit(elements, elements.map(item => {
+        if (deleting.has(item)) return changed(item, { isDeleted: true });
+        if (!item) return item;
+        const patch = {};
+        if (Array.isArray(item.boundElements) && item.boundElements.some(b => ids.has(b?.id)))
+          patch.boundElements = item.boundElements.filter(b => !ids.has(b?.id));
+        for (const side of ['startBinding', 'endBinding']) if (ids.has(item[side]?.elementId)) patch[side] = null;
+        return Object.keys(patch).length ? changed(item, patch) : item;
+      }), -1);
+    }
+    function style(patch) {
+      if (!mutable(elements[selected])) return;
+      const after = elements.slice();
+      after[selected] = changed(after[selected], patch);
+      commit(elements, after);
+    }
+    input.onchange = () => style({ strokeColor: input.value });
+    width.onchange = () => style({ strokeWidth: Number(width.value) });
+    function point(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = ev.clientX - rect.left, sy = ev.clientY - rect.top;
+      return { sx, sy, x: (sx - camera.x) / camera.z, y: (sy - camera.y) / camera.z };
+    }
+    const at = p => elements.findLastIndex(e => mutable(e) && hit(e, p.x, p.y, 6 / camera.z));
+    function editText(p, index) {
+      if (textBox) return;
+      const e = elements[index] || { ...blank('text', p.x, p.y, input.value, 1), fontSize: 20, fontFamily: 1,
+        textAlign: 'left', verticalAlign: 'top', lineHeight: 1.25, containerId: null, text: '' };
+      const size = B.num(e.fontSize, 20, 1, 4096);
+      const box = textBox = el('textarea', { 'aria-label': '白板文字', maxlength: 50000, style: {
+        left: Zen.clamp(camera.x + e.x * camera.z - 5, 0, Math.max(0, w - 220)) + 'px',
+        top: Zen.clamp(camera.y + e.y * camera.z - 5, 0, Math.max(0, h - 85)) + 'px',
+        width: Math.min(w, Math.max(210, e.width * camera.z + 24)) + 'px',
+        fontFamily: B.font(e), fontSize: Zen.clamp(size * camera.z, 16, 50) + 'px',
+      } });
+      box.value = e.text;
+      box.onkeydown = ev => {
+        ev.stopPropagation();
+        if (ev.isComposing) return;
+        if (ev.key === 'Escape') { ev.preventDefault(); textBox = null; box.remove(); canvas.focus(); }
+        if (ev.key === 'Enter' && !ev.shiftKey || (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+          ev.preventDefault(); box.blur();
+          if (ev.key !== 'Enter') finish();
+        }
+      };
+      box.onblur = () => {
+        if (textBox !== box) return;
+        textBox = null;
+        const text = box.value;
+        box.remove();
+        if (text === e.text || !text.trim()) return;
+        ctx.font = size + 'px ' + B.font(e);
+        const lines = text.split('\n');
+        const width = Math.ceil(Math.max(1, ...lines.map(s => ctx.measureText(s).width)));
+        const height = Math.ceil(size * B.num(e.lineHeight, 1.25, .5, 5) * lines.length);
+        const offset = e.textAlign === 'center' ? .5 : e.textAlign === 'right' ? 1 : 0;
+        const next = changed(e, { text, originalText: text, width, height, baseline: height - size * .3,
+          x: e.x + offset * (e.width - width), y: e.y + (e.containerId ? (e.height - height) / 2 : 0) });
+        const after = elements.slice(), pos = index < 0 ? elements.length : index;
+        after[pos] = next;
+        commit(elements, after, pos);
+      };
+      stage.append(box); box.focus(); box.select();
+    }
+    canvas.ondblclick = ev => {
+      if (tool !== 'select' || textBox) return;
+      const p = point(ev), i = at(p), target = elements[i];
+      const text = target?.type === 'text' ? i : target?.id ?
+        elements.findIndex(e => mutable(e) && e.type === 'text' && e.containerId === target.id) : -1;
+      editText(p, text);
+    };
+    canvas.onpointerdown = ev => {
+      if (gesture || ev.button > 1) return;
+      canvas.focus();
+      const p = point(ev);
+      if (tool === 'text') { choose('select'); editText(p, -1); return; }
+      let mode = space || ev.button === 1 ? 'pan' : tool;
+      if (mode === 'select') {
+        const e = elements[selected];
+        const box = mutable(e) && screenBox(e);
+        if (box && Math.hypot(p.sx - box[2], p.sy - box[3]) < 13) mode = 'resize';
+        else {
+          selected = at(p);
+          if (selected < 0) mode = 'pan';
+          else {
+            const item = elements[selected];
+            if (/^#[a-f0-9]{6}$/i.test(item.strokeColor)) input.value = item.strokeColor;
+            if ([1, 2, 4, 6].includes(item.strokeWidth)) width.value = item.strokeWidth;
+          }
+        }
+      }
+      canvas.setPointerCapture(ev.pointerId);
+      const creating = !['select', 'resize', 'pan'].includes(mode);
+      gesture = { mode, start: p, id: ev.pointerId, before: elements, camera: { ...camera },
+        part: selected >= 0 ? new Set(related(elements, elements[selected])) : new Set(),
+        shape: creating && blank(mode, p.x, p.y, input.value, Number(width.value)), points: [[0, 0]] };
+      if (creating) selected = -1;
+      redraw();
+    };
+    canvas.onpointermove = ev => {
+      const g = gesture;
+      if (!g || ev.pointerId !== g.id) return;
+      const p = point(ev), s = g.start;
+      if (g.mode === 'pan') {
+        camera.x = g.camera.x + p.sx - s.sx; camera.y = g.camera.y + p.sy - s.sy;
+        redraw(); return;
+      }
+      if (!g.moved && Math.hypot(p.sx - s.sx, p.sy - s.sy) < 2) return;
+      g.moved = true;
+      const dx = p.x - s.x, dy = p.y - s.y;
+      if (g.shape) {
+        let shape = { ...g.shape, width: Math.abs(dx), height: Math.abs(dy) };
+        if (g.mode === 'line' || g.mode === 'arrow') {
+          Object.assign(shape, { points: [[0, 0], [dx, dy]], startBinding: null, endBinding: null,
+            startArrowhead: null, endArrowhead: g.mode === 'arrow' ? 'arrow' : null, lastCommittedPoint: null });
+        } else if (g.mode === 'freedraw') {
+          g.points.push([dx, dy]);
+          shape.points = g.points; shape.pressures = []; shape.simulatePressure = true; shape.lastCommittedPoint = null;
+          const [l, t, r, b] = B.localBox(shape); shape.width = r - l; shape.height = b - t;
+        } else {
+          shape.x = Math.min(p.x, s.x); shape.y = Math.min(p.y, s.y);
+          shape.width ||= 1; shape.height ||= 1;
+        }
+        elements = [...g.before, shape];
+      } else if (g.mode === 'resize') {
+        const [l, t, r, b] = B.bounds([g.before[selected]]);
+        let sx = Zen.clamp(1 + dx / Math.max(1, r - l), .03, 100);
+        let sy = Zen.clamp(1 + dy / Math.max(1, b - t), .03, 100);
+        if (ev.shiftKey || ['text', 'image'].includes(g.before[selected].type)) sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
+        elements = g.before.map(e => {
+          if (!g.part.has(e)) return e;
+          const patch = { x: l + (e.x - l) * sx, y: t + (e.y - t) * sy, width: e.width * sx, height: e.height * sy };
+          if (['line', 'arrow', 'freedraw', 'draw'].includes(e.type)) patch.points = e.points.map(([x, y]) => [x * sx, y * sy]);
+          if (e.type === 'text') {
+            patch.fontSize = B.num(e.fontSize, 20, 1, 4096) * sy;
+            patch.baseline = (e.baseline || e.height) * sy;
+          }
+          return changed(e, patch);
+        });
+      } else {
+        elements = g.before.map(e => g.part.has(e) ? changed(e, { x: e.x + dx, y: e.y + dy }) : e);
+      }
+      redraw();
+    };
+    canvas.onpointercancel = () => {
+      if (gesture) { elements = gesture.before; gesture = null; redraw(); }
+    };
+    canvas.onpointerup = ev => {
+      if (!gesture || ev.pointerId !== gesture.id) return;
+      const g = gesture;
+      gesture = null;
+      if (g.moved) commit(g.before, elements, g.shape ? elements.length - 1 : selected);
+    };
+    canvas.onwheel = ev => {
+      ev.preventDefault();
+      const p = point(ev);
+      zoom(Math.exp(-Zen.clamp(ev.deltaY, -300, 300) * .002), p.sx, p.sy);
+    };
+    dlg.onkeydown = ev => {
+      ev.stopPropagation();
+      if (ev.isComposing || ev.target === textBox) return;
+      const key = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
+      if (mod && key === 's') finish();
+      else if (mod && key === 'z') ev.shiftKey ? travel(redo, undo) : travel(undo, redo);
+      else if (mod && key === 'y') travel(redo, undo);
+      else if (ev.target !== canvas) return;
+      else if (key === 'delete' || key === 'backspace') remove();
+      else if (key === ' ') space = true;
+      else if (key === 'escape' && (selected >= 0 || tool !== 'select')) choose('select');
+      else if (!mod && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(key) && mutable(elements[selected])) {
+        const step = ev.shiftKey ? 10 : 1, part = related(elements, elements[selected]);
+        commit(elements, elements.map(e => part.includes(e) ? changed(e, {
+          x: e.x + (key === 'arrowleft' ? -step : key === 'arrowright' ? step : 0),
+          y: e.y + (key === 'arrowup' ? -step : key === 'arrowdown' ? step : 0),
+        }) : e));
+      } else return;
+      ev.preventDefault();
+    };
+    dlg.onkeyup = ev => { if (ev.key === ' ') space = false; };
+    canvas.onblur = () => { space = false; };
+    resize(); choose('select'); canvas.focus();
   };
 })();
 
@@ -5079,7 +5762,7 @@ window.addEventListener('beforeunload', e => {
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.2.1';
+  const version = '1.3.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -5187,7 +5870,7 @@ window.addEventListener('beforeunload', e => {
       el('button', { class: 'btn primary', onclick: () => { dlg.close(); Zen.openWebMigration(); } }, '从网页迁移')),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
-        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。有道白板在全库迁移时保留可下载的原件，单篇采集只保存可见区域的 PNG 图片。 ',
+        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。有道白板可编辑原件中的常见图形。单篇采集未读到图形时，仅保存可见区域的 PNG 快照。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();

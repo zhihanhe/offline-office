@@ -83,17 +83,17 @@ async function captureNote(provider, hosts) {
       ctx.drawImage(canvas, 0, 0, copy.width, copy.height);
       const pixels = new Uint32Array(ctx.getImageData(0, 0, copy.width, copy.height).data.buffer);
       if (!pixels.some(value => value !== pixels[0]))
-        return { error: '当前白板没有可见图形。请等待加载，或缩放、移动画布后重试。' };
+        return { boardCanvas: true, title: name, error: '当前白板没有可见图形。请等待加载，或缩放、移动画布后重试。' };
       const png = copy.toDataURL('image/png');
       if (!png.startsWith('data:image/png;base64,') || png.length > 12 * 1024 * 1024)
-        return { error: '白板图片过大。请缩小浏览器窗口，将内容调整到画布内再试。' };
+        return { boardCanvas: true, title: name, error: '白板图片过大。请缩小浏览器窗口，将内容调整到画布内再试。' };
       return {
         provider, url: cleanURL(location.href), title: name, notebook: '', parents: [], tags: [],
         whiteboard: true, missing: 0, selection: false,
         html: '<img alt="' + esc(name + '.png') + '" src="' + png + '">',
       };
     } catch {
-      return { error: '浏览器无法读取这块画布，可能含受限制的图片。没有迁入其他笔记。' };
+      return { boardCanvas: true, title: name, error: '浏览器无法读取这块画布，可能含受限制的图片。没有迁入其他笔记。' };
     }
   }
   // Both generations of Youdao's Bulb editor render their own blocks without

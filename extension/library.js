@@ -15,6 +15,14 @@
     d.note.tags = clip.tags;
     d.note.sourceUrl = clip.url;
     d.note.clip = { selection: clip.selection, missing: clip.missing };
+    if (clip.board && clip.provider === 'youdao') {
+      const bytes = new TextEncoder().encode(clip.board);
+      Zen.board.parse(bytes);
+      d.path = d.path.slice(0, -5) + '.excalidraw';
+      N.attach(d, bytes, title + '.excalidraw', 'application/json');
+      d.note.clip.board = true;
+      return N.finish(d, bytes.length);
+    }
     if (clip.whiteboard) d.note.clip.whiteboard = true;
     if (clip.provider === 'notion') {
       const key = notionKey(clip.url);
@@ -117,7 +125,8 @@
             continue;
           }
           Zen.toast(result.duplicate ? '这篇笔记已经迁入，已打开原文档' :
-            item.value.whiteboard ? '已保存白板当前视图 · PNG 图片' :
+            item.value.board ? '已迁入白板，点「编辑白板」修改图形' :
+            item.value.whiteboard ? '未读到白板原件，已保存当前视图 · PNG 图片' :
             '已迁入本机收件箱' + (result.missing ? ' · 部分附件需要核对' : ''));
         }
       }
@@ -221,7 +230,7 @@
       status.textContent = label;
       locationLabel.textContent = path;
       counts.textContent = '文件夹 ' + stats.folders + ' · 发现 ' + stats.found + ' · 新增 ' + stats.added +
-        ' · 重复 ' + stats.duplicates + ' · 附件 ' + stats.attachments + ' · 仅存原件 ' + stats.originals +
+        ' · 重复 ' + stats.duplicates + ' · 附件 ' + stats.attachments + ' · 新增白板 ' + stats.boards + ' · 仅存原件 ' + stats.originals +
         ' · 需核对 ' + stats.review + ' · 跳过 ' + stats.skipped + ' · 失败 ' + stats.failed +
         (done ? ' · 未处理 ' + stats.unprocessed + ' · 排除 ' + stats.excluded : '');
       if (!done) return;
@@ -231,7 +240,7 @@
         details.open = stats.items.length <= 10 && (saved < stats.found || stats.duplicates > 0);
         details.replaceChildren(el('summary', null, '收件箱已有 ' + saved + ' / ' + stats.found + ' 份 · 查看逐篇结果'),
           el('ol', null, stats.items.slice(0, 50).map(item => el('li', null,
-            item.status + (item.original ? '（原件）' : '') + (item.review ? '（需核对）' : '') + ' · ' + item.path +
+            item.status + (item.board ? '（白板）' : item.original ? '（原件）' : '') + (item.review ? '（需核对）' : '') + ' · ' + item.path +
             (item.reason ? ' · ' + item.reason : '')))));
         if (stats.items.length > 50) details.append(el('small', null, '剩余项目请查看完整迁移报告。'));
       }
@@ -335,7 +344,7 @@
       el('h3', null, '只迁移已打开的标签页'),
       el('p', { class: 'extension-lead' }, '下方按钮只读取本窗口已打开的笔记。要迁移有道整个个人库，请用上方的「一键迁移有道全库」。结束时尝试收回本次新增的网站权限。'),
       buttons,
-      el('footer', null, '按标签页采集时，请等正文显示。白板只截取可见区域，请先缩放到能看到全部内容。全库迁移会将可下载的白板原件保存为附件。',
+      el('footer', null, '按标签页采集时请等正文显示。有道白板优先读取图形，无法读取时只保存当前画面的 PNG 快照。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :
           '资料保存在本机。导入目标页后，卸载扩展或换电脑前请点击「保存」备份 HTML。')));

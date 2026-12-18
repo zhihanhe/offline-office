@@ -60,9 +60,11 @@
 
 [安装或更新小木箱搬家助手](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1)。要把笔记放到已打开的工作区，请先在**目标小木箱页面**上点工具栏里的扩展图标，核对地址。点「导入收件箱已有笔记」即可把之前迁入的笔记和附件追加到此页。也可以选择「接收下一篇笔记」，再到笔记页面点扩展图标。[查看目标页说明](docs/extensions.md#选定接收笔记的小木箱)。
 
-[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以点小木箱左侧的「从网页迁移」。有道个人库迁移只需要一个已登录的有道网页。在同一窗口回到小木箱页面，点扩展图标，核对目标后选择「一键迁移有道全库」。授权后按目录读取笔记和可下载的附件，在本机保留文件夹层级。单个文件上限 24 MiB。扩展 1.2.1 会先清点目录，再逐篇读取。可展开「查看逐篇结果」检查漏项。请查看[整库迁移范围与限制](docs/extensions.md#有道个人库迁移)。
+[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以点小木箱左侧的「从网页迁移」。有道个人库迁移只需要一个已登录的有道网页。在同一窗口回到小木箱页面，点扩展图标，核对目标后选择「一键迁移有道全库」。授权后按目录读取笔记和可下载的附件，在本机保留文件夹层级。单个文件上限 24 MiB。扩展 1.3.0 会先清点目录，再逐篇读取。可展开「查看逐篇结果」检查漏项。请查看[整库迁移范围与限制](docs/extensions.md#有道个人库迁移)。
 
-单篇迁移请在笔记正文显示后点工具栏的小木箱。有道白板单篇迁移只保存可见画布的 PNG 快照，请先缩放到能看到所有图形。图形无法单独编辑。已用有道两版公开编辑器测试普通笔记。Evernote 和 Notion 使用模拟网页测试。有道整库迁移使用模拟接口和公开样本测试。三个平台均未用真实登录账号验证。
+单篇迁移请在笔记正文显示后点工具栏的小木箱。有道白板优先迁移图形数据。若只有 PNG 快照，需从源白板重新迁移才能编辑图形。已用有道两版公开编辑器测试普通笔记。Evernote 和 Notion 使用模拟网页测试。有道整库迁移使用模拟接口和公开样本测试。三个平台均未用真实登录账号验证。
+
+**有道白板**　已迁入的 `.excalidraw` 附件可直接打开。点击「编辑白板」移动图形、双击改字，再点「保存白板」。下方保留原始附件，另可导出修改后的 `.excalidraw`。[查看编辑界面和限制](docs/extensions.md#有道白板)。
 
 **重要资料请点「保存」备份 HTML。** 工作区收到笔记后，网页在本机浏览器保存一份副本，刷新原地址可继续使用。扩展收件箱独立保留原件。清除网站数据或卸载扩展会丢失对应的本机资料。退出 Safari 或满 24 小时后临时扩展会移除。详见[下载、安装和隐私说明](docs/extensions.md)。
 
@@ -73,7 +75,7 @@
 | 来源 | 选择的文件 | 实测范围 |
 | --- | --- | --- |
 | Evernote | 桌面端导出的 ENEX | 笔记标题、正文、标签和内嵌资源。导出时勾选标签。缺少笔记本名时按文件名归类。 |
-| 有道云笔记 | XML 1.0.3 版的 `.note` | 核对了一个公开样本的正文和部分格式。未验证笔记本、标签或附件的完整迁移。 |
+| 有道云笔记 | XML 1.0.3 版的 `.note` 和 `.excalidraw` 白板 | 已核对笔记样本正文和部分格式，用有道公开版白板编辑器测试了图形编辑和重新打开。未验证笔记本、标签或附件的完整迁移。 |
 | Notion | 原始导出 ZIP 或其解压目录 | Markdown 或 HTML 页面、目录层级、CSV 表格和部分本地附件。 |
 
 已有独立 HTML 或 Markdown 文档时，选择「本地文件」。通用文档导入不会恢复笔记应用的元数据。不要通过更改扩展名转换文件。
@@ -104,7 +106,7 @@
 | 表格 | 多工作表、跨表引用、约 150 个函数、图表、条件格式、筛选排序、冻结、填充 |
 | 演示 | 多选、对齐、形状、图表、主题、版式、渐变、动画、备注、演讲者视图 |
 | PDF | 阅读、文字提取、高亮、便笺、手绘、文本框、页面排序、旋转、删除与合并，支持常见密码保护格式 |
-| 导入 | DOCX、XLSX、PPTX、PDF、CSV、TSV、Markdown、TXT、HTML、JSON、图片、ENEX、Notion 导出包、有道 .note（XML 1.0.3） |
+| 导入 | DOCX、XLSX、PPTX、PDF、CSV、TSV、Markdown、TXT、HTML、JSON、图片、ENEX、Notion 导出包、有道 .note（XML 1.0.3）、Excalidraw 白板 |
 | 导出 | DOCX、XLSX、PPTX、PDF、Markdown、CSV、工作区 JSON 和完整 HTML |
 
 - **Ctrl+K** 打开命令面板，**Ctrl+F** 查找和替换，**Ctrl+O** 导入，**Ctrl+Z** 撤销。
@@ -172,3 +174,5 @@ CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ## 来源
 
 本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。小木箱加入本地批量迁移、Evernote、Notion 和有道云笔记导入、三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。木箱图标和使用指南插画的源文件分别为 [woodbox.svg](src/woodbox.svg) 和 [guide-cover.svg](src/guide-cover.svg)。
+
+白板使用 [Rough.js 4.6.6](vendor/roughjs/README.md) 在本机绘制手绘风格的几何图形。[MIT 许可证](vendor/roughjs/LICENSE)随应用内嵌。

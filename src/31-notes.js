@@ -5,7 +5,7 @@
   const N = Zen.notes = {};
   N.providers = { evernote: 'Evernote', youdao: '有道云笔记', notion: 'Notion' };
   // The picker, drag-and-drop and the general file importer share these rules.
-  N.formats = { evernote: ['.enex'], youdao: ['.note'], notion: ['.zip', '.md', '.csv', '.html'] };
+  N.formats = { evernote: ['.enex'], youdao: ['.note', '.excalidraw'], notion: ['.zip', '.md', '.csv', '.html'] };
   N.accepts = (provider, path) => N.formats[provider].some(ext => path.toLowerCase().endsWith(ext));
   N.native = path => N.accepts('evernote', path) || N.accepts('youdao', path) || /\.zip$/i.test(path);
   N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');

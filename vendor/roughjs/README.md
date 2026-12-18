@@ -1,0 +1,1 @@
+[Rough.js 4.6.6](https://registry.npmjs.org/roughjs/-/roughjs-4.6.6.tgz) supplies seeded, hand-drawn geometry for the offline whiteboard. The browser bundle is the unmodified package/bundled/rough.js from npm. The build embeds the MIT license alongside the code. No runtime download is needed.
