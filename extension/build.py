@@ -1,4 +1,4 @@
-"""Package the editor and the two MV3 manifests using only the standard library."""
+"""Publish the standalone editor and the two MV3 archives with the standard library."""
 from pathlib import Path
 import hashlib
 import json
@@ -43,6 +43,22 @@ for name, data in files.items():
         subprocess.run(["node", "--check"], input=data, check=True)
 
 sums = []
+
+
+def package(name, entries):
+    path = OUT / name
+    with zipfile.ZipFile(path, "w") as z:
+        for filename, data in sorted(entries.items()):
+            info = zipfile.ZipInfo(filename, date_time=(2026, 1, 1, 0, 0, 0))
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+    print(path.name, path.stat().st_size, "bytes")
+
+
+# A raw HTML file on GitHub is served as text/plain. A ZIP downloads directly
+# and must only contain the public editor, never a saved local workspace.
+package("xiaomuxiang-offline.zip", {"小木箱.html": (ROOT / "offline-office.html").read_bytes()})
 for platform in ("chromium", "safari"):
     manifest = {
         "manifest_version": 3,
@@ -60,12 +76,5 @@ for platform in ("chromium", "safari"):
     if platform == "chromium":
         manifest["minimum_chrome_version"] = "102"
     files["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
-    path = OUT / f"xiaomuxiang-{platform}-{version}.zip"
-    with zipfile.ZipFile(path, "w") as z:
-        for name, data in sorted(files.items()):
-            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-            info.external_attr = 0o100644 << 16
-            z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
-    print(path.name, path.stat().st_size, "bytes")
+    package(f"xiaomuxiang-{platform}-{version}.zip", files)
 (OUT / "SHA256SUMS").write_text("".join(sums))
