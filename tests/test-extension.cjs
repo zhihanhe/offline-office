@@ -109,6 +109,16 @@ async function run() {
     await site.locator('.nav-toggle').click();
     await site.getByRole('button', { name: '浏览器扩展' }).click();
     await site.getByRole('button', { name: '关闭', exact: true }).click();
+    await site.goto(hosted + '?extensions=youdao#d=d-guide');
+    const web = site.locator('dialog.web-migration[open]');
+    await web.getByRole('heading', { name: '一键迁移有道全库' }).waitFor();
+    assert.ok(await web.evaluate(d => d.scrollWidth === d.clientWidth));
+    await web.getByRole('button', { name: 'Notion', exact: true }).click();
+    assert.match(await web.locator('h3').innerText(), /Notion/);
+    await site.keyboard.press('Escape');
+    await site.setViewportSize({ width: 1360, height: 800 });
+    await site.getByRole('button', { name: '从网页迁移', exact: true }).click();
+    assert.equal(await web.locator('h3').innerText(), '一键迁移有道全库');
     await site.close();
     const source = await ctx.newPage();
     const data = async page => page.evaluate(() => Zen.state.ws.docs);

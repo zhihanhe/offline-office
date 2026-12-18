@@ -68,16 +68,29 @@
 
   async function blocks(d, body) {
     const marks = { b: 'bold', i: 'italic', u: 'underline', s: 'strike', d: 'strike', code: 'code' };
-    const children = node => list(node?.[5]);
-    const props = node => node?.[4] || {};
-    const type = node => node?.[6];
+    // The same editor may return either the numeric compressed fields or
+    // their named equivalents. Accept document nodes, never arbitrary JSON.
+    const names = { paragraph: 'p', heading: 'h', link: 'li', image: 'im', attachment: 'a', todo: 'td',
+      quote: 'q', code: 'cd', 'list-item': 'l', table: 't' };
+    const children = node => list(node?.[5] ?? node?.nodes);
+    const props = node => {
+      const p = node?.[4] || node?.data || {};
+      return { hf: p.hf ?? p.href, fn: p.fn ?? p.fileName, u: p.u ?? p.url, re: p.re ?? p.resource,
+        ri: p.ri ?? p.resourceId, lt: p.lt ?? p.listType, l: p.l ?? p.level, c: p.c ?? p.checked };
+    };
+    const type = node => node?.[6] ?? names[node?.name] ?? node?.name;
     function runs(node, depth = 0) {
       if (depth > 80) throw Error('笔记嵌套过深');
       const out = [];
-      for (const span of list(node?.[7])) {
-        if (!string(span?.[8])) continue;
-        const part = { text: span[8] };
-        for (const mark of list(span[9])) if (Object.hasOwn(marks, mark?.[2])) part[marks[mark[2]]] = true;
+      for (const span of list(node?.[7] ?? node?.leaves)) {
+        const value = string(span?.[8] ?? span?.text);
+        if (!value) continue;
+        const part = { text: value };
+        for (const mark of list(span[9] ?? span.marks)) {
+          const key = mark?.[2] ?? mark?.type;
+          if (Object.hasOwn(marks, key)) part[marks[key]] = true;
+          else if (['bold', 'italic', 'underline', 'code'].includes(key)) part[key] = true;
+        }
         out.push(part);
       }
       for (const child of children(node)) out.push(...runs(child, depth + 1));
@@ -89,13 +102,14 @@
     async function assets(node, depth = 0) {
       if (depth > 80) throw Error('笔记嵌套过深');
       const p = props(node);
-      if (type(node) === 'im') await N.media(d, string(p.u), string(p.fn), true);
-      else if (type(node) === 'a') await N.media(d, string(p.re), string(p.fn), false);
+      if (type(node) === 'im') await N.media(d, string(p.u || p.ri), string(p.fn), true);
+      else if (type(node) === 'a') await N.media(d, string(p.re || p.ri), string(p.fn), false);
       for (const child of children(node)) await assets(child, depth + 1);
     }
     for (const node of children(body)) {
       const kind = type(node), p = props(node);
       if (kind === 'hr') N.block(d, 'divider');
+      else if (kind === 'td') N.text(d, 'todo', runs(node), { checked: [true, 1, 'true', '1'].includes(p.c) });
       else if (kind === 't') {
         const rows = children(node).map(r => children(r).map(text)).filter(r => r.length);
         if (rows.length) N.block(d, 'table', { rows, header: true });
@@ -119,7 +133,8 @@
     const path = ['有道云笔记', ...folders, file.name].map(namePart).join('/');
     const d = N.draft('youdao', path, folders.join(' / '));
     const markdown = /\.md$/i.test(file.name);
-    const note = !markdown && (file.domain === 0 || /\.(note|clip)$/i.test(file.name) || !file.name.includes('.'));
+    const board = /\.excalidraw$/i.test(file.name);
+    const note = !board && !markdown && (file.domain === 0 || /\.(note|clip)$/i.test(file.name) || !file.name.includes('.'));
     const result = await read({ op: 'file', id: file.id, version: file.version, convert: note });
     if (result.error) throw Error(result.error);
     const bytes = Zen.b64ToBytes(result.data);
@@ -137,7 +152,9 @@
       else {
         let body;
         try { body = JSON.parse(raw); } catch {}
-        if (body?.[2] !== '1' || !Array.isArray(body[5])) throw Error('无法识别笔记内容，请单篇迁移');
+        body = body?.document ?? body?.[1] ?? body;
+        if ((String(body?.[2]) !== '1' || !Array.isArray(body[5])) &&
+            (body?.type !== 'document' || !Array.isArray(body.nodes))) throw Error('无法识别笔记内容，请单篇迁移');
         await blocks(d, body);
       }
       // Keep complex content as a recoverable original if conversion was lossy.

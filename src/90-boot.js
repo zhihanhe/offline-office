@@ -8,7 +8,9 @@ function startEditor() {
   Zen.render();
   Zen.setStatus('');
   Zen.announceChanges(__changes);
-  if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+  const entry = new URLSearchParams(location.search).get('extensions');
+  if (entry === '1') Zen.openExtensions();
+  if (entry === 'youdao') Zen.openWebMigration('youdao');
 }
 const ready = Zen.prepareInbox();
 if (ready) ready.then(startEditor);

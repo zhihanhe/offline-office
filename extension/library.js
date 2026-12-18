@@ -155,7 +155,7 @@
       if (value) dlg.setAttribute('aria-busy', 'true');
       else dlg.removeAttribute('aria-busy');
     }
-    async function deliver(docs, folders = []) {
+    async function deliver(docs, folders = [], partial = false) {
       if (!target || !dlg.open || (!docs.length && !folders.length)) return;
       message.textContent = '正在导入目标页…';
       try {
@@ -164,7 +164,7 @@
         });
         message.textContent = summary(sent) + (target.address.startsWith('file:') ? '。请在目标页保存 HTML。' : '。');
         view.hidden = false;
-        if (dlg.open) await focusBox(target);
+        if (dlg.open && !partial) await focusBox(target);
       } catch (e) {
         message.textContent = '未能全部送达。' + e.message;
         view.hidden = true;
@@ -213,6 +213,8 @@
     const bulk = el('button', { class: 'btn primary', onclick: () => collect('youdao', true) }, '一键迁移有道全库');
     const locationLabel = el('div', { class: 'yd-path' });
     const counts = el('div', { class: 'yd-counts' });
+    const details = el('details', { class: 'extension-upgrade yd-results' });
+    details.hidden = true;
     const report = el('button', { class: 'btn subtle' }, '保存迁移报告');
     report.hidden = true;
     function update(stats, label, path, done) {
@@ -220,8 +222,19 @@
       locationLabel.textContent = path;
       counts.textContent = '文件夹 ' + stats.folders + ' · 发现 ' + stats.found + ' · 新增 ' + stats.added +
         ' · 重复 ' + stats.duplicates + ' · 附件 ' + stats.attachments + ' · 仅存原件 ' + stats.originals +
-        ' · 需核对 ' + stats.review + ' · 跳过 ' + stats.skipped + ' · 失败 ' + stats.failed;
+        ' · 需核对 ' + stats.review + ' · 跳过 ' + stats.skipped + ' · 失败 ' + stats.failed +
+        (done ? ' · 未处理 ' + stats.unprocessed + ' · 排除 ' + stats.excluded : '');
       if (!done) return;
+      if (stats.items.length) {
+        const saved = stats.added + stats.duplicates;
+        details.hidden = false;
+        details.open = stats.items.length <= 10 && (saved < stats.found || stats.duplicates > 0);
+        details.replaceChildren(el('summary', null, '收件箱已有 ' + saved + ' / ' + stats.found + ' 份 · 查看逐篇结果'),
+          el('ol', null, stats.items.slice(0, 50).map(item => el('li', null,
+            item.status + (item.original ? '（原件）' : '') + (item.review ? '（需核对）' : '') + ' · ' + item.path +
+            (item.reason ? ' · ' + item.reason : '')))));
+        if (stats.items.length > 50) details.append(el('small', null, '剩余项目请查看完整迁移报告。'));
+      }
       report.hidden = false;
       report.onclick = () => Zen.download('有道迁移报告.json', new Blob([JSON.stringify({ status: label, ...stats }, null, 2)],
         { type: 'application/json' }));
@@ -237,7 +250,7 @@
       halted = false;
       stop.disabled = false;
       locationLabel.textContent = counts.textContent = '';
-      report.hidden = true;
+      report.hidden = details.hidden = true;
       intro.hidden = true;
       failures.replaceChildren();
       status.textContent = '等待浏览器授权…';
@@ -306,7 +319,7 @@
         if (first) Zen.open(first);
         stop.hidden = true;
         updateTarget();
-        if (target && transfer && !halted) await deliver(transfer.docs, transfer.folders);
+        if (target && transfer && !halted) await deliver(transfer.docs, transfer.folders, transfer.partial);
         lock(false);
       }
     }
@@ -316,13 +329,13 @@
     dlg.append(intro, panel, el('section', { class: 'yd-bulk' },
       el('h3', null, '有道云笔记 · 我的文件夹'),
       el('p', null, '在同一窗口', el('a', { href: 'https://note.youdao.com/web/', target: '_blank', rel: 'noopener noreferrer' }, '登录有道网页版'),
-        '，只需一个有道标签页。授权后按目录读取个人笔记和附件，保存到本机。再次迁移会跳过已保存的相同版本。'),
-      bulk, el('small', null, '使用有道网页接口，在有道页面内使用登录状态和防伪校验值。排除回收站、分享区和加密内容。单个文件上限 24 MiB。')),
-      status, locationLabel, counts, stop, report, failures,
-      el('h3', null, '仅迁移已打开的标签页'),
-      el('p', { class: 'extension-lead' }, '一次搬多篇，先在本窗口分别打开，再选择平台。允许访问该平台后，扩展会读取匹配的标签页，结束时尝试收回本次新增的网站权限。'),
+        '，保留一个有道标签页。按文件夹读取个人笔记和附件，相同版本会跳过。'),
+      bulk, el('small', null, '使用有道网页的登录状态和防伪校验值。排除回收站、分享区和加密内容。单个文件上限 24 MiB。')),
+      status, locationLabel, counts, stop, details, report, failures,
+      el('h3', null, '只迁移已打开的标签页'),
+      el('p', { class: 'extension-lead' }, '下方按钮只读取本窗口已打开的笔记。要迁移有道整个个人库，请用上方的「一键迁移有道全库」。结束时尝试收回本次新增的网站权限。'),
       buttons,
-      el('footer', null, '有道普通笔记请等正文显示后再迁入。白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。',
+      el('footer', null, '按标签页采集时，请等正文显示。白板只截取可见区域，请先缩放到能看到全部内容。全库迁移会将可下载的白板原件保存为附件。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :
           '资料保存在本机。导入目标页后，卸载扩展或换电脑前请点击「保存」备份 HTML。')));

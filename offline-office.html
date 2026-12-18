@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Yr+4ztKZuaPEBGKM/dKqY2fYat1XICzin2QyXsjmVXE='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F9u5regrW0LNrinEZ/h6UDyYLDp8S2ITaZHjt4g6GB4='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -207,7 +207,7 @@ SOFTWARE.
         {
           "id": "b-clip",
           "kind": "p",
-          "text": "左侧「浏览器扩展」提供网页迁移试用版。有道白板可保存当前画面，请先缩放到能看到全部图形。普通网页笔记仅用模拟页面测试。"
+          "text": "要从有道迁入整个笔记库，点左侧「从网页迁移」。在同一窗口登录有道网页版，回到这页点浏览器工具栏里的小木箱，再选「一键迁移有道全库」。"
         },
         {
           "id": "b-7",
@@ -1524,7 +1524,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .extensions [role=status]:empty, .extensions ol:empty { display: none; }
 .yd-counts, .yd-path, .extensions li { overflow-wrap: anywhere; }
 .yd-counts:not(:empty) { margin: 5px 0 12px; color: var(--ink-2); }
-.extensions > ol { max-height: 170px; overflow-y: auto; }
+.extensions > ol, .yd-results ol { max-height: 170px; overflow-y: auto; }
 .extensions > h3 { margin: 18px 0 0; }
 .extensions > h3 + p { margin-top: 4px; }
 
@@ -1533,6 +1533,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .box-destination p { margin-top: 4px; overflow-wrap: anywhere; }
 .destination-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .box-destination .delivery-status:not(:empty) { font-weight: 600; color: var(--brand); margin: 8px 0; }
+
+.web-migration .extension-tabs { margin: 20px 0 14px; }
+.web-steps { padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.web-steps ol { margin: 12px 0; }
+.web-steps .web-toolbar { white-space: nowrap; display: inline-flex; align-items: center; vertical-align: middle; gap: 4px; margin: 0 3px; color: var(--brand); }
+.web-toolbar .box-mark { width: 22px; height: 22px; }
+.web-steps .web-probe:not(:empty) { color: var(--accent); }
+.web-steps small { display: block; line-height: 1.6; }
+.web-migration footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 410px) {
+  .web-migration .extension-tabs { font-size: 12px; }
+  .web-steps { padding: 13px 12px; }
+}
 </style>
 </head>
 <body>
@@ -2595,6 +2608,7 @@ window.addEventListener('beforeunload', e => {
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
     menu('工具', [
       { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
+      { label: '从网页迁移', icon: 'extension', onclick: () => Zen.openWebMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
       { label: '版本历史', icon: 'history', onclick: Zen.showVersions },
       { label: '保存版本快照', onclick: () => Zen.saveVersion() },
@@ -3284,7 +3298,7 @@ window.addEventListener('beforeunload', e => {
             target: '_blank', rel: 'noopener noreferrer' }, '查看样本来源与实测范围 ↗')));
       }
       foot.replaceChildren(el('small', null, '确认后才写入工作区，原文件不变。'),
-        button(Zen.inbox ? '从网页迁移' : '安装浏览器扩展', () => { close(); Zen.openExtensions(); }));
+        button(mode === 'youdao' ? '从网页迁移有道全库' : '从网页迁移', () => { close(); Zen.openWebMigration(mode); }));
     }
     async function scan(items) {
       if (scanning) return;
@@ -3737,7 +3751,7 @@ window.addEventListener('beforeunload', e => {
     const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
     migrate.classList.add('move-in');
     migrate.append(svg('m9 6 6 6-6 6'));
-    nav.append(migrate, item(Zen.inbox ? '从网页迁移' : '浏览器扩展', 'extension', () => Zen.openExtensions()));
+    nav.append(migrate, item('从网页迁移', 'extension', () => Zen.openWebMigration()));
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
@@ -3758,6 +3772,7 @@ window.addEventListener('beforeunload', e => {
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
     tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
+    if (!Zen.inbox) tree.append(item('浏览器扩展', 'extension', () => Zen.openExtensions()));
     if (Zen.preview) {
       tree.append(el('a', { class: 'nav-item download-app', href: '/download', download: '小木箱.html',
         title: '下载含示例的离线版。如需保留当前资料，请点「保存」。', onclick: dismiss },
@@ -3849,6 +3864,13 @@ window.addEventListener('beforeunload', e => {
   };
 
   Zen.emptyLibrary = function (root) {
+    if (Zen.inbox && !Zen.state.ws.docs.length) {
+      root.append(el('div', { class: 'empty-editor' }, icons.box(),
+        el('h2', null, '收件箱还是空的'),
+        el('p', null, '有道云笔记可以一次迁移整个个人文件夹。也可以迁移已打开的笔记。'),
+        el('button', { class: 'btn primary', onclick: () => Zen.openExtensions() }, '开始网页迁移')));
+      return;
+    }
     root.append(el('div', { class: 'empty-editor' }, icons.box(),
       el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
       el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
@@ -5057,7 +5079,7 @@ window.addEventListener('beforeunload', e => {
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.2.0';
+  const version = '1.2.1';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -5073,6 +5095,49 @@ window.addEventListener('beforeunload', e => {
     dlg.showModal();
     dlg.scrollTop = 0;
     return dlg;
+  };
+
+  // The actual collecting action needs an activeTab gesture in the browser.
+  // This page guides installed users without asking for new host permissions.
+  Zen.openWebMigration = source => {
+    if (Zen.inbox) return Zen.openExtensions();
+    if (document.querySelector('dialog[open]')) return;
+    const dlg = Zen.extensionPanel('从网页迁移', '导入到当前工作区 · 笔记保存在本机');
+    dlg.classList.add('web-migration');
+    const choices = el('div', { class: 'extension-tabs', role: 'group', 'aria-label': '网页来源' });
+    const steps = el('section', { class: 'web-steps' });
+    function choose(id) {
+      for (const tab of choices.children) tab.setAttribute('aria-pressed', String(tab.dataset.key === id));
+      const youdao = id === 'youdao';
+      const name = Zen.notes.providers[id];
+      const toolbar = el('li', null, '回到这个小木箱页面，点击浏览器右上角的',
+        el('b', { class: 'web-toolbar' }, Zen.icons.box(), '小木箱搬家助手'), '。');
+      steps.replaceChildren(
+        el('h3', null, youdao ? '一键迁移有道全库' : '迁移已打开的 ' + name + ' 笔记'),
+        el('ol', null,
+          el('li', null, youdao ? ['在同一窗口', link('https://note.youdao.com/web/', '登录有道网页版 ↗'), '，保留一个有道标签页。'] :
+            '在同一窗口登录 ' + name + '，把要迁移的笔记分别打开。'),
+          toolbar,
+          el('li', null, '在扩展里核对目标地址，点', el('b', null, '「' + (youdao ? '一键迁移有道全库' : name) + '」'), '并按提示授权。')),
+        el('p', { class: 'web-probe', role: 'status' }),
+        el('small', null, youdao ? '迁移「我的文件夹」中的可读笔记、目录和附件。若旧版提示登录或漏掉笔记，请先将扩展更新到 ' + version + '，无需卸载。' :
+          '只读取已打开的标签页。请核对正文和附件。'));
+    }
+    for (const id of ['youdao', 'evernote', 'notion']) {
+      choices.append(el('button', { dataset: { key: id }, onclick: () => choose(id) }, Zen.notes.providers[id]));
+    }
+    choose(['evernote', 'notion'].includes(source) ? source : 'youdao');
+    dlg.append(choices, steps);
+    if (Zen.state.ws.__autosave) dlg.append(el('p', { class: 'extension-warning' },
+      '这个工作区有浏览器备份。请先关闭此窗口，核对并恢复或忽略备份，再开始迁移。'));
+    const help = el('details', { class: 'extension-upgrade' },
+      el('summary', null, '找不到图标，或刚重新安装？'),
+      el('p', null, '点浏览器工具栏的扩展菜单，找到「小木箱搬家助手」并固定。请在小木箱页面点图标，在笔记页直接点只会采集当前笔记。'),
+      el('p', null, '重装后收件箱可能为空，仍可迁移有道全库。之前已导入网页的资料可在原浏览器、原网址查看。已备份的 HTML 可以直接打开。'));
+    if (location.protocol === 'file:') help.append(el('p', null, '本地 HTML 需要浏览器允许扩展访问文件网址。导入后请保存文件。'));
+    dlg.append(help, el('footer', null,
+      el('button', { class: 'btn bordered', onclick: () => { dlg.close(); Zen.openExtensions(); } }, '安装或管理浏览器扩展'),
+      link('https://github.com/zhihanhe/offline-office/blob/main/docs/screenshots/empty-inbox.png', '查看扩展界面 ↗')));
   };
 
   Zen.openExtensions = () => {
@@ -5117,15 +5182,12 @@ window.addEventListener('beforeunload', e => {
       tabs.append(el('button', { onclick: () => show(name) }, name));
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
-    dlg.append(el('section', { class: 'box-destination' },
-      el('h3', null, '导入到当前工作区'),
-      el('p', null, '安装或更新到 v' + version + ' 后，留在此页，点击浏览器工具栏里的小木箱图标。核对目标地址，点「导入收件箱已有笔记」即可取回已迁入的资料。'),
-      el('small', null, '笔记保存在当前浏览器。请用「保存」备份 HTML，清除网站数据会丢失本机资料。')),
-      el('section', { class: 'yd-bulk' }, el('h3', null, '有道整库迁移 · 试用'),
-        el('p', null, '在同一窗口登录有道网页版，再回到本页点工具栏里的小木箱，选择「一键迁移有道全库」。迁移后请核对个人文件夹、笔记和附件。')),
+    dlg.append(el('section', { class: 'yd-bulk' }, el('h3', null, '已经安装了扩展？'),
+      el('p', null, '可直接迁移有道全库、已打开的笔记，或在本页点工具栏里的小木箱，导入收件箱已有笔记。'),
+      el('button', { class: 'btn primary', onclick: () => { dlg.close(); Zen.openWebMigration(); } }, '从网页迁移')),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
-        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。白板只保存可见区域的 PNG 图片。 ',
+        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。有道白板在全库迁移时保留可下载的原件，单篇采集只保存可见区域的 PNG 图片。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();
@@ -5222,7 +5284,10 @@ Zen.prepareInbox = function () {
   async function receive(info, json) {
     if (info.op === 'probe') {
       if (Zen.preview) Zen.preview.linked = true;
-      return { workspace: workspace(), error: unavailable() };
+      const error = unavailable();
+      const hint = document.querySelector('dialog.web-migration[open] .web-probe');
+      if (hint) hint.textContent = error || '扩展已找到本页。请在扩展中核对地址并选择迁移方式。';
+      return { workspace: workspace(), error };
     }
     if (info.op !== 'append' || info.workspace !== workspace()) return {};
     const error = unavailable();
@@ -15786,7 +15851,9 @@ function startEditor() {
   Zen.render();
   Zen.setStatus('');
   Zen.announceChanges(__changes);
-  if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+  const entry = new URLSearchParams(location.search).get('extensions');
+  if (entry === '1') Zen.openExtensions();
+  if (entry === 'youdao') Zen.openWebMigration('youdao');
 }
 const ready = Zen.prepareInbox();
 if (ready) ready.then(startEditor);

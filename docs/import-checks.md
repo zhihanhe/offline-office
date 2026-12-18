@@ -46,13 +46,22 @@ Chrome for Testing 和 Edge 使用打包脚本，在隔离副本预授有道网�
 - 逐字节核对 6 个本地附件，包括元数据中单独列出的附件。断言没有向外部图片站点发请求，也没有把模拟校验值写入文档和报告。
 - 验证未登录、登录失效、分页、同名文档、层级筛选、停止后重开、重复迁移保留本地编辑，以及保存 HTML 后离线重开。未验证大规模账号容量、全部特殊内容或真实服务的下载限制。
 
+### 两篇文档与一张白板
+
+用上述两份公开样本和自建的 Excalidraw 文件模拟同一文件夹中的三份资料。通过 Chromium 的工具栏操作选中带有迁移向导的目标页，再用原地址重新打开，核对文档数、正文和白板原件字节。以下结果来自隔离测试，无法确定真实账号的响应类型。
+
+- 将有效内容的响应类型设为 `text/html`。1.2.0 在第一篇提示登录，显示发现 1、失败 0。1.2.1 识别内容后新增 3 份，重试识别出 3 份重复。两个公开样本有无法在模拟环境取得的资源，均提示需核对。
+- 分页接口只列 1 份、目录元数据显示 3 份时，复核同一文件夹，补齐另外两份。另测具名字段的自建 JSON 文档。
+- 单个文件返回 HTTP 401 或登录页时，原账号仍有效就只报该文件失败，其余两份送达目标页。登录真正失效或根目录已变化时停止，报告显示失败 1、未处理 2。
+- 模拟第一次只迁入一张白板，两篇文档恢复可读后重试，收件箱和目标页各新增 2 份、识别 1 份重复。
+
 ## 传给指定的小木箱页面
 
 [目标页测试](../tests/extension-target.cjs)在 Chrome for Testing 和 Edge 中用真实工具栏动作选择工作区，网页响应和有道目录用本机样本模拟。WebKit 使用 Safari 包内代码和模拟扩展接口。未在原生 Safari 或真实私人账号上测试。
 
 - 39 篇笔记分批追加到选定的标签页，包含空目录和一个 5 MiB 测试附件。核对原文档、附件内容、当前指南定位、重新打开和重复导入后的本地修改。
 - 切换到另一个地址重新读取 7 篇有道笔记，确认只发送本次涉及的笔记。目标刷新或切换工作区时中止。Chrome 和 Edge 另测了同址旧标签页拒绝覆盖、接收下一篇和三平台混合收件箱。
-- Chrome 和 Edge 的[原目录升级测试](../tests/test-extension-upgrade.cjs)先把一篇模拟有道笔记写入 1.1.0，再将 1.2.0 解到同一目录。在相同浏览器配置中核对扩展 ID、收件箱旧笔记和目标页刷新后的正文。
+- Chrome 和 Edge 的[原目录升级测试](../tests/test-extension-upgrade.cjs)先把一篇模拟有道笔记写入 1.2.0，再将 1.2.1 解到同一目录。在相同浏览器配置中核对扩展 ID、收件箱旧笔记和目标页刷新后的正文。
 
 ## 复核方法
 
@@ -62,6 +71,10 @@ Chrome for Testing 和 Edge 使用打包脚本，在隔离副本预授有道网�
 python3 extension/build.py
 node tests/test-public-imports.cjs --fetch
 node tests/test-extension-upgrade.cjs
+for scenario in normal short denied html timeout switched retry
+do
+  CASE=$scenario node tests/test-youdao-library.cjs --three --fetch
+done
 node tests/test-youdao-library.cjs --target --fetch
 EXT_BROWSER=/path/to/msedge node tests/test-youdao-library.cjs --target --fetch
 node tests/test-youdao-library.cjs --webkit --target --fetch

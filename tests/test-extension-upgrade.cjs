@@ -9,8 +9,14 @@ const assert = require('node:assert/strict');
   const testPage = 'https://example.test/#d=d-guide';
   let original;
   try {
-    for(const version of ['1.1.0','1.2.0']) {
-      const zip = path.join(__dirname, '../downloads/xiaomuxiang-chromium-'+version+'.zip');
+    const previous = process.env.UPGRADE_FROM || '1.2.0';
+    const downloads = path.join(__dirname, '../downloads');
+    const current = process.env.ZIP_DIR || downloads;
+    const latest = fs.readdirSync(current).filter(n => /^xiaomuxiang-chromium-[\d.]+\.zip$/.test(n))
+      .sort((a,b) => a.localeCompare(b, 'en', { numeric:true })).at(-1).slice('xiaomuxiang-chromium-'.length,-4);
+    assert.notEqual(latest, previous);
+    for(const version of [previous, latest]) {
+      const zip = path.join(version === previous ? downloads : current, 'xiaomuxiang-chromium-'+version+'.zip');
       execFileSync('unzip',['-qo',zip,'-d',ext]);
       const ctx=await chromium.launchPersistentContext(profile,{
         executablePath:process.env.EXT_BROWSER||chromium.executablePath(),headless:true,
@@ -25,7 +31,7 @@ const assert = require('node:assert/strict');
         const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
         const id=new URL(worker.url()).hostname;
         assert.equal(await worker.evaluate(()=>chrome.runtime.getManifest().version),version);
-        if (version==='1.1.0') {
+        if (version===previous) {
           original=id;
           const library=await ctx.newPage();
           await library.goto('chrome-extension://'+id+'/library.html');
@@ -51,7 +57,7 @@ const assert = require('node:assert/strict');
           await tab.locator('.library-nav').waitFor();
           assert.equal(await tab.evaluate(()=>Zen.state.ws.docs[0].name),'原有笔记');
           assert.equal(tab.url(),testPage);
-          console.log('PASS 1.1.0 -> 1.2.0 same-directory profile upgrade, extension ID unchanged, existing inbox to #d=d-guide, page reload');
+          console.log('PASS '+previous+' -> '+latest+' same-directory profile upgrade, extension ID unchanged, existing inbox to #d=d-guide, page reload');
         }
       }finally{await ctx.close();}
     }

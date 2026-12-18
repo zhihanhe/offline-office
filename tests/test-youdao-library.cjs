@@ -8,6 +8,7 @@ const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { chromium, webkit } = require('playwright');
 const safari = process.argv.includes('--webkit');
+const fresh = process.argv.includes('--three');
 const dir = fs.mkdtempSync(path.join(__dirname, '.run-'));
 const origin = 'https://note.youdao.com';
 const sample = require('./import-samples.json').find(s => s.path === 'test/test.note');
@@ -55,6 +56,11 @@ const entries = {
 async function run() {
   entries.j = fixture('test.json', 'c63107610a74531ff2d21a4205dd86b541875a3bf91cec09f0769e4d2728d004');
   entries.x = fixture('test.note', sample.sha256);
+  if (fresh) {
+    pages.ROOT = [file('x', '第一篇.note', { domain: 0 }), file('j', '第二篇.note', { domain: 0 }),
+      file('board', '白板.excalidraw', { domain: 1 })];
+    entries.board = JSON.stringify({ type: 'excalidraw', version: 2, elements: [{ type: 'ellipse' }] });
+  }
   const ext = path.join(dir, 'extension');
   const downloads = process.env.ZIP_DIR || path.join(__dirname, '../downloads');
   const prefix = safari ? 'xiaomuxiang-safari-' : 'xiaomuxiang-chromium-';
@@ -95,10 +101,20 @@ async function run() {
       if (method && (url.searchParams.get('cstk') !== 'SYNTHETIC' || post && form.get('cstk') !== 'SYNTHETIC')) return reject();
       if (method === 'getByPath' && post && form.get('path') === '/' && form.get('purge') === 'false') {
         if (mode === 'expired') return route.fulfill({ status: 401 });
-        return route.fulfill({ json: { fileEntry: { id: 'ROOT' } } });
+        if (requested.some(item => item.endsWith('download:x'))) {
+          if (mode === 'timeout') return route.fulfill({ status: 401 });
+          if (mode === 'switched') return route.fulfill({ json: { fileEntry: { id: 'OTHER' } } });
+        }
+        return route.fulfill({ json: { fileEntry: { id: 'ROOT', ...(fresh ? { fileNum: 3 } : {}) } } });
       }
       const list = /^\/yws\/api\/personal\/file\/(\w+)$/.exec(url.pathname);
+      if (list && method === 'listEntireByParentId' && post && Object.hasOwn(pages, list[1])) {
+        assert.equal(form.get('fileId'), list[1]);
+        assert.equal(form.get('dirOnly'), 'false');
+        return route.fulfill({ json: pages[list[1]] });
+      }
       if (list && method === 'listPageByParentId' && !post && Object.hasOwn(pages, list[1])) {
+        if (mode === 'short') return route.fulfill({ json: { entries: pages.ROOT.slice(0, 1), count: 1 } });
         const all = mode === 'many' ? Array.from({ length: 31 }, (_, i) => file('p' + i, '旅行清单-' + i + '.note')) :
           mode === 'slow' ? [file('a1', '第一篇.note'), file('a2', '第二篇.note')] : pages[list[1]];
         const last = url.searchParams.get('lastId');
@@ -107,6 +123,16 @@ async function run() {
       }
       if (method === 'download' && post && url.pathname === '/yws/api/personal/sync') {
         const id = form.get('fileId');
+        if (fresh) {
+          if (['timeout', 'denied', 'switched'].includes(mode) && id === 'x') return route.fulfill({ status: 401 });
+          if (mode === 'retry' && id !== 'board') return route.fulfill({ status: 401 });
+          if (mode === 'html' && id === 'j') return route.fulfill({ contentType: 'text/html', body:
+            '<!doctype html><html><form><input type=password>DO_NOT_SAVE</form></html>' });
+          if (mode === 'short' && id === 'j') return route.fulfill({ json: { document: { type: 'document',
+            nodes: [{ type: 'block', name: 'paragraph', nodes: [{ type: 'text', leaves: [{ text: '补全正文' }] }] }] } } });
+          assert.ok(Object.hasOwn(entries, id));
+          return route.fulfill({ contentType: 'text/html; charset=UTF-8', body: entries[id] });
+        }
         if (id === 'failed') return route.fulfill({ status: 403 });
         if (mode === 'slow' || mode === 'many') {
           if (id === 'a2') await new Promise(resolve => setTimeout(resolve, 650));
@@ -125,6 +151,82 @@ async function run() {
     });
     const source = await ctx.newPage();
     await source.goto(origin + '/web/');
+    if (fresh) {
+      if (safari) throw Error('--three uses the Chromium toolbar');
+      const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+      const id = new URL(worker.url()).hostname;
+      const cdp = await ctx.browser().newBrowserCDPSession();
+      const target = await ctx.newPage();
+      const root = 'https://box.test/';
+      const openTarget = async () => {
+        await target.bringToFront();
+        const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+        const targetId = targetInfos.find(t => t.url === target.url()).targetId;
+        const created = !lib && ctx.waitForEvent('page');
+        await cdp.send('Extensions.triggerAction', { id, targetId });
+        if (created) lib = await created;
+        await lib.locator('.box-destination code').filter({ hasText: target.url() }).waitFor();
+      };
+      await ctx.addCookies([{ url: origin, name: 'YNOTE_CSTK', value: 'SYNTHETIC', secure: true }]);
+      mode = process.env.CASE || 'normal';
+      await target.goto(root + '?extensions=youdao#d=d-guide');
+      await target.locator('.library-nav').waitFor();
+      await openTarget();
+      assert.equal(await lib.getByRole('button', { name: '导入收件箱已有笔记' }).isVisible(), false);
+      assert.deepEqual(requested, []);
+      const migrate = async () => {
+        await lib.getByRole('button', { name: '一键迁移有道全库', exact: true }).click();
+        await lib.waitForFunction(() => !document.querySelector('dialog[aria-busy=true]') &&
+          document.querySelector('.yd-counts')?.textContent);
+        console.log(mode, (await lib.locator('dialog [role=status]').innerText()),
+          await lib.locator('.yd-counts').innerText(), await lib.locator('.delivery-status').innerText());
+      };
+      await migrate();
+      if (mode === 'retry') {
+        assert.match(await lib.locator('.yd-counts').innerText(), /发现 3.*新增 1.*失败 2.*未处理 0/);
+        assert.match(await lib.locator('.delivery-status').innerText(), /目标页新增 1 篇/);
+        mode = 'recovered';
+        await migrate();
+        assert.match(await lib.locator('.yd-counts').innerText(), /发现 3.*新增 2.*重复 1.*失败 0/);
+        assert.match(await lib.locator('.delivery-status').innerText(), /目标页新增 2 篇.*重复 1 篇/);
+      }
+      const docs = await lib.evaluate(() => Zen.state.ws.docs);
+      const interrupted = ['timeout', 'switched'].includes(mode);
+      const expected = interrupted ? 0 : ['denied', 'html'].includes(mode) ? 2 : 3;
+      assert.equal(docs.length, expected);
+      assert.equal(await lib.locator('.yd-results li').count(), 3);
+      assert.match(await lib.locator('.yd-results summary').innerText(), new RegExp(expected + ' / 3'));
+      if (mode === 'denied' || mode === 'html') {
+        assert.equal(await lib.locator('.yd-results li').filter({ hasText: '失败' }).count(), 1);
+        assert.equal(await lib.locator('.yd-results li').filter({ hasText: '新增' }).count(), 2);
+        assert.ok(await lib.locator('.yd-results').evaluate(el => el.open));
+      }
+      assert.doesNotMatch(JSON.stringify(docs), /DO_NOT_SAVE|SYNTHETIC/);
+      if (interrupted) {
+        assert.match(await lib.locator('dialog [role=status]').innerText(), mode === 'timeout' ? /登录已失效/ : /账号已切换/);
+        assert.equal(requested.filter(item => item.includes('download:')).length, 1);
+        assert.match(await lib.locator('.yd-counts').innerText(), /发现 3.*失败 1.*未处理 2/);
+      } else {
+        const board = docs.find(d => d.note.youdao.id === 'board');
+        assert.equal(Buffer.from(board.note.attachments[0].data, 'base64').toString(), entries.board);
+        assert.ok(board.note.youdao.original);
+        if (mode === 'short') assert.ok(docs.find(d => d.note.youdao.id === 'j').blocks.some(b => b.text === '补全正文'));
+        if (mode === 'normal') {
+          assert.ok(docs.filter(d => d.note.youdao.id !== 'board').every(d => d.blocks.some(b => b.text === '一级标题')));
+          await migrate();
+          assert.match(await lib.locator('.yd-counts').innerText(), /新增 0.*重复 3/);
+        }
+        await target.goto(root + '#d=d-guide');
+        await target.locator('.yd-tree').waitFor();
+        const output = await target.evaluate(() => Zen.state.ws.docs.filter(d => d.note?.youdao));
+        assert.equal(output.length,expected);
+        assert.equal(target.url(), root + '#d=d-guide');
+        assert.doesNotMatch(JSON.stringify(output),/DO_NOT_SAVE|SYNTHETIC/);
+      }
+      assert.deepEqual(violations, []);
+      console.log('PASS fresh install, two notes and one board:', mode);
+      return;
+    }
     lib = await ctx.newPage();
     if (safari) {
       // Only mock Safari's extension transport. The Youdao reader itself
@@ -178,7 +280,7 @@ async function run() {
     assert.deepEqual(byId('asset').note.attachments.map(bytes), [pdf, png, Buffer.from('local')]);
     for (const id of ['xml', 'markdown', 'binary']) assert.deepEqual(bytes(byId(id).note.attachments[0]), pdf);
     assert.ok(byId('bad').note.youdao.issues.length);
-    assert.match(await lib.locator('dialog ol').innerText(), /没有读取权限/);
+    assert.match(await lib.locator('dialog > ol').innerText(), /没有读取权限/);
     const event = lib.waitForEvent('download');
     await lib.getByRole('button', { name: '保存迁移报告' }).click();
     const report = JSON.parse(fs.readFileSync(await (await event).path(), 'utf8'));
@@ -186,6 +288,10 @@ async function run() {
     assert.equal(report.failed, 1);
     assert.equal(report.skipped, 1);
     assert.equal(report.excluded, 1);
+    assert.equal(report.items.length, report.found);
+    assert.equal(report.items.filter(item => item.status === '新增').length, report.added);
+    assert.equal(report.items.filter(item => item.status === '失败').length, 1);
+    assert.equal(report.items.filter(item => item.status === '跳过').length, 1);
     assert.doesNotMatch(JSON.stringify(report), /DO_NOT_SAVE|SYNTHETIC/);
     if (process.env.WHOLE_SCREEN) await lib.screenshot({ path: process.env.WHOLE_SCREEN + '-report.png' });
     await close();

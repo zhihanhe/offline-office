@@ -199,6 +199,7 @@
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
     menu('工具', [
       { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
+      { label: '从网页迁移', icon: 'extension', onclick: () => Zen.openWebMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
       { label: '版本历史', icon: 'history', onclick: Zen.showVersions },
       { label: '保存版本快照', onclick: () => Zen.saveVersion() },

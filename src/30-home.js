@@ -244,7 +244,7 @@
     const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
     migrate.classList.add('move-in');
     migrate.append(svg('m9 6 6 6-6 6'));
-    nav.append(migrate, item(Zen.inbox ? '从网页迁移' : '浏览器扩展', 'extension', () => Zen.openExtensions()));
+    nav.append(migrate, item('从网页迁移', 'extension', () => Zen.openWebMigration()));
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
@@ -265,6 +265,7 @@
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
     tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
+    if (!Zen.inbox) tree.append(item('浏览器扩展', 'extension', () => Zen.openExtensions()));
     if (Zen.preview) {
       tree.append(el('a', { class: 'nav-item download-app', href: '/download', download: '小木箱.html',
         title: '下载含示例的离线版。如需保留当前资料，请点「保存」。', onclick: dismiss },
@@ -356,6 +357,13 @@
   };
 
   Zen.emptyLibrary = function (root) {
+    if (Zen.inbox && !Zen.state.ws.docs.length) {
+      root.append(el('div', { class: 'empty-editor' }, icons.box(),
+        el('h2', null, '收件箱还是空的'),
+        el('p', null, '有道云笔记可以一次迁移整个个人文件夹。也可以迁移已打开的笔记。'),
+        el('button', { class: 'btn primary', onclick: () => Zen.openExtensions() }, '开始网页迁移')));
+      return;
+    }
     root.append(el('div', { class: 'empty-editor' }, icons.box(),
       el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
       el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));

@@ -66,7 +66,7 @@
             target: '_blank', rel: 'noopener noreferrer' }, '查看样本来源与实测范围 ↗')));
       }
       foot.replaceChildren(el('small', null, '确认后才写入工作区，原文件不变。'),
-        button(Zen.inbox ? '从网页迁移' : '安装浏览器扩展', () => { close(); Zen.openExtensions(); }));
+        button(mode === 'youdao' ? '从网页迁移有道全库' : '从网页迁移', () => { close(); Zen.openWebMigration(mode); }));
     }
     async function scan(items) {
       if (scanning) return;

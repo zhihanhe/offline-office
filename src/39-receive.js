@@ -89,7 +89,10 @@ Zen.prepareInbox = function () {
   async function receive(info, json) {
     if (info.op === 'probe') {
       if (Zen.preview) Zen.preview.linked = true;
-      return { workspace: workspace(), error: unavailable() };
+      const error = unavailable();
+      const hint = document.querySelector('dialog.web-migration[open] .web-probe');
+      if (hint) hint.textContent = error || '扩展已找到本页。请在扩展中核对地址并选择迁移方式。';
+      return { workspace: workspace(), error };
     }
     if (info.op !== 'append' || info.workspace !== workspace()) return {};
     const error = unavailable();
