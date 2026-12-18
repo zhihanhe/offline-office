@@ -71,7 +71,11 @@
       }
       if (tag === 'a') {
         const ref = n.getAttribute('href') || '';
-        if (/^(https?:\/\/|mailto:)/i.test(ref)) style = { ...style, link: ref };
+        const target = d.pageLink?.(ref);
+        if (target != null) {
+          if (target.key) style = { ...style, link: 'notion-page:' + target.key };
+          if (!n.textContent.trim()) runs.push({ text: target.name, ...style });
+        } else if (/^(https?:\/\/|mailto:)/i.test(ref)) style = { ...style, link: ref };
         else if (/^(?:evernote|yinxiang):/i.test(ref)) d.warnings.add('已保留笔记链接文字，需手动重新关联');
         else if (ref && !ref.startsWith('#') && !/^(javascript|vbscript):/i.test(ref) && !n.querySelector('en-media')) {
           const img = n.querySelector('img');

@@ -157,7 +157,7 @@
     }
   };
 
-  N.youdaoMD = async (d, text) => {
+  N.markdown = async (d, text) => {
     // Handle simple export front matter without evaluating YAML types or tags.
     const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
     if (front) {
@@ -188,15 +188,25 @@
     for (const line of text.split(/\r?\n/)) {
       if (/^```/.test(line)) { fence = !fence; buffer.push(line); continue; }
       if (fence) { buffer.push(line); continue; }
-      let last = 0;
-      for (const m of line.matchAll(/(!?)\[([^\]]*)\]\(([^)]+)\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+      let last = 0, inline = '';
+      for (const m of line.matchAll(/(!?)\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+)\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
         const ref = (m[3] || m[4]).trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, '');
-        if (!m[1] && !m[4] && /^(https?:|mailto:|#)/i.test(ref)) continue;
-        buffer.push(line.slice(last, m.index)); flush();
+        if (!m[1] && !m[4]) {
+          const target = d.pageLink?.(ref);
+          if (target != null) {
+            const label = m[2] || target.name;
+            const link = target.key ? '[' + label + '](notion-page:' + target.key + ')' : label;
+            inline += line.slice(last, m.index) + link;
+            last = m.index + m[0].length;
+            continue;
+          }
+          if (/^(https?:|mailto:|#)/i.test(ref)) continue;
+        }
+        buffer.push(inline + line.slice(last, m.index)); inline = ''; flush();
         await N.media(d, ref, m[2] || '', !!(m[1] || m[4]));
         last = m.index + m[0].length;
       }
-      buffer.push(line.slice(last));
+      buffer.push(inline + line.slice(last));
     }
     flush();
   };

@@ -3,7 +3,7 @@
    cannot delete the original file and saving does not duplicate its bytes. */
 (function () {
   const N = Zen.notes = {};
-  N.providers = { evernote: 'Evernote', youdao: '有道云笔记' };
+  N.providers = { evernote: 'Evernote', youdao: '有道云笔记', notion: 'Notion' };
   N.native = path => /\.(enex|ynt|ynote|note|zip)$/i.test(path);
   N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');
   N.dir = path => path.split('/').slice(0, -1).join('/');
@@ -42,6 +42,7 @@
   };
   N.valid = note => note && Object.hasOwn(N.providers, note.provider) &&
     typeof note.notebook === 'string' && Array.isArray(note.tags) && note.tags.every(t => typeof t === 'string') &&
+    (note.provider === 'notion' ? Zen.notion.valid(note.notion) : note.notion == null) &&
     Array.isArray(note.attachments) && note.attachments.every(a => a && typeof a.name === 'string' &&
       typeof a.mime === 'string' && typeof a.data === 'string' && Number.isSafeInteger(a.size));
   N.imageSource = (doc, block) => {
@@ -83,15 +84,16 @@
     note.tags = [...new Set(note.tags.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean))];
     note.notebook = note.notebook?.trim() || N.providers[note.provider];
     const name = d.name.trim() || N.base(d.path) || '未命名笔记';
-    if (!blocks.length && !note.attachments.length) throw new Error('未找到可读取的笔记正文或附件，请检查格式或加密状态。');
-    if (!blocks.some(b => b.text != null)) N.block(d, 'p', { text: '' });
+    if (!d.sheets && !blocks.length && !note.attachments.length) throw new Error('未找到可读取的笔记正文或附件，请检查格式或加密状态。');
+    if (!d.sheets && !blocks.some(b => b.text != null)) N.block(d, 'p', { text: '' });
     // Include metadata and the decoded resources in the identity. Generated IDs change on every scan.
     let sha256 = null;
     if (globalThis.crypto?.subtle) {
-      const data = JSON.stringify({ name, note, blocks: blocks.map(({ id, ...b }) => b) });
+      const data = JSON.stringify({ name, note, [d.sheets ? 'sheets' : 'blocks']: (d.sheets || blocks).map(({ id, ...b }) => b) });
       sha256 = N.hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))));
     } else d.warnings.add('此浏览器无法计算文件指纹，请手动检查重复项。');
-    const doc = { type: 'doc', name, blocks, note, importSource: { path: d.path, sha256 } };
+    const doc = { name, note, importSource: { path: d.path, sha256 },
+      ...(d.sheets ? { type: 'sheet', sheets: d.sheets } : { type: 'doc', blocks }) };
     Zen.validateWorkspace({ docs: [doc] });
     return { path: displayPath, size, selected: false, doc, notes: [...d.warnings] };
   };
@@ -104,12 +106,15 @@
       if (cancelled()) return;
       const { path, file } = item;
       if (!file || /(^|\/)(~\$|\.)/.test(path)) { yield await Zen.migration.inspect(item); continue; }
+      if (mode === 'notion') { other.push(item); continue; }
       try {
         if (/\.enex$/i.test(path)) yield* N.enex(item, notebook, cancelled);
         else other.push(item);
       } catch (e) { yield N.failure(path, e, file.size); }
     }
-    if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
+    if (mode === 'notion' || (mode === 'files' && Zen.notion.detect(other) && other.some(f => f.path.includes('/')))) {
+      yield* Zen.notion.scan(other, cancelled);
+    } else if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
       yield* N.folder(other, mode, notebook, '', cancelled);
     } else for (const item of other) {
       if (cancelled()) return;

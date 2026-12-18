@@ -17,7 +17,7 @@
     const parts = String(r.text ?? '').split('\n');
     const inner = parts.map((t, i) => (i ? '<w:br/>' : '') + '<w:t xml:space="preserve">' + X(t) + '</w:t>').join('');
     const run = '<w:r>' + rPr + inner + '</w:r>';
-    if (r.link && relFor) {
+    if (r.link && relFor && !/^notion-page:/.test(r.link)) {
       const rId = relFor(r.link);
       return '<w:hyperlink r:id="' + rId + '"><w:r><w:rPr><w:color w:val="4F46E5"/><w:u w:val="single"/>' + props.filter(p => !p.startsWith('<w:color') && !p.startsWith('<w:u ')).join('') + '</w:rPr>' + inner + '</w:r></w:hyperlink>';
     }

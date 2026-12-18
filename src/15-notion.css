@@ -1,0 +1,30 @@
+/* Notion export navigation and database actions. */
+.notion-tip { color: var(--ink-2); font-size: 13px; line-height: 1.6; margin: 14px 0 0; }
+.notion-node { display: flex; align-items: center; margin-bottom: 1px; }
+.notion-node .nav-item { flex: 1; min-width: 0; padding: 0 7px; gap: 7px; height: 33px; margin: 0; font-size: 13px; }
+.notion-node .nav-item svg { width: 16px; height: 16px; }
+.notion-fold { width: 20px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); flex: none; }
+.notion-fold[aria-expanded=true] svg { transform: rotate(90deg); }
+.notion-fold:hover { background: var(--hover); }
+.notion-crumbs { gap: 5px 9px; }
+.notion-crumbs > button { max-width: 100%; }
+.notion-divider { color: var(--muted); font-size: 16px; line-height: 1; }
+.notion-children { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; max-height: 132px; overflow: auto; }
+.notion-children button { border: 1px solid var(--line); background: var(--paper); font-size: 13px; padding: 7px 10px; border-radius: 7px; min-width: 0; max-width: 100%; }
+.notion-children small { flex: none; color: var(--ink-2); font-size: 11px; }
+.notion-children span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notion-children button svg, .editor-pane .dblock a.notion-link { color: var(--accent); }
+.notion-children button:hover { background: var(--sel); }
+.editor-pane .dblock a.notion-link { text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.notion-db { padding: 10px 16px; margin: 0; flex: none; max-height: 26dvh; overflow: auto; background: var(--paper); }
+.notion-db .note-files { margin-top: 6px; }
+.notion-db-count { font-variant-numeric: tabular-nums; margin-left: auto; }
+.grid td .notion-cell { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: -2px 5px -2px 0; background: var(--sel); color: var(--accent); border-radius: 4px; cursor: pointer; vertical-align: middle; }
+.grid td .notion-cell:hover { background: var(--accent); color: white; }
+.notion-cell svg { width: 14px; height: 14px; }
+@media (max-width: 450px) {
+  .migration-sources .btn { min-width: 0; padding-inline: 1px; font-size: 12px; }
+  .migration-sources { gap: 1px; }
+  .notion-db { padding: 8px 12px; }
+  .notion-db-count { margin-left: 0; }
+}

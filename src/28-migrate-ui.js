@@ -41,6 +41,7 @@
       const sources = [
         ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
         ['evernote', 'Evernote', '从 Evernote 桌面端按笔记本导出 ENEX，导出时勾选标签。文件里缺少笔记本名时会使用文件名。', '把 ENEX 文件拖到这里', '可一次导入多个笔记本。使用 HTML 导出时，请选择含附件的文件夹'],
+        ['notion', 'Notion', '在 Notion 导出时选择「Markdown 和 CSV」或「HTML」，包含子页面和所有文件。保留原目录，整包导入。', '把 Notion 导出包或文件夹拖到这里', '保留页面层级和本地附件，数据库转为可编辑表格'],
         ['youdao', '有道云笔记', '选择本地备份，或把导出的笔记和附件放在同一个文件夹里一起迁移。缺少笔记本名时按所在目录归类。', '把有道备份或文件夹拖到这里', '支持 YNT、ZIP、NOTE、YNOTE 和导出的 Markdown、HTML'],
       ];
       const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
@@ -57,7 +58,8 @@
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
       body.replaceChildren(tabs, el('div', { class: 'dropzone' }, Zen.icons.box(), el('b', null, drop),
         el('span', null, hint), buttons));
-      if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
+      if (mode === 'notion') body.append(el('p', { class: 'notion-tip' }, '导出的公式和关联按现有值保留。若有多个分卷，请一起选择。'));
+      else if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }
     async function scan(items) {
@@ -92,7 +94,8 @@
       if (!rows.length) { start(); summary.textContent = '未发现可读取的文件，请重新选择。'; return; }
       // Directory enumeration order differs by OS. Pick the same default copies on every scan.
       const byPath = new Intl.Collator('zh-CN', { numeric: true });
-      rows.sort((a, b) => byPath.compare(a.path, b.path));
+      const sortPath = r => r.doc?.note?.notion ? Zen.notion.label(r.doc.note.notion, r.doc.name) : r.path;
+      rows.sort((a, b) => byPath.compare(sortPath(a), sortPath(b)));
       migration.plan(rows, Zen.state.ws.docs, true);
       draw();
     }
@@ -100,7 +103,8 @@
       const records = rows.map(r => ({ source: r.path, bytes: r.size, result: outcome(r, done),
         target: r.selected ? r.target : null, sha256: r.doc?.importSource.sha256 || null,
         ...(r.doc?.note ? { provider: r.doc.note.provider, notebook: r.doc.note.notebook, tags: r.doc.note.tags,
-          attachments: r.doc.note.attachments.map(({ name, size, mime }) => ({ name, size, mime })) } : {}),
+          ...(r.doc.note.notion ? { notion: r.doc.note.notion } : {}),
+          attachments: r.doc.note.attachments.map(({ name, size, mime, path }) => ({ name, size, mime, path })) } : {}),
         warnings: r.notes, detail: details(r, done) }));
       Zen.download('migration-report.json', new Blob([JSON.stringify({ completed: done, files: records }, null, 2)], { type: 'application/json' }));
     }
@@ -125,7 +129,12 @@
       summary.textContent = '共 ' + rows.length + ' 份 · ' + (done ? '已迁移 ' : '已选 ') + selected +
         ' · 跳过 ' + skipped + ' · 失败 ' + failed + (warnings ? ' · 需核对 ' + warnings : '');
       const imported = rows.filter(r => r.selected && r.doc?.note).map(r => r.doc.note);
-      if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
+      if (imported.some(n => n.notion)) {
+        const dbs = imported.filter(n => n.notion?.rows != null);
+        summary.textContent += '　|　' + imported.filter(n => n.notion && n.notion.rows == null).length + ' 个页面 · ' +
+          dbs.length + ' 个数据库 · ' + dbs.reduce((s, n) => s + n.notion.rows, 0) + ' 条记录 · ' +
+          imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
+      } else if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
         new Set(imported.flatMap(n => n.tags)).size + ' 个标签 · ' + imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
       const controls = el('div', { class: 'review-tools' });
       if (done) controls.append(el('span', null, '请保存本地 HTML。关闭后可一次撤销整批迁移。'));
@@ -167,9 +176,9 @@
         const info = row.doc?.note;
         list.append(el('label', { class: 'migration-row' }, done ? null : check,
           el('span', { class: 'migration-file' }, el('b', null, info ? row.doc.name : row.path),
-            info ? el('small', { class: 'book-preview' }, [info.notebook, ...info.tags.map(t => '#' + t),
-              info.attachments.length + ' 个附件'].join(' · ')) : null,
-            info ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
+            info?.notion ? Zen.notion.review(row.doc) : info ? el('small', { class: 'book-preview' }, [info.notebook,
+              ...info.tags.map(t => '#' + t), info.attachments.length + ' 个附件'].join(' · ')) : null,
+            info && !info.notion ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
             el('small', null, [fmt(row.size || 0), note].filter(Boolean).join(' · '))),
           el('span', { class: 'migration-flag ' + (row.error ? 'bad' : !row.selected ? 'skip' : row.notes.length ? 'warn' : '') }, outcome(row, done))));
       }

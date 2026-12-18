@@ -51,7 +51,9 @@
           const s = (st.bold ? 1 : 0) + (st.italic ? 2 : 0);
           const sAttr = s ? ' s="' + s + '"' : '';
           const rawV = String(cl.v);
-          if (rawV[0] === '=') {
+          if (cl.literal) {
+            cells.push('<c r="' + ref + '"' + sAttr + ' t="inlineStr"><is><t xml:space="preserve">' + X(rawV) + '</t></is></c>');
+          } else if (rawV[0] === '=') {
             const v = values.get(ti + ':' + r + ',' + c);
             let cached = '';
             let tAttr = '';

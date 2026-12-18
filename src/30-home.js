@@ -25,14 +25,18 @@
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
+        doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
     const q = state.query.trim().toLowerCase(), n = doc.note;
     if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
     if (!n) return false;
-    return [n.notebook, Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
-      .some(s => s.toLowerCase().includes(q)) || doc.blocks.some(b => b.text?.toLowerCase().includes(q));
+    return [n.notebook, n.notion ? Zen.notion.path(n.notion) : '', Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
+      .some(s => s.toLowerCase().includes(q)) || (doc.type === 'sheet'
+        ? doc.sheets.some(t => Object.values(t.cells).some(c => String(c?.v ?? '').toLowerCase().includes(q)))
+        : doc.blocks.some(b => b.text?.toLowerCase().includes(q)));
   }
   function filtered() {
     const docs = Zen.state.ws.docs.filter(matches);
@@ -49,6 +53,7 @@
     Zen.saveSession();
   }
   function snippet(doc) {
+    if (doc.note?.notion) return Zen.notion.path(doc.note.notion) || 'Notion · 顶层页面';
     if (doc.note) return [doc.note.notebook, ...doc.note.tags.map(t => '#' + t)].join(' · ');
     const folder = folderOf(doc);
     if (folder) return folder;
@@ -66,7 +71,7 @@
       default: return pathOf(doc) || 'PDF 阅读与批注';
     }
   }
-  const description = d => (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
+  const description = d => d.note?.notion ? Zen.notion.description(d) : (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
   function meta(doc) {
     if (doc.note) return Zen.notes.providers[doc.note.provider] + (doc.note.attachments.length ? ' · ' + doc.note.attachments.length + ' 个附件' : '');
     if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
@@ -198,9 +203,11 @@
     nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
+    const notionDocs = ws.docs.filter(d => d.note?.notion);
+    if (notionDocs.length) Zen.notion.tree(tree, notionDocs, current, state.filter, dismiss);
     const notebooks = new Map(), tags = new Map();
     for (const { note } of ws.docs) if (note) {
-      notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      if (!note.notion) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
       for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
     }
     for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
@@ -221,6 +228,7 @@
     }
     const folders = new Map();
     for (const d of ws.docs) {
+      if (d.note?.notion) continue;
       const folder = folderOf(d);
       if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
     }
@@ -237,14 +245,14 @@
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
     const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || state.filter.slice(state.filter.indexOf(':') + 1);
+    const heading = labels[state.filter] || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,

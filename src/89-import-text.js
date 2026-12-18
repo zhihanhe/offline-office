@@ -6,7 +6,7 @@
   const dec = new TextDecoder();
 
   /* ---------- CSV ---------- */
-  function parseDelimited(text, delim) {
+  function parseDelimited(text, delim, strict = false) {
     const rows = [];
     let row = [], field = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -22,6 +22,7 @@
       else if (c === '\r') { /* handled by \n */ }
       else field += c;
     }
+    if (strict && q) throw new Error('CSV 的引号未闭合，请检查导出文件是否完整。');
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
     return rows;
   }
@@ -53,6 +54,7 @@
       sheets: [{ id: Zen.uid('t'), name: 'Sheet1', rows: Math.max(100, rows.length + 20), cols: Math.max(26, maxC + 5), colWidths: {}, cells }] };
   }
 
+  Zen.csv = { parse: parseDelimited, rowsToSheet };
   Zen.importers.csv = async function (bytes, fileName) {
     const text = dec.decode(bytes);
     const rows = parseDelimited(text, sniffDelim(text));

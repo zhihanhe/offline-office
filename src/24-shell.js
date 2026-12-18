@@ -33,7 +33,7 @@
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
           (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
-      if (d.note != null && (d.type !== 'doc' || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
+      if (d.note != null && (!(d.type === 'doc' || (d.type === 'sheet' && d.note.provider === 'notion')) || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
       ids.add(d.id);

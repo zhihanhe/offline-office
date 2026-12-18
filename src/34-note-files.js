@@ -109,14 +109,14 @@
     const old = legacy.test(path);
     const text = old ? await legacyData(d, item, index, assets, used, bytes) : decode(bytes).trim();
     if (!text || text.includes('\0')) throw new Error('正文为空或使用了不支持的编码。');
-    if (/\.(md|markdown)$/i.test(path)) await N.youdaoMD(d, text);
+    if (/\.(md|markdown)$/i.test(path)) await N.markdown(d, text);
     else if (text.startsWith('{')) {
       const obj = JSON.parse(text);
       if (Array.isArray(obj.docs)) throw new Error('工作区 JSON 请使用「导入文件」单独导入。');
       N.metadata(d, obj);
       if (typeof obj.content === 'string') {
         if (/^\s*</.test(obj.content)) await N.html(d, obj.content);
-        else await N.youdaoMD(d, obj.content);
+        else await N.markdown(d, obj.content);
       } else await N.youdaoJSON(d, obj);
     } else if (/^(?:<\?xml[^>]*>\s*)?(?:<!doctype note[^>]*>\s*)?<note(?:\s|>)/i.test(text)) await N.youdaoXML(d, N.xml(text));
     else if (text.startsWith('<') && !/\.xml$/i.test(path)) {
@@ -190,10 +190,14 @@
         catch (e) { yield N.failure(path + '/' + name, e, entry.size); }
       } else other.push({ path: name, file: entry });
     }
+    if (!hasENEX && mode === 'files' && /\.zip$/i.test(path) && Zen.notion.detect(other)) {
+      yield* Zen.notion.archive(other, path, cancelled);
+      return;
+    }
     if (mode === 'files' && /\.(ynt|ynote|note)$/i.test(path)) mode = 'youdao';
     if (hasENEX && mode === 'files') mode = 'evernote';
     if (other.length && mode === 'files' && !other.some(i => legacy.test(i.path) || /\.(note|ynote)$/i.test(i.path)))
-      throw new Error('未识别到原生笔记。导出的 HTML 或 Markdown 压缩包请选「有道云笔记」后导入。');
+      throw new Error('未识别到原生笔记。请在「批量迁移」中选择 Notion 或对应的笔记应用后再导入。');
     if (!hasENEX && !other.length) throw new Error('备份包里没有可读取的笔记。');
     yield* N.folder(other, mode, notebook, path, cancelled);
   };

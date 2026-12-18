@@ -1,0 +1,170 @@
+/* Offline Notion import, including hierarchy, downloads, database cells and persistence. */
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(__dirname, '.run-'));
+  const file = name => path.join(dir, name);
+  let browser;
+  try {
+    execFileSync('python3', [path.join(__dirname, 'make-notion.py'), dir]);
+    browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+    const ctx = await browser.newContext({ offline: true, viewport: { width: 1366, height: 864 } });
+    const errors = [], network = [];
+    ctx.on('request', r => { if (/^https?:/.test(r.url())) network.push(r.url()); });
+    ctx.on('page', p => p.on('pageerror', e => errors.push(e.message)));
+    ctx.setDefaultTimeout(6000);
+    let p = await ctx.newPage();
+    await p.goto(pathToFileURL(path.resolve(__dirname, '../offline-office.html')).href);
+    const button = name => p.getByRole('button', { name, exact: true });
+    const report = () => p.locator('dialog.migration');
+    const preview = async (files, source = 'Notion') => {
+      await p.locator('.move-in').click();
+      await report().getByRole('button', { name: source, exact: true }).click();
+      const folder = typeof files === 'string';
+      const picker = p.waitForEvent('filechooser');
+      await button(folder ? '选择文件夹' : '选择文件').click();
+      await (await picker).setFiles(folder ? file(files) : files.map(file));
+      await report().getByText('核对迁移内容').waitFor();
+      return report().innerText();
+    };
+    const close = async () => {
+      await p.keyboard.press('Escape');
+      await report().waitFor({ state: 'hidden' });
+    };
+    const confirm = async n => {
+      await button('迁移 ' + n + ' 份文件').click();
+      await report().getByText('迁移完成').waitFor();
+      await button('查看文件').click();
+    };
+    const download = async (label, target) => {
+      const downloaded = p.waitForEvent('download');
+      await button(label).click();
+      await (await downloaded).saveAs(file(target));
+      return fs.readFileSync(file(target));
+    };
+    const imported = () => p.evaluate(() => Zen.state.ws.docs.filter(d => d.note?.notion));
+    const open = async name => p.locator('.file-title').getByText(name, { exact: true }).click();
+    const crumb = name => p.locator('.notion-crumbs').getByRole('button', { name, exact: true });
+    const nav = name => p.locator('.notion-tree').getByRole('button', { name, exact: true });
+    const docsBefore = await p.evaluate(() => Zen.serialize());
+    const counts = /5 个页面 · 1 个数据库 · 3 条记录 · 4 个附件/;
+    for (const [files, mode] of [
+      ['整份导出'], [['Notion.zip'], '本地文件'], [['导出分卷.zip']],
+      [fs.readdirSync(dir).filter(name => name.startsWith('ExportBlock-'))],
+    ]) {
+      const text = await preview(files, mode);
+      assert.match(text, counts);
+      assert.match(text, /夏日旅行 \/ 山谷漫步/);
+      assert.match(text, /未找到链接的页面/);
+      assert.match(text, /未找到本地附件/);
+      assert.match(text, /未下载联网资源/);
+      await close();
+    }
+    assert.equal(await p.evaluate(() => Zen.serialize()), docsBefore);
+    assert.match(await preview(['坏包.zip']), /越界或重复路径/);
+    await close();
+    const partial = await preview(['部分损坏.zip']);
+    assert.match(partial, /1 个数据库 · 1 条记录/);
+    assert.match(partial, /引号未闭合/);
+    await close();
+    assert.match(await preview(['附录.zip']), /1 个页面 · 0 个数据库 · 0 条记录 · 1 个附件/);
+    await close();
+    assert.match(await preview(['Notion.zip']), counts);
+    const log = JSON.parse(await download('下载报告', 'report.json'));
+    const db = log.files.find(f => f.target === '行程清单');
+    assert.equal(db.notion.rows, 3);
+    assert.equal(db.notion.columns, 7);
+    assert.equal(db.notion.sources.length, 2);
+    assert.equal(db.attachments[0].data, undefined);
+    assert.deepEqual(log.files.find(f => f.target === '青溪茶园').notion.parents.map(p => p.name), ['夏日旅行', '行程清单']);
+    await confirm(6);
+    await p.keyboard.press('Control+z');
+    assert.equal(await p.evaluate(() => Zen.serialize()), docsBefore);
+    await p.keyboard.press('Control+Shift+z');
+    const all = await imported();
+    assert.equal(all.length, 6);
+    const doc = name => all.find(d => d.name === name);
+    assert.ok(doc('夏日旅行').blocks.some(b => b.text === '第一天去 山谷漫步，顺路看看茶园。'));
+    const sheet = doc('行程清单');
+    assert.equal(sheet.type, 'sheet');
+    assert.deepEqual(sheet.sheets.map(t => t.name), ['全部记录', '导出视图']);
+    assert.equal(sheet.sheets[0].cells['1,6'].v, '第一站, 茶园\n带上相机');
+    assert.equal(sheet.sheets[0].cells['1,0'].notionPage, doc('青溪茶园').note.notion.key);
+    assert.equal(doc('山谷漫步').note.notion.parents.length, 1);
+    assert.deepEqual(doc('出发准备').blocks.map(b => b.checked), [true, false]);
+    await nav('山谷漫步').click();
+    assert.equal(await p.locator('.doc-row').count(), 2);
+    assert.equal(await p.locator('.k-image img').evaluate(el => el.naturalWidth), 1);
+    assert.equal((await download('下载附件 资料.txt', 'valley.txt')).toString(), 'valley');
+    await p.locator('.notion-link').filter({ hasText: '准备' }).click();
+    assert.equal(await p.locator('.note-heading').innerText(), '出发准备');
+    await crumb('夏日旅行').click();
+    await p.locator('.notion-link').filter({ hasText: '湖边露营' }).click();
+    assert.equal((await download('下载附件 资料.txt', 'lake.txt')).toString(), 'lake');
+    await crumb('夏日旅行').click();
+    await p.locator('.notion-link').filter({ hasText: '行程清单' }).click();
+    const cell = (r, c) => p.locator('td[data-r="' + r + '"][data-c="' + c + '"]');
+    assert.equal(await cell(2, 6).innerText(), '=1+2');
+    assert.equal(await cell(1, 4).innerText(), '00047');
+    assert.equal(await cell(1, 5).innerText(), '预订.pdf');
+    assert.deepEqual(await download('下载 预订.pdf', 'match.pdf'), fs.readFileSync(file('receipt.bin')));
+    await button('导出视图').click();
+    assert.equal(await cell(2, 0).innerText(), '');
+    await button('全部记录').click();
+    await cell(1, 3).click();
+    await p.locator('.formula-bar input').fill('460');
+    await p.locator('.formula-bar input').press('Enter');
+    assert.equal(await cell(1, 3).innerText(), '460');
+    const xlsx = await p.evaluate(async () => {
+      const { blob } = await Zen.exporters.xlsx(Zen.currentDoc());
+      const zip = await Zen.unzip(new Uint8Array(await blob.arrayBuffer()));
+      return Zen.zipText(zip, 'xl/worksheets/sheet1.xml');
+    });
+    assert.match(xlsx, />=1\+2</);
+    assert.doesNotMatch(xlsx, /<f>/);
+    assert.match(xlsx, />00047</);
+    await button('打开详情 青溪茶园').click();
+    assert.equal(await p.locator('.note-heading').innerText(), '青溪茶园');
+    await p.locator('.notion-link').filter({ hasText: '回到行程' }).click();
+    await p.getByRole('searchbox').fill('山间木屋');
+    assert.equal(await p.locator('.doc-row').count(), 1);
+    await p.getByRole('searchbox').clear();
+    assert.match(await preview(['导出分卷.zip']), /已选 0 · 跳过 6/);
+    await close();
+    assert.match(await preview('整份导出'), /已选 0 · 跳过 6/);
+    await close();
+    assert.match(await preview(['网页.zip']), /2 个页面 · 2 个数据库 · 2 条记录 · 1 个附件/);
+    await confirm(4);
+    await open('书单');
+    assert.equal(await p.evaluate(() => !!window.fixtureInjected), false);
+    await p.locator('.notion-link').filter({ hasText: '借阅记录' }).click();
+    assert.equal(await cell(1, 1).innerText(), '散文, 旅行');
+    assert.deepEqual(await download('下载 封面.pdf', 'scan.pdf'), fs.readFileSync(file('receipt.bin')));
+    await button('打开详情 日记').click();
+    assert.equal(await p.locator('.note-heading').innerText(), '日记');
+    await p.evaluate(() => { window.showSaveFilePicker = undefined; });
+    await download('保存', 'saved.html');
+    p = await ctx.newPage();
+    await p.goto(pathToFileURL(file('saved.html')).href);
+    assert.equal((await imported()).length, 10);
+    await open('行程清单');
+    assert.equal(await cell(1, 3).innerText(), '460');
+    await p.setViewportSize({ width: 390, height: 844 });
+    await button('打开详情 青溪茶园').click();
+    assert.equal(await p.locator('.note-heading').innerText(), '青溪茶园');
+    await crumb('行程清单').click();
+    assert.deepEqual(await download('下载 预订.pdf', 'restored.pdf'), fs.readFileSync(file('receipt.bin')));
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.deepEqual(network, []);
+    assert.deepEqual(errors, []);
+    console.log('Notion passed: folder, ZIP, split exports, HTML, CSV views, hierarchy, record links, editing, attachments, undo, save/reopen, mobile, zero HTTP.');
+  } finally {
+    await browser?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });

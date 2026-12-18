@@ -6,6 +6,13 @@
     const d = new Date(/^\d{10,13}$/.test(s) ? Number(s) * (s.length === 10 ? 1000 : 1) : s);
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('zh-CN');
   };
+  N.download = file => {
+    try {
+      const bytes = Zen.b64ToBytes(file.data);
+      if (bytes.length !== file.size) throw Error();
+      Zen.download(N.filename(file.name) || '附件', new Blob([bytes], { type: 'application/octet-stream' }));
+    } catch { Zen.toast('附件数据损坏，无法下载。'); }
+  };
   N.header = doc => {
     const n = doc.note;
     const header = el('section', { class: 'note-header', 'aria-label': '原笔记信息' });
@@ -19,22 +26,16 @@
     if (typeof n.author === 'string' && n.author) source.append(el('span', null, n.author));
     if (typeof n.sourceUrl === 'string' && /^https?:\/\//i.test(n.sourceUrl)) source.append(
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
-    header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (n.notion) Zen.notion.header(header, doc);
+    else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
     if (n.tags.length) header.append(el('div', { class: 'note-tags' }, n.tags.map(tag =>
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {
-      const files = el('details', { class: 'note-files', open: n.attachments.length <= 3 },
+      const files = el('details', { class: 'note-files', open: doc.type !== 'sheet' && n.attachments.length <= 3 },
         el('summary', null, '附件 · ' + n.attachments.length));
       const list = el('div');
       for (const file of n.attachments) {
-        const save = () => {
-          try {
-            const bytes = Zen.b64ToBytes(file.data);
-            if (bytes.length !== file.size) throw Error();
-            Zen.download(N.filename(file.name) || '附件', new Blob([bytes], { type: 'application/octet-stream' }));
-          } catch { Zen.toast('附件数据损坏，无法下载。'); }
-        };
-        list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: save },
+        list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: () => N.download(file) },
           Zen.svg('<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'),
           el('span', null, file.name), el('small', null, size(file.size))));
       }

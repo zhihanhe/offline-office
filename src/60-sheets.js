@@ -311,6 +311,7 @@
       const raw = cell ? cell.v : '';
       let out;
       if (raw == null || raw === '') out = '';
+      else if (cell.literal) out = String(raw);
       else if (typeof raw === 'number') out = raw;
       else if (String(raw)[0] === '=') {
         if (visiting.has(key)) return ERR('#CYCLE!');
@@ -454,6 +455,7 @@
     const chartLayer = Zen.el('div', { style: { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' } });
     const tabsBar = Zen.el('div', { class: 'sheet-tabs' });
     area.append(scrollEl, tabsBar);
+    if (doc.note?.notion) root.append(Zen.notes.header(doc));
     root.append(toolbar, fbar, area);
 
     const tab = () => doc.sheets[S.ti];
@@ -465,9 +467,20 @@
       const k = cellKey(r, c);
       if (v === '' || v == null) {
         const cl = tab().cells[k];
-        if (cl) { if (cl.style) cl.v = ''; else delete tab().cells[k]; }
+        if (cl?.style) {
+          cl.v = '';
+          delete cl.literal;
+          delete cl.notionPage;
+          delete cl.notionFiles;
+          delete cl.notionLabel;
+        } else if (cl) delete tab().cells[k];
       } else {
         const cl = tab().cells[k] || (tab().cells[k] = {});
+        if (cl.v !== v) {
+          delete cl.literal;
+          delete cl.notionLabel;
+          delete cl.notionFiles;
+        }
         cl.v = v;
       }
     };
@@ -539,7 +552,9 @@
           const cl = getCell(r, c);
           const v = valAt(r, c);
           const disp = cl ? Zen.formatCellValue(v, cl.style) : '';
-          const td = Zen.el('td', { dataset: { r, c } }, disp);
+          const label = doc.note?.notion && typeof cl?.notionLabel === 'string' ? cl.notionLabel : disp;
+          const td = Zen.el('td', { dataset: { r, c } }, label);
+          if (doc.note?.notion && (cl?.notionPage || cl?.notionFiles)) Zen.notion.cell(td, cl, doc);
           const st = (cl && cl.style) || {};
           const cf = Zen.condFormat(doc, S.ti, r, c, v);
           if (typeof v === 'number') td.classList.add('num');

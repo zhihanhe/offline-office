@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PLJ7FG6BYwiLahZP7/QvGpUHxFEYQAnlNYSY1go5JYU='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fZciTyiiadzARPyz7qYXxObiLIXnRg7OJyX9Yg0NsDs='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -192,7 +192,7 @@ SOFTWARE.
         {
           "id": "b-4",
           "kind": "number",
-          "text": "点「批量迁移」，选择本地文件、Evernote 或有道云笔记。"
+          "text": "点「批量迁移」，选择本地文件、Evernote、Notion 或有道云笔记。"
         },
         {
           "id": "b-5",
@@ -202,7 +202,7 @@ SOFTWARE.
         {
           "id": "b-6",
           "kind": "number",
-          "text": "在左侧按笔记本、标签或来源文件夹查找。想逐份核对，可以下载迁移报告。"
+          "text": "从左侧的 Notion 目录、笔记本或标签找资料。想逐份核对，可以下载迁移报告。"
         },
         {
           "id": "b-7",
@@ -1435,6 +1435,36 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .book-choice { gap: 6px; font-size: 12px; }
   .migration .dropzone { padding: 22px 10px; }
 }
+/* Notion export navigation and database actions. */
+.notion-tip { color: var(--ink-2); font-size: 13px; line-height: 1.6; margin: 14px 0 0; }
+.notion-node { display: flex; align-items: center; margin-bottom: 1px; }
+.notion-node .nav-item { flex: 1; min-width: 0; padding: 0 7px; gap: 7px; height: 33px; margin: 0; font-size: 13px; }
+.notion-node .nav-item svg { width: 16px; height: 16px; }
+.notion-fold { width: 20px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); flex: none; }
+.notion-fold[aria-expanded=true] svg { transform: rotate(90deg); }
+.notion-fold:hover { background: var(--hover); }
+.notion-crumbs { gap: 5px 9px; }
+.notion-crumbs > button { max-width: 100%; }
+.notion-divider { color: var(--muted); font-size: 16px; line-height: 1; }
+.notion-children { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; max-height: 132px; overflow: auto; }
+.notion-children button { border: 1px solid var(--line); background: var(--paper); font-size: 13px; padding: 7px 10px; border-radius: 7px; min-width: 0; max-width: 100%; }
+.notion-children small { flex: none; color: var(--ink-2); font-size: 11px; }
+.notion-children span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notion-children button svg, .editor-pane .dblock a.notion-link { color: var(--accent); }
+.notion-children button:hover { background: var(--sel); }
+.editor-pane .dblock a.notion-link { text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.notion-db { padding: 10px 16px; margin: 0; flex: none; max-height: 26dvh; overflow: auto; background: var(--paper); }
+.notion-db .note-files { margin-top: 6px; }
+.notion-db-count { font-variant-numeric: tabular-nums; margin-left: auto; }
+.grid td .notion-cell { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: -2px 5px -2px 0; background: var(--sel); color: var(--accent); border-radius: 4px; cursor: pointer; vertical-align: middle; }
+.grid td .notion-cell:hover { background: var(--accent); color: white; }
+.notion-cell svg { width: 14px; height: 14px; }
+@media (max-width: 450px) {
+  .migration-sources .btn { min-width: 0; padding-inline: 1px; font-size: 12px; }
+  .migration-sources { gap: 1px; }
+  .notion-db { padding: 8px 12px; }
+  .notion-db-count { margin-left: 0; }
+}
 </style>
 </head>
 <body>
@@ -2323,7 +2353,7 @@ window.addEventListener('beforeunload', e => {
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
           (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
-      if (d.note != null && (d.type !== 'doc' || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
+      if (d.note != null && (!(d.type === 'doc' || (d.type === 'sheet' && d.note.provider === 'notion')) || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
       ids.add(d.id);
@@ -3145,6 +3175,7 @@ window.addEventListener('beforeunload', e => {
       const sources = [
         ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
         ['evernote', 'Evernote', '从 Evernote 桌面端按笔记本导出 ENEX，导出时勾选标签。文件里缺少笔记本名时会使用文件名。', '把 ENEX 文件拖到这里', '可一次导入多个笔记本。使用 HTML 导出时，请选择含附件的文件夹'],
+        ['notion', 'Notion', '在 Notion 导出时选择「Markdown 和 CSV」或「HTML」，包含子页面和所有文件。保留原目录，整包导入。', '把 Notion 导出包或文件夹拖到这里', '保留页面层级和本地附件，数据库转为可编辑表格'],
         ['youdao', '有道云笔记', '选择本地备份，或把导出的笔记和附件放在同一个文件夹里一起迁移。缺少笔记本名时按所在目录归类。', '把有道备份或文件夹拖到这里', '支持 YNT、ZIP、NOTE、YNOTE 和导出的 Markdown、HTML'],
       ];
       const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
@@ -3161,7 +3192,8 @@ window.addEventListener('beforeunload', e => {
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
       body.replaceChildren(tabs, el('div', { class: 'dropzone' }, Zen.icons.box(), el('b', null, drop),
         el('span', null, hint), buttons));
-      if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
+      if (mode === 'notion') body.append(el('p', { class: 'notion-tip' }, '导出的公式和关联按现有值保留。若有多个分卷，请一起选择。'));
+      else if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }
     async function scan(items) {
@@ -3196,7 +3228,8 @@ window.addEventListener('beforeunload', e => {
       if (!rows.length) { start(); summary.textContent = '未发现可读取的文件，请重新选择。'; return; }
       // Directory enumeration order differs by OS. Pick the same default copies on every scan.
       const byPath = new Intl.Collator('zh-CN', { numeric: true });
-      rows.sort((a, b) => byPath.compare(a.path, b.path));
+      const sortPath = r => r.doc?.note?.notion ? Zen.notion.label(r.doc.note.notion, r.doc.name) : r.path;
+      rows.sort((a, b) => byPath.compare(sortPath(a), sortPath(b)));
       migration.plan(rows, Zen.state.ws.docs, true);
       draw();
     }
@@ -3204,7 +3237,8 @@ window.addEventListener('beforeunload', e => {
       const records = rows.map(r => ({ source: r.path, bytes: r.size, result: outcome(r, done),
         target: r.selected ? r.target : null, sha256: r.doc?.importSource.sha256 || null,
         ...(r.doc?.note ? { provider: r.doc.note.provider, notebook: r.doc.note.notebook, tags: r.doc.note.tags,
-          attachments: r.doc.note.attachments.map(({ name, size, mime }) => ({ name, size, mime })) } : {}),
+          ...(r.doc.note.notion ? { notion: r.doc.note.notion } : {}),
+          attachments: r.doc.note.attachments.map(({ name, size, mime, path }) => ({ name, size, mime, path })) } : {}),
         warnings: r.notes, detail: details(r, done) }));
       Zen.download('migration-report.json', new Blob([JSON.stringify({ completed: done, files: records }, null, 2)], { type: 'application/json' }));
     }
@@ -3229,7 +3263,12 @@ window.addEventListener('beforeunload', e => {
       summary.textContent = '共 ' + rows.length + ' 份 · ' + (done ? '已迁移 ' : '已选 ') + selected +
         ' · 跳过 ' + skipped + ' · 失败 ' + failed + (warnings ? ' · 需核对 ' + warnings : '');
       const imported = rows.filter(r => r.selected && r.doc?.note).map(r => r.doc.note);
-      if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
+      if (imported.some(n => n.notion)) {
+        const dbs = imported.filter(n => n.notion?.rows != null);
+        summary.textContent += '　|　' + imported.filter(n => n.notion && n.notion.rows == null).length + ' 个页面 · ' +
+          dbs.length + ' 个数据库 · ' + dbs.reduce((s, n) => s + n.notion.rows, 0) + ' 条记录 · ' +
+          imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
+      } else if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
         new Set(imported.flatMap(n => n.tags)).size + ' 个标签 · ' + imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
       const controls = el('div', { class: 'review-tools' });
       if (done) controls.append(el('span', null, '请保存本地 HTML。关闭后可一次撤销整批迁移。'));
@@ -3271,9 +3310,9 @@ window.addEventListener('beforeunload', e => {
         const info = row.doc?.note;
         list.append(el('label', { class: 'migration-row' }, done ? null : check,
           el('span', { class: 'migration-file' }, el('b', null, info ? row.doc.name : row.path),
-            info ? el('small', { class: 'book-preview' }, [info.notebook, ...info.tags.map(t => '#' + t),
-              info.attachments.length + ' 个附件'].join(' · ')) : null,
-            info ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
+            info?.notion ? Zen.notion.review(row.doc) : info ? el('small', { class: 'book-preview' }, [info.notebook,
+              ...info.tags.map(t => '#' + t), info.attachments.length + ' 个附件'].join(' · ')) : null,
+            info && !info.notion ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
             el('small', null, [fmt(row.size || 0), note].filter(Boolean).join(' · '))),
           el('span', { class: 'migration-flag ' + (row.error ? 'bad' : !row.selected ? 'skip' : row.notes.length ? 'warn' : '') }, outcome(row, done))));
       }
@@ -3389,14 +3428,18 @@ window.addEventListener('beforeunload', e => {
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
+        doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
     const q = state.query.trim().toLowerCase(), n = doc.note;
     if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
     if (!n) return false;
-    return [n.notebook, Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
-      .some(s => s.toLowerCase().includes(q)) || doc.blocks.some(b => b.text?.toLowerCase().includes(q));
+    return [n.notebook, n.notion ? Zen.notion.path(n.notion) : '', Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
+      .some(s => s.toLowerCase().includes(q)) || (doc.type === 'sheet'
+        ? doc.sheets.some(t => Object.values(t.cells).some(c => String(c?.v ?? '').toLowerCase().includes(q)))
+        : doc.blocks.some(b => b.text?.toLowerCase().includes(q)));
   }
   function filtered() {
     const docs = Zen.state.ws.docs.filter(matches);
@@ -3413,6 +3456,7 @@ window.addEventListener('beforeunload', e => {
     Zen.saveSession();
   }
   function snippet(doc) {
+    if (doc.note?.notion) return Zen.notion.path(doc.note.notion) || 'Notion · 顶层页面';
     if (doc.note) return [doc.note.notebook, ...doc.note.tags.map(t => '#' + t)].join(' · ');
     const folder = folderOf(doc);
     if (folder) return folder;
@@ -3430,7 +3474,7 @@ window.addEventListener('beforeunload', e => {
       default: return pathOf(doc) || 'PDF 阅读与批注';
     }
   }
-  const description = d => (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
+  const description = d => d.note?.notion ? Zen.notion.description(d) : (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
   function meta(doc) {
     if (doc.note) return Zen.notes.providers[doc.note.provider] + (doc.note.attachments.length ? ' · ' + doc.note.attachments.length + ' 个附件' : '');
     if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
@@ -3562,9 +3606,11 @@ window.addEventListener('beforeunload', e => {
     nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
+    const notionDocs = ws.docs.filter(d => d.note?.notion);
+    if (notionDocs.length) Zen.notion.tree(tree, notionDocs, current, state.filter, dismiss);
     const notebooks = new Map(), tags = new Map();
     for (const { note } of ws.docs) if (note) {
-      notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      if (!note.notion) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
       for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
     }
     for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
@@ -3585,6 +3631,7 @@ window.addEventListener('beforeunload', e => {
     }
     const folders = new Map();
     for (const d of ws.docs) {
+      if (d.note?.notion) continue;
       const folder = folderOf(d);
       if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
     }
@@ -3601,14 +3648,14 @@ window.addEventListener('beforeunload', e => {
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
     const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || state.filter.slice(state.filter.indexOf(':') + 1);
+    const heading = labels[state.filter] || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
@@ -3679,7 +3726,7 @@ window.addEventListener('beforeunload', e => {
    cannot delete the original file and saving does not duplicate its bytes. */
 (function () {
   const N = Zen.notes = {};
-  N.providers = { evernote: 'Evernote', youdao: '有道云笔记' };
+  N.providers = { evernote: 'Evernote', youdao: '有道云笔记', notion: 'Notion' };
   N.native = path => /\.(enex|ynt|ynote|note|zip)$/i.test(path);
   N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');
   N.dir = path => path.split('/').slice(0, -1).join('/');
@@ -3718,6 +3765,7 @@ window.addEventListener('beforeunload', e => {
   };
   N.valid = note => note && Object.hasOwn(N.providers, note.provider) &&
     typeof note.notebook === 'string' && Array.isArray(note.tags) && note.tags.every(t => typeof t === 'string') &&
+    (note.provider === 'notion' ? Zen.notion.valid(note.notion) : note.notion == null) &&
     Array.isArray(note.attachments) && note.attachments.every(a => a && typeof a.name === 'string' &&
       typeof a.mime === 'string' && typeof a.data === 'string' && Number.isSafeInteger(a.size));
   N.imageSource = (doc, block) => {
@@ -3759,15 +3807,16 @@ window.addEventListener('beforeunload', e => {
     note.tags = [...new Set(note.tags.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean))];
     note.notebook = note.notebook?.trim() || N.providers[note.provider];
     const name = d.name.trim() || N.base(d.path) || '未命名笔记';
-    if (!blocks.length && !note.attachments.length) throw new Error('未找到可读取的笔记正文或附件，请检查格式或加密状态。');
-    if (!blocks.some(b => b.text != null)) N.block(d, 'p', { text: '' });
+    if (!d.sheets && !blocks.length && !note.attachments.length) throw new Error('未找到可读取的笔记正文或附件，请检查格式或加密状态。');
+    if (!d.sheets && !blocks.some(b => b.text != null)) N.block(d, 'p', { text: '' });
     // Include metadata and the decoded resources in the identity. Generated IDs change on every scan.
     let sha256 = null;
     if (globalThis.crypto?.subtle) {
-      const data = JSON.stringify({ name, note, blocks: blocks.map(({ id, ...b }) => b) });
+      const data = JSON.stringify({ name, note, [d.sheets ? 'sheets' : 'blocks']: (d.sheets || blocks).map(({ id, ...b }) => b) });
       sha256 = N.hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))));
     } else d.warnings.add('此浏览器无法计算文件指纹，请手动检查重复项。');
-    const doc = { type: 'doc', name, blocks, note, importSource: { path: d.path, sha256 } };
+    const doc = { name, note, importSource: { path: d.path, sha256 },
+      ...(d.sheets ? { type: 'sheet', sheets: d.sheets } : { type: 'doc', blocks }) };
     Zen.validateWorkspace({ docs: [doc] });
     return { path: displayPath, size, selected: false, doc, notes: [...d.warnings] };
   };
@@ -3780,12 +3829,15 @@ window.addEventListener('beforeunload', e => {
       if (cancelled()) return;
       const { path, file } = item;
       if (!file || /(^|\/)(~\$|\.)/.test(path)) { yield await Zen.migration.inspect(item); continue; }
+      if (mode === 'notion') { other.push(item); continue; }
       try {
         if (/\.enex$/i.test(path)) yield* N.enex(item, notebook, cancelled);
         else other.push(item);
       } catch (e) { yield N.failure(path, e, file.size); }
     }
-    if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
+    if (mode === 'notion' || (mode === 'files' && Zen.notion.detect(other) && other.some(f => f.path.includes('/')))) {
+      yield* Zen.notion.scan(other, cancelled);
+    } else if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
       yield* N.folder(other, mode, notebook, '', cancelled);
     } else for (const item of other) {
       if (cancelled()) return;
@@ -3868,7 +3920,11 @@ window.addEventListener('beforeunload', e => {
       }
       if (tag === 'a') {
         const ref = n.getAttribute('href') || '';
-        if (/^(https?:\/\/|mailto:)/i.test(ref)) style = { ...style, link: ref };
+        const target = d.pageLink?.(ref);
+        if (target != null) {
+          if (target.key) style = { ...style, link: 'notion-page:' + target.key };
+          if (!n.textContent.trim()) runs.push({ text: target.name, ...style });
+        } else if (/^(https?:\/\/|mailto:)/i.test(ref)) style = { ...style, link: ref };
         else if (/^(?:evernote|yinxiang):/i.test(ref)) d.warnings.add('已保留笔记链接文字，需手动重新关联');
         else if (ref && !ref.startsWith('#') && !/^(javascript|vbscript):/i.test(ref) && !n.querySelector('en-media')) {
           const img = n.querySelector('img');
@@ -4118,7 +4174,7 @@ window.addEventListener('beforeunload', e => {
     }
   };
 
-  N.youdaoMD = async (d, text) => {
+  N.markdown = async (d, text) => {
     // Handle simple export front matter without evaluating YAML types or tags.
     const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
     if (front) {
@@ -4149,15 +4205,25 @@ window.addEventListener('beforeunload', e => {
     for (const line of text.split(/\r?\n/)) {
       if (/^```/.test(line)) { fence = !fence; buffer.push(line); continue; }
       if (fence) { buffer.push(line); continue; }
-      let last = 0;
-      for (const m of line.matchAll(/(!?)\[([^\]]*)\]\(([^)]+)\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+      let last = 0, inline = '';
+      for (const m of line.matchAll(/(!?)\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+)\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
         const ref = (m[3] || m[4]).trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, '');
-        if (!m[1] && !m[4] && /^(https?:|mailto:|#)/i.test(ref)) continue;
-        buffer.push(line.slice(last, m.index)); flush();
+        if (!m[1] && !m[4]) {
+          const target = d.pageLink?.(ref);
+          if (target != null) {
+            const label = m[2] || target.name;
+            const link = target.key ? '[' + label + '](notion-page:' + target.key + ')' : label;
+            inline += line.slice(last, m.index) + link;
+            last = m.index + m[0].length;
+            continue;
+          }
+          if (/^(https?:|mailto:|#)/i.test(ref)) continue;
+        }
+        buffer.push(inline + line.slice(last, m.index)); inline = ''; flush();
         await N.media(d, ref, m[2] || '', !!(m[1] || m[4]));
         last = m.index + m[0].length;
       }
-      buffer.push(line.slice(last));
+      buffer.push(inline + line.slice(last));
     }
     flush();
   };
@@ -4275,14 +4341,14 @@ window.addEventListener('beforeunload', e => {
     const old = legacy.test(path);
     const text = old ? await legacyData(d, item, index, assets, used, bytes) : decode(bytes).trim();
     if (!text || text.includes('\0')) throw new Error('正文为空或使用了不支持的编码。');
-    if (/\.(md|markdown)$/i.test(path)) await N.youdaoMD(d, text);
+    if (/\.(md|markdown)$/i.test(path)) await N.markdown(d, text);
     else if (text.startsWith('{')) {
       const obj = JSON.parse(text);
       if (Array.isArray(obj.docs)) throw new Error('工作区 JSON 请使用「导入文件」单独导入。');
       N.metadata(d, obj);
       if (typeof obj.content === 'string') {
         if (/^\s*</.test(obj.content)) await N.html(d, obj.content);
-        else await N.youdaoMD(d, obj.content);
+        else await N.markdown(d, obj.content);
       } else await N.youdaoJSON(d, obj);
     } else if (/^(?:<\?xml[^>]*>\s*)?(?:<!doctype note[^>]*>\s*)?<note(?:\s|>)/i.test(text)) await N.youdaoXML(d, N.xml(text));
     else if (text.startsWith('<') && !/\.xml$/i.test(path)) {
@@ -4356,10 +4422,14 @@ window.addEventListener('beforeunload', e => {
         catch (e) { yield N.failure(path + '/' + name, e, entry.size); }
       } else other.push({ path: name, file: entry });
     }
+    if (!hasENEX && mode === 'files' && /\.zip$/i.test(path) && Zen.notion.detect(other)) {
+      yield* Zen.notion.archive(other, path, cancelled);
+      return;
+    }
     if (mode === 'files' && /\.(ynt|ynote|note)$/i.test(path)) mode = 'youdao';
     if (hasENEX && mode === 'files') mode = 'evernote';
     if (other.length && mode === 'files' && !other.some(i => legacy.test(i.path) || /\.(note|ynote)$/i.test(i.path)))
-      throw new Error('未识别到原生笔记。导出的 HTML 或 Markdown 压缩包请选「有道云笔记」后导入。');
+      throw new Error('未识别到原生笔记。请在「批量迁移」中选择 Notion 或对应的笔记应用后再导入。');
     if (!hasENEX && !other.length) throw new Error('备份包里没有可读取的笔记。');
     yield* N.folder(other, mode, notebook, path, cancelled);
   };
@@ -4374,6 +4444,13 @@ window.addEventListener('beforeunload', e => {
     const d = new Date(/^\d{10,13}$/.test(s) ? Number(s) * (s.length === 10 ? 1000 : 1) : s);
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('zh-CN');
   };
+  N.download = file => {
+    try {
+      const bytes = Zen.b64ToBytes(file.data);
+      if (bytes.length !== file.size) throw Error();
+      Zen.download(N.filename(file.name) || '附件', new Blob([bytes], { type: 'application/octet-stream' }));
+    } catch { Zen.toast('附件数据损坏，无法下载。'); }
+  };
   N.header = doc => {
     const n = doc.note;
     const header = el('section', { class: 'note-header', 'aria-label': '原笔记信息' });
@@ -4387,22 +4464,16 @@ window.addEventListener('beforeunload', e => {
     if (typeof n.author === 'string' && n.author) source.append(el('span', null, n.author));
     if (typeof n.sourceUrl === 'string' && /^https?:\/\//i.test(n.sourceUrl)) source.append(
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
-    header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (n.notion) Zen.notion.header(header, doc);
+    else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
     if (n.tags.length) header.append(el('div', { class: 'note-tags' }, n.tags.map(tag =>
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {
-      const files = el('details', { class: 'note-files', open: n.attachments.length <= 3 },
+      const files = el('details', { class: 'note-files', open: doc.type !== 'sheet' && n.attachments.length <= 3 },
         el('summary', null, '附件 · ' + n.attachments.length));
       const list = el('div');
       for (const file of n.attachments) {
-        const save = () => {
-          try {
-            const bytes = Zen.b64ToBytes(file.data);
-            if (bytes.length !== file.size) throw Error();
-            Zen.download(N.filename(file.name) || '附件', new Blob([bytes], { type: 'application/octet-stream' }));
-          } catch { Zen.toast('附件数据损坏，无法下载。'); }
-        };
-        list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: save },
+        list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: () => N.download(file) },
           Zen.svg('<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'),
           el('span', null, file.name), el('small', null, size(file.size))));
       }
@@ -4410,6 +4481,580 @@ window.addEventListener('beforeunload', e => {
       header.append(files);
     }
     return header;
+  };
+})();
+
+/* ==== src/36-notion.js ==== */
+/* Notion exports are a set of linked files. Index the whole selection before
+   reading links, including sibling export parts, to avoid order-dependent matches. */
+(function () {
+  const N = Zen.notes, T = Zen.notion = {};
+  const limit = 128 * 1024 * 1024, maxFiles = 10000;
+  const uuid = /([a-f0-9]{8}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{12})(?:_all)?$/i;
+  const part = /(?:^|\/)Export(?:Block)?[-_ ].*?[-_ ]Part[-_ ]?\d+\.zip$/i;
+  const hidden = /(?:^|\/)(?:\.|~\$|__MACOSX\/)/;
+  const assetDir = /(?:^|\/)(?:assets|attachments?|images?|resources?|附件|[^/]+_files)\//i;
+  const leaf = path => path.split('/').pop();
+  const normalize = s => s.normalize('NFC').toLowerCase();
+  const guid = s => s.match(uuid)?.[1].replaceAll('-', '').toLowerCase();
+  const title = s => s.replace(uuid, '').replace(/[ _-]+$/, '').trim() || s;
+  const token = s => encodeURIComponent(s.normalize('NFC')).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16));
+  const source = s => /\.(md|markdown|html?|csv)$/i.test(s) && !assetDir.test(s);
+  const identified = path => source(path) && guid(N.base(path));
+  const isURL = path => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path);
+  const notionURL = /^(?:https?:)?\/\/(?:[\w-]+\.)*(?:notion\.so|notion\.site|notion\.com)\//i;
+  T.detect = items => items.some(i => identified(i.path) || part.test(i.path));
+  T.valid = n => !!n && typeof n.key === 'string' && Array.isArray(n.parents) &&
+    n.parents.every(a => a && typeof a.key === 'string' && typeof a.name === 'string') &&
+    (n.rows == null || (Number.isSafeInteger(n.rows) && n.rows >= 0 && Number.isSafeInteger(n.columns) && n.columns > 0));
+  T.path = n => n.parents.map(p => p.name).join(' / ');
+  T.label = (n, name) => [...n.parents.map(p => p.name), name].join(' / ');
+
+  async function unpack(file, budget, cancelled) {
+    if (file.size > limit) throw new Error('Notion 导出包超过 128 MiB，请先解压，分批选择文件夹。');
+    const files = await Zen.unzip(new Uint8Array(await file.arrayBuffer()), {
+      bytes: budget.bytes, entries: budget.entries, cancelled,
+    });
+    const entries = [];
+    budget.entries -= files.size;
+    for (const [path, data] of files) {
+      budget.bytes -= data.length;
+      if (!hidden.test(path)) entries.push({ path, file: new File([data], leaf(path)) });
+    }
+    return entries;
+  }
+  // Notion sometimes wraps ExportBlock-…-Part-N.zip files in another ZIP.
+  // Only open one such wrapper, and never expand an arbitrary attachment.
+  T.archive = async function* (items, name, cancelled) {
+    const parts = items.filter(i => part.test(i.path));
+    if (parts.length && !items.some(i => identified(i.path))) {
+      const budget = { bytes: limit, entries: maxFiles };
+      const contents = [], seen = new Set();
+      for (const p of parts) {
+        if (cancelled()) return;
+        for (const entry of await unpack(p.file, budget, cancelled)) {
+          if (seen.has(entry.path)) {
+            if (/^index\.html$/i.test(entry.path)) continue;
+            throw new Error('不同分卷里有同名文件，请分别解压后核对。');
+          }
+          seen.add(entry.path);
+          contents.push(entry);
+        }
+      }
+      items = contents;
+    }
+    yield* folder(items, name, cancelled);
+  };
+  T.scan = async function* (items, cancelled) {
+    if (!items.length) return;
+    if (items.some(i => source(i.path) && !/^index\.html$/i.test(leaf(i.path))) ||
+        items.some(i => part.test(i.path))) {
+      yield* T.archive(items, '', cancelled);
+      return;
+    }
+    const loose = [];
+    for (const item of items) {
+      if (cancelled()) return;
+      if (!/\.zip$/i.test(item.path)) { loose.push(item); continue; }
+      try {
+        const files = await unpack(item.file, { bytes: limit, entries: maxFiles }, cancelled);
+        yield* T.archive(files, item.path, cancelled);
+      } catch (e) {
+        const msg = /not a ZIP|central-directory/.test(e.message) ? '无法读取 Notion ZIP，请确认已下载完整导出包。' : e;
+        yield N.failure(item.path, msg, item.file.size);
+      }
+    }
+    if (loose.length) yield* folder(loose, '', cancelled);
+  };
+
+  function relative(from, ref) {
+    const path = ref.split(/[?#]/)[0];
+    let decoded;
+    try { decoded = decodeURIComponent(path); } catch { decoded = path; }
+    if (!decoded || isURL(decoded)) return null;
+    const base = decoded.startsWith('/') ? [] : from.split('/').slice(0, -1);
+    for (const piece of decoded.replace(/\\/g, '/').split('/')) {
+      if (!piece || piece === '.') continue;
+      if (piece === '..') { if (!base.length) return null; base.pop(); }
+      else base.push(piece);
+    }
+    return base.join('/');
+  }
+  // Only fall back to a case-insensitive path or a title if it is unambiguous.
+  function unique(map, key, value) {
+    if (key) map.set(key, map.has(key) && map.get(key) !== value ? null : value);
+  }
+  function index(items) {
+    const files = new Map(), folded = new Map(), ids = new Map(), pages = new Map(), dirs = new Map();
+    const aliases = new Map(), byKey = new Map(), pathOf = path => files.get(path) || folded.get(normalize(path));
+    for (const file of items) {
+      unique(files, file.path, file);
+      unique(folded, normalize(file.path), file);
+    }
+    function add(entry) {
+      const { key, id } = entry;
+      byKey.set(key, entry);
+      unique(ids, id, entry);
+      for (const file of entry.files) {
+        pages.set(file, entry);
+        const stem = file.path.replace(/\.[^/.]+$/, '').replace(/_all$/i, '');
+        // For a page and a database sharing a basename the record folder belongs to the database.
+        if (entry.db || !dirs.has(stem)) dirs.set(stem, entry);
+        for (const name of [title(leaf(stem)), entry.name]) {
+          const alias = N.dir(stem) + '/' + name;
+          unique(aliases, normalize(alias), entry);
+        }
+      }
+    }
+    const owner = dir => dirs.get(dir) || ids.get(guid(leaf(dir))) ||
+      aliases.get(normalize(N.dir(dir) + '/' + title(leaf(dir))));
+    const local = (from, ref) => {
+      const path = relative(from, ref);
+      return path && pathOf(path);
+    };
+    function target(from, ref) {
+      if (ref.startsWith('notion-page:')) return byKey.get(ref.slice(12));
+      if (isURL(ref) && !notionURL.test(ref)) return;
+      const file = local(from, ref);
+      if (file) return pages.get(file);
+      const path = ref.split(/[?#]/)[0].replace(/\.(md|markdown|html?|csv)$/i, '');
+      return ids.get(guid(path));
+    }
+    return { files, pages, byKey, add, owner, local, target };
+  }
+  function parents(entry, idx) {
+    if (entry.parent) return [...entry.parent.parents, { key: entry.parent.key, name: entry.parent.name }];
+    const result = [];
+    let path = '';
+    for (const segment of entry.path.split('/').slice(0, -1)) {
+      path += (path ? '/' : '') + segment;
+      const parent = idx.owner(path);
+      if (parent && parent !== entry) result.push({ key: parent.key, name: parent.name });
+      else if (!parent) result.push({ key: 'dir-' + token(path), name: title(segment) });
+    }
+    return result;
+  }
+
+  function linkFiles(d, entry, idx, used) {
+    const attached = new Map();
+    d.pageLink = ref => {
+      const found = idx.target(entry.path, ref);
+      if (found) return found;
+      if ((!isURL(ref) && /\.(md|markdown|html?|csv)(?:[#?]|$)/i.test(ref) && !idx.local(entry.path, ref)) ||
+          (notionURL.test(ref) && guid(ref.split(/[?#]/)[0]))) {
+        const name = title(N.base(relative(entry.path, ref) || ref.split(/[?#]/)[0]));
+        d.warnings.add('未找到链接的页面「' + name + '」');
+        if (!isURL(ref)) return { name };
+      }
+    };
+    d.addFile = async file => {
+      if (attached.has(file)) return attached.get(file);
+      const data = new Uint8Array(await file.file.arrayBuffer());
+      const i = N.attach(d, data, leaf(file.path));
+      d.note.attachments[i].path = file.path;
+      used.add(file);
+      attached.set(file, i);
+      return i;
+    };
+    d.resolve = async ref => {
+      const file = idx.local(entry.path, ref);
+      if (file && !idx.pages.has(file)) return d.addFile(file);
+    };
+  }
+
+  async function* folder(items, archive, cancelled) {
+    // Selecting an unzipped export adds an outer directory to every browser
+    // path. Keep it in the report but out of page identities and relative links.
+    const root = items[0]?.path.split('/')[0];
+    if (root && !guid(root) && (!archive || /^(?:Export|Notion)/i.test(root)) &&
+        items.every(item => item.path.startsWith(root + '/'))) {
+      archive = archive ? archive + '/' + root : root;
+      items = items.map(item => ({ ...item, path: item.path.slice(root.length + 1) }));
+    }
+    const show = path => archive ? archive + '/' + path : path;
+    const idx = index(items), used = new Set(), entries = [], parts = new Map(), orphan = new Map();
+    for (const item of items) {
+      if (cancelled()) return;
+      const { path } = item;
+      if (!source(path)) continue;
+      const db = /\.csv$/i.test(path);
+      const stem = db ? path.replace(/(?:_all)?\.csv$/i, '') : path.replace(/\.[^/.]+$/, '');
+      const id = guid(leaf(stem));
+      if (db && parts.has(stem)) { parts.get(stem).files.push(item); continue; }
+      const entry = { path, id, name: title(leaf(stem)), db, files: [item] };
+      if (db) parts.set(stem, entry);
+      else {
+        try { await T.prepare(entry, item); }
+        catch (e) { entry.error = e; }
+      }
+      entries.push(entry);
+    }
+    if (!entries.length) {
+      yield N.failure(archive || items[0]?.path || 'Notion', '没有找到 Notion 页面或数据库，请导出 Markdown 和 CSV，或 HTML。');
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.db) {
+        entry.files.sort((a, b) => Number(/_all\.csv$/i.test(b.path)) - Number(/_all\.csv$/i.test(a.path)));
+        entry.path = entry.files[0].path;
+      }
+      const prefix = entry.db ? 'db-' : 'p-';
+      entry.key = prefix + (entry.id || token(entry.path.replace(/_all\.csv$/i, '.csv')));
+      if (idx.byKey.has(entry.key)) entry.key += '-' + token(entry.path);
+      idx.add(entry);
+    }
+    // Extract Notion's HTML collection tables into independent editable databases.
+    for (const entry of [...entries]) if (entry.html) {
+      for (const table of T.collections(entry)) {
+        entries.push(table);
+        idx.add(table);
+      }
+    }
+    for (const entry of entries) entry.parents = parents(entry, idx);
+    const children = new Map();
+    for (const entry of entries) {
+      const key = entry.parents.at(-1)?.key;
+      if (key) {
+        if (!children.has(key)) children.set(key, []);
+        children.get(key).push(entry);
+      }
+    }
+    // Wait for all references before filing any unreferenced assets.
+    for (const entry of entries) {
+      if (cancelled()) return;
+      const d = entry.draft = N.draft('notion', show(entry.path), 'Notion');
+      d.name = entry.name;
+      d.note.notion = { key: entry.key, parents: entry.parents };
+      linkFiles(d, entry, idx, used);
+      try {
+        if (entry.error) throw entry.error;
+        if (entry.db) await T.database(d, entry, children.get(entry.key) || [], idx);
+        else await T.page(d, entry);
+      } catch (e) { entry.error = e; }
+      delete entry.html;
+      delete entry.text;
+    }
+    for (const item of items) {
+      if (idx.pages.has(item) || used.has(item) || hidden.test(item.path)) continue;
+      let dir = N.dir(item.path), owner;
+      while (dir && !owner) { owner = idx.owner(dir); dir = N.dir(dir); }
+      if (owner && !owner.error) {
+        try { await owner.draft.addFile(item); owner.draft.warnings.add('有未直接引用的附件，已按原目录保留'); }
+        catch { owner.draft.warnings.add('附件读取失败「' + leaf(item.path) + '」'); }
+      } else orphan.set(item.path, item);
+    }
+    for (const entry of entries) {
+      if (cancelled()) return;
+      const size = entry.table ? new Blob([entry.table.outerHTML]).size : entry.files.reduce((n, f) => n + f.file.size, 0);
+      const label = show(entry.path) + (entry.parent ? ' · ' + entry.name : '');
+      try {
+        if (entry.error) throw entry.error;
+        yield await N.finish(entry.draft, size, label);
+      } catch (e) { yield N.failure(label, e, size); }
+    }
+    for (const [path, item] of orphan) yield { path: show(path), size: item.file.size, selected: false,
+      notes: [], skip: '无法确定附件所属页面，请核对导出目录。' };
+  }
+  Object.assign(T, { guid, title, leaf, normalize, isURL, notionURL });
+})();
+
+/* ==== src/37-notion-content.js ==== */
+/* Convert Notion's Markdown/HTML pages and tabular database snapshots. */
+(function () {
+  const N = Zen.notes, T = Zen.notion;
+  const collection = 'table.collection-content, .collection-content table, table.collection, table.database';
+  const labelOf = el => el?.textContent?.trim() || '';
+  const htmlRef = el => el.getAttribute('href') || el.getAttribute('src') || '';
+  const titleOf = text => text.replace(/^#+\s*/, '').replace(/\s+#+$/, '').trim();
+
+  T.prepare = async (entry, file) => {
+    const text = (await file.file.text()).replace(/^\uFEFF/, '').trim();
+    if (text.includes('\0')) throw new Error('页面包含二进制内容或不支持的编码。');
+    if (!/\.html?$/i.test(file.path)) {
+      entry.text = text;
+      const heading = /^#\s+(.+)$/m.exec(text);
+      if (heading) entry.name = titleOf(heading[1]) || entry.name;
+      return;
+    }
+    if (text.includes('id="zenoffice-data"')) throw new Error('工作区 HTML 请单独导入。');
+    const html = document.createElement('template');
+    html.innerHTML = text;
+    const root = html.content;
+    root.querySelectorAll('script,style,iframe,object,embed,svg,math,link,base,noscript,template').forEach(el => el.remove());
+    const article = root.querySelector('article.page, article[id]');
+    entry.id ||= T.guid(article?.id || '');
+    const heading = root.querySelector('h1.page-title') || root.querySelector('h1');
+    entry.name = labelOf(heading) || labelOf(root.querySelector('title')) || entry.name;
+    heading?.remove();
+    for (const checkbox of root.querySelectorAll('.checkbox-on, .checkbox-off')) {
+      const todo = document.createElement('en-todo');
+      todo.setAttribute('checked', String(checkbox.classList.contains('checkbox-on')));
+      checkbox.replaceWith(todo);
+    }
+    const tables = root.querySelectorAll(collection);
+    if (tables.length === 1) {
+      // Some full-page databases have no corresponding CSV or page text.
+      const clone = (article || root).cloneNode(true);
+      clone.querySelectorAll(collection + ',title,header,footer').forEach(n => n.remove());
+      if (!labelOf(clone) && !clone.querySelector('img,a[href],table.properties')) {
+        entry.db = true;
+        entry.table = tables[0];
+        return;
+      }
+    }
+    entry.html = html;
+  };
+
+  T.collections = entry => {
+    const result = [];
+    const tables = entry.html.content.querySelectorAll(collection);
+    for (const table of tables) {
+      const container = table.closest('figure,.collection') || table;
+      const name = labelOf(container.querySelector('.collection-title,figcaption,caption')) ||
+        table.getAttribute('aria-label') || entry.name + ' · 数据库 ' + (result.length + 1);
+      const id = T.guid(table.id || container.id || '');
+      const key = 'db-' + (id || entry.key + '-' + (result.length + 1));
+      result.push({ key, id, name, db: true, parent: entry, path: entry.path, table, files: [] });
+      const link = document.createElement('a');
+      link.setAttribute('href', 'notion-page:' + key);
+      link.textContent = name;
+      if (container !== table) container.querySelector('.collection-title,figcaption')?.remove();
+      table.replaceWith(link);
+    }
+    return result;
+  };
+
+  T.page = async (d, entry) => {
+    if (entry.html) await N.html(d, entry.html.innerHTML);
+    else {
+      await N.markdown(d, entry.text);
+      if (d.blocks[0]?.kind === 'h1' && titleOf(d.blocks[0].text) === d.name) d.blocks.shift();
+    }
+    // A title-only page can still be a parent of a complete subtree.
+    if (!d.blocks.length) N.block(d, 'p', { text: '' });
+  };
+
+  function tableData(table) {
+    const refs = new Map(), values = [];
+    for (const row of table.rows) {
+      if (!row.cells.length) continue;
+      const cells = [];
+      for (const td of row.cells) {
+        const links = [...td.querySelectorAll('a[href],img[src],audio[src],video[src]')].map(htmlRef);
+        const value = [...td.querySelectorAll('.selected-value')].map(labelOf).filter(Boolean).join(', ') ||
+          labelOf(td) || td.querySelector('img')?.getAttribute('alt') ||
+          (td.querySelector('en-todo') ? String(td.querySelector('en-todo').getAttribute('checked') === 'true') : '') ||
+          links[0] || '';
+        if (links.length) refs.set(values.length + ',' + cells.length, links);
+        cells.push(value);
+      }
+      values.push(cells);
+    }
+    return { values, refs };
+  }
+  function cellRefs(value) {
+    // File properties may be paths, Markdown links or "name (relative/path)".
+    const refs = [];
+    for (const part of value.split(/,\s+(?=[^\n]+?(?:[./]|\())|\r?\n/)) {
+      const raw = part.trim();
+      const pair = /^(?:\[.*?\]|\S.*?\s+)\((.+)\)$/.exec(raw);
+      if (pair) refs.push(pair[1]);
+      else if (/^(?:https?:\/\/|\.?\.?\/)|\.[a-z0-9]{1,10}(?:[?#].*)?$/i.test(raw)) refs.push(raw);
+    }
+    return refs;
+  }
+  const propertyFiles = /附件|文件|封面|照片|图片|资料|媒体|attach|files?|image|cover|media/i;
+  const propertyTitle = /^(标题|名称|名字|任务名?|项目|页面|name|title|task|page)$/i;
+  function childMap(children) {
+    const unique = new Map();
+    for (const child of children) {
+      for (const text of [child.name, T.title(N.base(child.path))]) {
+        const name = T.normalize(text.trim());
+        if (unique.has(name) && unique.get(name) !== child) unique.set(name, null);
+        else unique.set(name, child);
+      }
+    }
+    return unique;
+  }
+  async function tab(d, entry, rows, refs, name, children, idx) {
+    if (!rows.length || !rows[0].length) throw new Error('数据库中没有可读取的列。');
+    const sheet = Zen.csv.rowsToSheet(rows, d.name).sheets[0];
+    sheet.name = name;
+    sheet.frozenRows = 1;
+    let titleCol = rows[0].findIndex(v => propertyTitle.test(v.trim()));
+    if (titleCol < 0) titleCol = 0;
+    // CSV values are a snapshot. In particular, strings starting with '='
+    // must never be evaluated as formulas, including on later XLSX export.
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < rows[r].length; c++) {
+        const k = r + ',' + c, value = rows[r][c], cell = sheet.cells[k];
+        if (r < 40) sheet.colWidths[c] = Math.max(sheet.colWidths[c] || (c === titleCol ? 188 : 112), Math.min(265, 46 + value.length * 13));
+        if (!cell) continue;
+        if (/^(?:=|[+-]?0\d|[+-]?\d{16}|[+-]?\d+e[+-]?\d+$)/i.test(value.trim())) cell.literal = true;
+        if (!r) { cell.style = { bold: true }; continue; }
+        const urls = refs.get(k) || cellRefs(value);
+        const indexes = new Set();
+        for (const ref of urls) {
+          const target = idx.target(entry.path, ref);
+          if (target) { cell.notionPage ||= target.key; continue; }
+          if (T.isURL(ref)) {
+            if (propertyFiles.test(rows[0][c])) d.warnings.add('第 ' + (r + 1) + ' 行有在线附件，仅保留链接');
+            else if (T.notionURL.test(ref)) d.pageLink(ref);
+            continue;
+          }
+          const index = await d.resolve(ref);
+          if (index != null) indexes.add(index);
+          else if (propertyFiles.test(rows[0][c]) || refs.has(k)) d.warnings.add('第 ' + (r + 1) + ' 行未找到附件或页面「' + T.leaf(ref) + '」');
+        }
+        if (indexes.size) {
+          cell.notionFiles = [...indexes];
+          if (propertyFiles.test(rows[0][c]) && !refs.has(k) && indexes.size === urls.length)
+            cell.notionLabel = cell.notionFiles.map(i => d.note.attachments[i].name).join(', ');
+        }
+        if (c === titleCol && !cell.notionPage) {
+          const title = T.normalize(value.trim());
+          const child = children.get(title);
+          if (child) cell.notionPage = child.key;
+          else if (child === null) d.warnings.add('同名记录「' + value + '」对应多个页面，请从目录查看详情');
+        }
+      }
+    }
+    return sheet;
+  }
+
+  T.database = async (d, entry, children, idx) => {
+    const records = childMap(children), info = d.note.notion;
+    d.sheets = [];
+    const views = entry.table ? [null] : entry.files;
+    for (const file of views) {
+      try {
+        const { values, refs } = file ? { values: Zen.csv.parse((await file.file.text()).replace(/^\uFEFF/, ''), ',', true), refs: new Map() }
+          : tableData(entry.table);
+        const name = file && views.length > 1 && !/_all\.csv$/i.test(file.path) ? '导出视图' : '全部记录';
+        const sheet = await tab(d, entry, values, refs, name, records, idx);
+        if (!d.sheets.length) {
+          info.rows = values.length - 1;
+          info.columns = values[0].length;
+        }
+        d.sheets.push(sheet);
+      } catch (error) {
+        if (views.length === 1) throw error;
+        d.warnings.add('未读入「' + T.leaf(file.path) + '」' + error.message);
+      }
+    }
+    if (!d.sheets.length) throw new Error([...d.warnings].join(' · '));
+    info.sources = entry.files.map(f => f.path);
+  };
+})();
+
+/* ==== src/38-notion-view.js ==== */
+/* Notion navigation is derived from the saved page keys, never local file URLs.
+   A missing parent remains visible as a folder when importing a subset. */
+(function () {
+  const T = Zen.notion, el = Zen.el;
+  const folded = new Map();
+  const byKey = key => Zen.state.ws.docs.find(d => d.note?.notion?.key === key);
+  const isDB = doc => doc?.type === 'sheet';
+  const icon = doc => isDB(doc) ? Zen.icons.grid() : doc ? Zen.icons.doc() : Zen.icons.folder();
+  const of = d => d.note.notion;
+  T.open = key => {
+    const doc = byKey(key);
+    if (doc) Zen.open(doc.id);
+    else Zen.toast('此页面尚未导入或已移除。');
+  };
+  T.description = doc => {
+    const n = of(doc), count = doc.note.attachments.length;
+    const type = isDB(doc) ? '数据库 · ' + n.rows + ' 条记录' : '页面';
+    return type + (count ? ' · ' + count + ' 个附件' : '');
+  };
+  T.review = doc => el('small', { class: 'book-preview', title: doc.importSource.path },
+    ['Notion', T.path(of(doc)), T.description(doc)].filter(Boolean).join(' · '));
+  T.heading = (filter, docs) => {
+    if (filter === 'notion') return 'Notion';
+    if (!filter.startsWith('tree:')) return '';
+    const key = filter.slice(5);
+    return byKey(key)?.name || docs.find(d => of(d).parents.some(p => p.key === key))?.note.notion.parents.find(p => p.key === key)?.name || 'Notion';
+  };
+
+  T.tree = (nav, docs, current, filter, dismiss) => {
+    const tree = el('div', { class: 'notion-tree', 'aria-label': 'Notion 页面层级' });
+    const nodes = new Map();
+    const go = (f, id) => { dismiss(); Zen.library.select(f, id); };
+    const all = el('button', { class: 'nav-item' + (filter === 'notion' ? ' selected' : ''),
+      onclick: () => go('notion') }, Zen.icons.book(), el('span', null, '全部页面'), el('small', null, docs.length));
+    nav.append(el('h3', null, 'Notion'), all, tree);
+    for (const doc of docs) {
+      let level = nodes;
+      for (const p of [...of(doc).parents, { key: of(doc).key, name: doc.name, doc }]) {
+        if (!level.has(p.key)) level.set(p.key, { ...p, children: new Map() });
+        const node = level.get(p.key);
+        if (p.doc && !node.doc) { node.doc = p.doc; node.name = p.name; }
+        level = node.children;
+      }
+    }
+    function render(parent, node, depth) {
+      const { name, key, doc, children } = node;
+      const row = el('div', { class: 'notion-node', style: { paddingLeft: Math.min(6, depth) * 12 + 'px' } });
+      const branch = el('div', { class: 'notion-branch' });
+      if (children.size) {
+        const arrow = el('button', { class: 'notion-fold' }, Zen.svg('<path d="m9 6 6 6-6 6"/>'));
+        const update = () => {
+          branch.hidden = folded.get(key) ?? (children.size > 10 && !current?.note?.notion?.parents.some(p => p.key === key));
+          arrow.setAttribute('aria-expanded', String(!branch.hidden));
+          arrow.setAttribute('aria-label', (branch.hidden ? '展开 ' : '收起 ') + name);
+        };
+        arrow.onclick = () => { folded.set(key, !branch.hidden); update(); };
+        update();
+        row.append(arrow);
+      } else row.append(el('span', { class: 'notion-fold' }));
+      const active = filter === 'tree:' + key || (doc && doc === current && !filter.startsWith('tree:'));
+      row.append(el('button', { class: 'nav-item' + (active ? ' selected' : ''), title: name, 'aria-label': name,
+        onclick: () => go('tree:' + key, doc?.id) }, icon(doc), el('span', null, name)));
+      parent.append(row);
+      if (children.size) {
+        parent.append(branch);
+        for (const child of children.values()) render(branch, child, depth + 1);
+      }
+    }
+    for (const node of nodes.values()) render(tree, node, 0);
+  };
+
+  T.header = (header, doc) => {
+    const meta = of(doc);
+    header.classList.add('notion-header');
+    const source = el('div', { class: 'note-source notion-crumbs' },
+      el('button', { 'aria-label': '查看所有 Notion 页面', onclick: () => Zen.library.select('notion', doc.id) }, Zen.icons.book(), 'Notion'));
+    for (const p of meta.parents) {
+      const parent = byKey(p.key);
+      source.append(el('span', { class: 'notion-divider' }, '›'), parent ?
+        el('button', { title: '返回上级页面', onclick: () => T.open(p.key) }, parent.name) : el('span', null, p.name));
+    }
+    header.append(source);
+    if (isDB(doc)) {
+      header.classList.add('notion-db');
+      source.append(el('span', { class: 'notion-db-count' }, '导入 ' + meta.rows + ' 条记录 · ' + meta.columns + ' 列'));
+      return;
+    }
+    header.append(el('h1', { class: 'note-heading' }, doc.name));
+    const children = Zen.state.ws.docs.filter(d => d.note?.notion?.parents.at(-1)?.key === meta.key);
+    if (children.length) {
+      const links = el('div', { class: 'notion-children', 'aria-label': '下级页面与数据库' });
+      for (const child of children) links.append(el('button', { title: child.name, onclick: () => Zen.open(child.id) },
+        icon(child), el('span', null, child.name), isDB(child) ? el('small', null, of(child).rows + ' 条') : null));
+      header.append(links);
+    }
+  };
+  T.cell = (td, cell, doc) => {
+    function action(name, mark, run) {
+      const btn = el('button', { class: 'notion-cell', title: name, 'aria-label': name, onclick: run,
+        onpointerdown: e => e.stopPropagation(), onkeydown: e => e.stopPropagation() }, mark);
+      td.prepend(btn);
+    }
+    if (Array.isArray(cell.notionFiles)) for (const i of [...cell.notionFiles].reverse()) {
+      const file = doc.note.attachments[i];
+      if (file) action('下载 ' + file.name, Zen.svg('<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'), () => Zen.notes.download(file));
+    }
+    if (cell.notionPage) action('打开详情 ' + cell.v, Zen.svg('<path d="M9 5h10v10m0-10L6 18"/>'), () => T.open(cell.notionPage));
   };
 })();
 
@@ -5929,6 +6574,7 @@ window.addEventListener('beforeunload', e => {
       if (r.strike) t = '<s>' + t + '</s>';
       if (r.color) t = '<span style="color:' + Zen.esc(r.color) + '">' + t + '</span>';
       if (/^(https?:\/\/|mailto:)/i.test(r.link || '')) t = '<a href="' + Zen.esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>';
+      if (/^notion-page:[a-z0-9%._~-]+$/i.test(r.link || '')) t = '<a class="notion-link" href="#' + Zen.esc(r.link) + '">' + t + '</a>';
       html += t;
     }
     return html;
@@ -5953,6 +6599,7 @@ window.addEventListener('beforeunload', e => {
       if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') c.strike = true;
       if (tag === 'CODE') c.code = true;
       if (tag === 'A' && n.getAttribute('href')) c.link = n.getAttribute('href');
+      if (tag === 'A' && c.link?.startsWith('#notion-page:')) c.link = c.link.slice(1);
       if (n.style && n.style.color) c.color = n.style.color;
       if (tag === 'FONT' && n.getAttribute('color')) c.color = n.getAttribute('color');
       if (n.style && n.style.fontWeight && parseInt(n.style.fontWeight) >= 600) c.bold = true;
@@ -6383,6 +7030,12 @@ window.addEventListener('beforeunload', e => {
     }
 
     page.addEventListener('click', e => {
+      const local = e.target.closest('a.notion-link');
+      if (local) {
+        e.preventDefault();
+        Zen.notion.open(local.getAttribute('href').slice('#notion-page:'.length));
+        return;
+      }
       // click below last block → append a paragraph
       if (e.target === page) {
         if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;
@@ -6910,6 +7563,7 @@ window.addEventListener('beforeunload', e => {
       const raw = cell ? cell.v : '';
       let out;
       if (raw == null || raw === '') out = '';
+      else if (cell.literal) out = String(raw);
       else if (typeof raw === 'number') out = raw;
       else if (String(raw)[0] === '=') {
         if (visiting.has(key)) return ERR('#CYCLE!');
@@ -7053,6 +7707,7 @@ window.addEventListener('beforeunload', e => {
     const chartLayer = Zen.el('div', { style: { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' } });
     const tabsBar = Zen.el('div', { class: 'sheet-tabs' });
     area.append(scrollEl, tabsBar);
+    if (doc.note?.notion) root.append(Zen.notes.header(doc));
     root.append(toolbar, fbar, area);
 
     const tab = () => doc.sheets[S.ti];
@@ -7064,9 +7719,20 @@ window.addEventListener('beforeunload', e => {
       const k = cellKey(r, c);
       if (v === '' || v == null) {
         const cl = tab().cells[k];
-        if (cl) { if (cl.style) cl.v = ''; else delete tab().cells[k]; }
+        if (cl?.style) {
+          cl.v = '';
+          delete cl.literal;
+          delete cl.notionPage;
+          delete cl.notionFiles;
+          delete cl.notionLabel;
+        } else if (cl) delete tab().cells[k];
       } else {
         const cl = tab().cells[k] || (tab().cells[k] = {});
+        if (cl.v !== v) {
+          delete cl.literal;
+          delete cl.notionLabel;
+          delete cl.notionFiles;
+        }
         cl.v = v;
       }
     };
@@ -7138,7 +7804,9 @@ window.addEventListener('beforeunload', e => {
           const cl = getCell(r, c);
           const v = valAt(r, c);
           const disp = cl ? Zen.formatCellValue(v, cl.style) : '';
-          const td = Zen.el('td', { dataset: { r, c } }, disp);
+          const label = doc.note?.notion && typeof cl?.notionLabel === 'string' ? cl.notionLabel : disp;
+          const td = Zen.el('td', { dataset: { r, c } }, label);
+          if (doc.note?.notion && (cl?.notionPage || cl?.notionFiles)) Zen.notion.cell(td, cl, doc);
           const st = (cl && cl.style) || {};
           const cf = Zen.condFormat(doc, S.ti, r, c, v);
           if (typeof v === 'number') td.classList.add('num');
@@ -11682,7 +12350,7 @@ window.addEventListener('beforeunload', e => {
     const parts = String(r.text ?? '').split('\n');
     const inner = parts.map((t, i) => (i ? '<w:br/>' : '') + '<w:t xml:space="preserve">' + X(t) + '</w:t>').join('');
     const run = '<w:r>' + rPr + inner + '</w:r>';
-    if (r.link && relFor) {
+    if (r.link && relFor && !/^notion-page:/.test(r.link)) {
       const rId = relFor(r.link);
       return '<w:hyperlink r:id="' + rId + '"><w:r><w:rPr><w:color w:val="4F46E5"/><w:u w:val="single"/>' + props.filter(p => !p.startsWith('<w:color') && !p.startsWith('<w:u ')).join('') + '</w:rPr>' + inner + '</w:r></w:hyperlink>';
     }
@@ -11893,7 +12561,9 @@ window.addEventListener('beforeunload', e => {
           const s = (st.bold ? 1 : 0) + (st.italic ? 2 : 0);
           const sAttr = s ? ' s="' + s + '"' : '';
           const rawV = String(cl.v);
-          if (rawV[0] === '=') {
+          if (cl.literal) {
+            cells.push('<c r="' + ref + '"' + sAttr + ' t="inlineStr"><is><t xml:space="preserve">' + X(rawV) + '</t></is></c>');
+          } else if (rawV[0] === '=') {
             const v = values.get(ti + ':' + r + ',' + c);
             let cached = '';
             let tAttr = '';
@@ -13438,7 +14108,7 @@ window.addEventListener('beforeunload', e => {
   const dec = new TextDecoder();
 
   /* ---------- CSV ---------- */
-  function parseDelimited(text, delim) {
+  function parseDelimited(text, delim, strict = false) {
     const rows = [];
     let row = [], field = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -13454,6 +14124,7 @@ window.addEventListener('beforeunload', e => {
       else if (c === '\r') { /* handled by \n */ }
       else field += c;
     }
+    if (strict && q) throw new Error('CSV 的引号未闭合，请检查导出文件是否完整。');
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
     return rows;
   }
@@ -13485,6 +14156,7 @@ window.addEventListener('beforeunload', e => {
       sheets: [{ id: Zen.uid('t'), name: 'Sheet1', rows: Math.max(100, rows.length + 20), cols: Math.max(26, maxC + 5), colWidths: {}, cells }] };
   }
 
+  Zen.csv = { parse: parseDelimited, rowsToSheet };
   Zen.importers.csv = async function (bytes, fileName) {
     const text = dec.decode(bytes);
     const rows = parseDelimited(text, sniffDelim(text));

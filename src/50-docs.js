@@ -16,6 +16,7 @@
       if (r.strike) t = '<s>' + t + '</s>';
       if (r.color) t = '<span style="color:' + Zen.esc(r.color) + '">' + t + '</span>';
       if (/^(https?:\/\/|mailto:)/i.test(r.link || '')) t = '<a href="' + Zen.esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>';
+      if (/^notion-page:[a-z0-9%._~-]+$/i.test(r.link || '')) t = '<a class="notion-link" href="#' + Zen.esc(r.link) + '">' + t + '</a>';
       html += t;
     }
     return html;
@@ -40,6 +41,7 @@
       if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') c.strike = true;
       if (tag === 'CODE') c.code = true;
       if (tag === 'A' && n.getAttribute('href')) c.link = n.getAttribute('href');
+      if (tag === 'A' && c.link?.startsWith('#notion-page:')) c.link = c.link.slice(1);
       if (n.style && n.style.color) c.color = n.style.color;
       if (tag === 'FONT' && n.getAttribute('color')) c.color = n.getAttribute('color');
       if (n.style && n.style.fontWeight && parseInt(n.style.fontWeight) >= 600) c.bold = true;
@@ -470,6 +472,12 @@
     }
 
     page.addEventListener('click', e => {
+      const local = e.target.closest('a.notion-link');
+      if (local) {
+        e.preventDefault();
+        Zen.notion.open(local.getAttribute('href').slice('#notion-page:'.length));
+        return;
+      }
       // click below last block → append a paragraph
       if (e.target === page) {
         if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;

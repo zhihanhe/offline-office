@@ -2,11 +2,11 @@
 
 把散落各处的资料收在一起，装进一个能随身带走的 HTML 文件。
 
-**[直接打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)** · [下载离线版](https://xiaomuxiang.zhihanhe007.chatgpt.site/download) · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [迁移笔记](#迁移笔记) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
+**[直接打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)** · [下载离线版](https://xiaomuxiang.zhihanhe007.chatgpt.site/download) · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [迁移笔记](#迁移笔记) · [迁移 Notion](#迁移-notion) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
 
 ![小木箱的三栏工作区和使用指南](docs/screenshots/home.png)
 
-文档、表格、演示、PDF，以及 Evernote 和有道云笔记的导出资料都能搬进来。断网时也能导入、查找、编辑和保存。无需安装或注册，图标、插画和编辑器都放在文件里。下载的 HTML 不检查更新，只有在 S3 面板手动浏览或传输时才会连接指定的对象存储。
+文档、表格、演示、PDF，以及 Evernote、Notion 和有道云笔记的导出资料都能搬进来。断网时也能导入、查找、编辑和保存。无需安装或注册，图标、插画和编辑器都放在文件里。下载的 HTML 不检查更新，只有在 S3 面板手动浏览或传输时才会连接指定的对象存储。
 
 <details>
 <summary>查看深色模式</summary>
@@ -71,6 +71,20 @@
 
 ![迁移的笔记及其笔记本、标签和附件](docs/screenshots/notes.png)
 
+## 迁移 Notion
+
+1. 在 Notion 打开要搬走的页面或工作区并选择导出。推荐「Markdown 和 CSV」，也支持 HTML。勾选「包含子页面」，选择导出所有文件和图片。可选时保留子页面文件夹，并导出数据库的全部内容。
+2. 在小木箱点击「批量迁移 → Notion」，选择整个 ZIP，或选中解压后的完整文件夹。若拿到多个 ExportBlock 分卷，一次选中所有分卷。保留原文件名和目录，便于关联页面与附件。
+3. 核对页面、数据库、记录和附件的数量。展开「需核对」查看缺失文件或失效链接。可以逐项勾选，确认前关闭窗口不会写入工作区。
+4. 在左侧展开 Notion 目录，点页面名查看它和下级页面。正文链接、顶部路径和表格里的箭头都能跳转到已迁入的页面。搜索框能查找页面正文、数据库内容和附件名。点附件文件名或表格里的下载图标取回原文件。
+5. 点击「保存」保留整个工作区。下次打开保存的 HTML 就能离线浏览和编辑，导入的个人资料不会随网站更新而发布。
+
+![Notion 多级页面、可点击的内部链接和数据库入口](docs/screenshots/notion.png)
+
+**数据库保留导出时的内容。** CSV 和可识别的 HTML 数据库会转为可编辑表格。同一数据库的 `_all.csv` 和同名 CSV 分别放在「全部记录」和「导出视图」工作表，统计以完整表为准。记录的详情页可以通过原链接或唯一匹配的标题关联。导出中的公式、关联和汇总按可读值保留，原有的自动计算、动态视图、权限及历史记录不会重建。
+
+**先保留原件再核对。** 页面层级依赖导出的目录、页面 ID 和链接。只导出了部分页面时，缺失的正文和附件无法还原。仅有在线地址的图片不会自动下载。ZIP 解压上限为 128 MiB 和 10,000 个条目，大型工作区建议分批导出。单独导出 Word 或 Excel 不能代替保存整个工作区。
+
 ## 编辑和交换文件
 
 | 功能 | 支持内容 |
@@ -79,7 +93,7 @@
 | 表格 | 多工作表、跨表引用、约 150 个函数、图表、条件格式、筛选排序、冻结、填充 |
 | 演示 | 多选、对齐、形状、图表、主题、版式、渐变、动画、备注、演讲者视图 |
 | PDF | 阅读、文字提取、高亮、便笺、手绘、文本框、页面排序、旋转、删除与合并，支持常见密码保护格式 |
-| 导入 | DOCX、XLSX、PPTX、PDF、CSV、TSV、Markdown、TXT、HTML、JSON、图片、ENEX、有道笔记及对应导出目录和备份包 |
+| 导入 | DOCX、XLSX、PPTX、PDF、CSV、TSV、Markdown、TXT、HTML、JSON、图片、ENEX、Notion、有道笔记及对应导出目录和备份包 |
 | 导出 | DOCX、XLSX、PPTX、PDF、Markdown、CSV、工作区 JSON 和完整 HTML |
 
 - **Ctrl+K** 打开命令面板，**Ctrl+F** 查找和替换，**Ctrl+O** 导入，**Ctrl+Z** 撤销。
@@ -128,14 +142,15 @@ python3 -m pip install python-docx openpyxl python-pptx
 node tests/test-migration.cjs
 # 笔记测试用 Python 3 标准库生成本地导出包和附件
 node tests/test-notes.cjs
+node tests/test-notion.cjs
 # 另需 Python 3 生成外部 XLSX 样例，并指定本机 Chrome 或 Chromium 的可执行路径
 CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ```
 
 为兼容已有下载链接，构建产物仍命名为 `offline-office.html`。应用内保存的默认文件名为 `小木箱.html`。
 
-程序按功能分布在 `src/`，构建顺序见 `build.sh`。新来源可以向 `src/27-migration.js` 提供文件与相对路径，复用解析、查重和提交逻辑。预检与下载报告在 `src/28-migrate-ui.js`，资料库界面在 `src/30-home.js`。笔记的解析、附件关联和展示见 `src/31-notes.js` 到 `src/35-note-view.js`。S3 签名和传输逻辑在 `src/91-s3.js`，面板在 `src/92-s3-dialog.js`。请修改源码后重新构建，直接修改生成文件的脚本会使 CSP 哈希失效。
+程序按功能分布在 `src/`，构建顺序见 `build.sh`。新来源可以向 `src/27-migration.js` 提供文件与相对路径，复用解析、查重和提交逻辑。预检与下载报告在 `src/28-migrate-ui.js`，资料库界面在 `src/30-home.js`。笔记的解析、附件关联和展示见 `src/31-notes.js` 到 `src/35-note-view.js`。Notion 的文件索引、页面与表格转换、目录导航见 `src/36-notion.js` 到 `src/38-notion-view.js`。S3 签名和传输逻辑在 `src/91-s3.js`，面板在 `src/92-s3-dialog.js`。请修改源码后重新构建，直接修改生成文件的脚本会使 CSP 哈希失效。
 
 ## 来源
 
-本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。小木箱加入本地批量迁移、Evernote 和有道云笔记导入、三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。木箱图标和使用指南插画的源文件分别为 [woodbox.svg](src/woodbox.svg) 和 [guide-cover.svg](src/guide-cover.svg)。
+本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。小木箱加入本地批量迁移、Evernote、Notion 和有道云笔记导入、三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。木箱图标和使用指南插画的源文件分别为 [woodbox.svg](src/woodbox.svg) 和 [guide-cover.svg](src/guide-cover.svg)。
