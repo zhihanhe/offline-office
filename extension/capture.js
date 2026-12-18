@@ -1,6 +1,6 @@
 /* The browser serializes only this function into the isolated world. It can
    read rendered note elements. It never contacts a server or reads storage. */
-async function captureNote(provider, hosts) {
+async function captureNote(provider, hosts, imageKey) {
   if (location.protocol !== 'https:' || !hosts.some(h => location.hostname === h || location.hostname.endsWith('.' + h))) {
     return { error: '页面已切换，请重新点击小木箱。' };
   }
@@ -246,7 +246,19 @@ async function captureNote(provider, hosts) {
     if (tag === 'img') {
       const label = esc(n.alt.slice(0, 180) || '图片');
       try { return '<img src="' + esc(image(n)) + '" alt="' + label + '">'; }
-      catch { note.missing++; return '〔图片未保存 · ' + label + '〕'; }
+      catch {
+        note.missing++;
+        // Only the dedicated local window can match rendered images to its
+        // own in-memory resources. Never include these URLs in normal clips.
+        const src = n.currentSrc || n.src;
+        if (imageKey && n.complete && n.naturalWidth && src.startsWith('https://') && (note.imageSlots?.length || 0) < 40) {
+          const slots = note.imageSlots ||= [];
+          const slot = 'woodbox-' + imageKey + '-' + slots.length;
+          slots.push({ src, slot, label });
+          return '<img src="' + slot + '" alt="' + label + '">';
+        }
+        return '〔图片未保存 · ' + label + '〕';
+      }
     }
     let kind = /^(?:p|div|h[1-6]|strong|b|em|i|s|del|strike|u|code|pre|ul|ol|li|blockquote|table|thead|tbody|tr|td|th)$/.test(tag) ? tag : '';
     let attrs = '';

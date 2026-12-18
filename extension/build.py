@@ -23,13 +23,13 @@ script, _ = script.split("/* ==== src/90-boot.js ==== */", 1)
 head = re.sub(r"script-src 'sha256-[^']+'", "script-src 'self'", head)
 head = re.sub(r'<script type="application/json" id="zenoffice-data">.*?</script>', "", head, flags=re.S)
 head = head.replace("小木箱 · 离线资料库", "小木箱 · 浏览器收件箱")
-shared = ["sources.js", "capture.js", "shared.js", "target.js"]
+shared = ["sources.js", "capture.js", "board.js", "shared.js", "target.js"]
 youdao = ["youdao-read.js", "youdao-content.js", "youdao-all.js"]
-scripts = [*shared, "app.js", "template.js", *youdao, "library.js"]
+scripts = [*shared, "app.js", "template.js", *youdao, "convert.js", "library.js"]
 html = head + "".join(f'<script src="{name}"></script>\n' for name in scripts) + "</body>\n</html>\n"
 icons = {str(n): f"icons/{n}.png" for n in [16, 32, 48, 64, 96, 128, 256, 512]}
 files = {name: (HERE / name).read_bytes() for name in (
-    "capture.js", "shared.js", "target.js", "library.js", *youdao, *icons.values()
+    "capture.js", "board.js", "shared.js", "target.js", "convert.js", "library.js", *youdao, *icons.values()
 )}
 # An unpacked in-place upgrade can leave Chromium's old worker registration
 # alive across a restart even though getManifest() shows the new version.

@@ -12,7 +12,7 @@
   };
   const fatal = new Set(['login', 'page', 'browser', 'rate', 'save']);
   const folderPath = path => path.map(p => p.name).join(' / ');
-  Zen.importYoudao = async ({ tab, stopped, update, save }) => {
+  Zen.importYoudao = async ({ tab, stopped, update, save, reader }) => {
     const job = Zen.uid('yd');
     const report = { folders: 0, found: 0, added: 0, duplicates: 0, attachments: 0, originals: 0, boards: 0, excluded: 0,
       failed: 0, skipped: 0, review: 0, unprocessed: 0, issues: [], items: [] };
@@ -29,6 +29,7 @@
     let dirty = false, bytes = 0, failure = '', first, previous = 0;
     const call = async request => {
       try {
+        if (reader) return await reader({ ...request, job });
         const [frame] = await webext.scripting.executeScript({
           target: { tabId: tab.id }, func: readYoudao, args: [{ ...request, job }],
         });

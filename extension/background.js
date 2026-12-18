@@ -1,5 +1,5 @@
 // Chromium runs a service worker. Safari loads the same files as a nonpersistent page.
-if (typeof importScripts === 'function') importScripts('sources.js', 'capture.js', 'shared.js', 'target.js');
+if (typeof importScripts === 'function') importScripts('sources.js', 'capture.js', 'board.js', 'shared.js', 'target.js');
 
 async function showInbox(error) {
   try {

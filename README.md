@@ -1,4 +1,14 @@
-# 小木箱
+# 小木箱 · 本地浏览器版
+
+**[下载本地版精简包](https://raw.githubusercontent.com/zhihanhe/offline-office/local-browser/downloads/xiaomuxiang-local-browser.zip)** · [使用说明和权限设置](local-browser/README.md) · [校验值](downloads/xiaomuxiang-local-browser.sha256) · [返回主分支](https://github.com/zhihanhe/offline-office)
+
+此分支可直接从浏览器迁移笔记，无需安装扩展。精简包需 Node.js 22 或更新版本，解压后 Mac 双击「启动小木箱.command」，Windows 双击 start.cmd，Linux 运行 ./start.sh。资料自动保存到当前用户主目录的 .xiaomuxiang/workspace.json，公开站点和扩展收件箱保持独立。
+
+在 Mac 上可选择已登录的 Chrome、Edge 或 Safari 标签页，也可以用独立 Chrome 或 Edge 窗口登录。支持有道个人文件夹批量迁移，Evernote 和 Notion 可多选已加载页面。独立窗口已在 Chromium 和 Edge 的本地模拟页面测试，Mac 原生自动化和真实账号仍需验证。
+
+![本地版迁移面板](docs/screenshots/local-browser.png)
+
+## 原有离线版和公开站点
 
 把散落各处的资料收在一起，装进一个能随身带走的 HTML 文件。
 
