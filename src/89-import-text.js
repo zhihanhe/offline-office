@@ -191,7 +191,10 @@
       for (const n of el.children) {
         const t = n.tagName;
         if (/^H[1-6]$/.test(t)) blocks.push(Object.assign({ id: Zen.uid('b'), kind: 'h' + Math.min(3, +t[1]) }, runsOf(n)));
-        else if (t === 'P') blocks.push(Object.assign({ id: Zen.uid('b'), kind: 'p' }, runsOf(n)));
+        else if (t === 'P' || (['ARTICLE', 'SECTION', 'DIV', 'MAIN'].includes(t) &&
+          n.textContent.trim() && !n.querySelector('article,section,div,main,h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,hr,table,img,script,style,nav,footer'))) {
+          blocks.push(Object.assign({ id: Zen.uid('b'), kind: 'p' }, runsOf(n)));
+        }
         else if (t === 'UL' || t === 'OL') {
           for (const li of n.children) if (li.tagName === 'LI')
             blocks.push(Object.assign({ id: Zen.uid('b'), kind: t === 'UL' ? 'bullet' : 'number' }, runsOf(li)));

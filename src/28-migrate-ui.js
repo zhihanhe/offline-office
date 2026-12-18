@@ -31,7 +31,7 @@
     const notebook = el('input', { type: 'text', 'aria-label': '统一指定笔记本', placeholder: '留空保留各自的笔记本', maxlength: 200 });
     let rows = [], scanning = false, done = false, filter = 'all';
     const choose = async folder => {
-      const accept = !folder && mode === 'evernote' ? '.enex,.zip,.html,.htm' : undefined;
+      const accept = folder ? undefined : Zen.notes.formats[mode]?.join(',');
       const picked = await Zen.pickFiles({ multiple: true, folder, accept });
       if (picked.length && dialog.open) scan(migration.fileItems(picked));
     };
@@ -40,9 +40,9 @@
       title.textContent = '批量迁移';
       const sources = [
         ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
-        ['evernote', 'Evernote', '从 Evernote 桌面端按笔记本导出 ENEX，导出时勾选标签。文件里缺少笔记本名时会使用文件名。', '把 ENEX 文件拖到这里', '可一次导入多个笔记本。使用 HTML 导出时，请选择含附件的文件夹'],
-        ['notion', 'Notion', '在 Notion 导出时选择「Markdown 和 CSV」或「HTML」，包含子页面和所有文件。保留原目录，整包导入。', '把 Notion 导出包或文件夹拖到这里', '保留页面层级和本地附件，数据库转为可编辑表格'],
-        ['youdao', '有道云笔记', '选择本地备份，或把导出的笔记和附件放在同一个文件夹里一起迁移。缺少笔记本名时按所在目录归类。', '把有道备份或文件夹拖到这里', '支持 YNT、ZIP、NOTE、YNOTE 和导出的 Markdown、HTML'],
+        ['evernote', 'Evernote', '在 Evernote 桌面端导出 ENEX，需要标签时勾选「标签」。缺少笔记本名时按文件名归类。', '把 .enex 文件拖到这里', '公开样本已核对正文、标签和内嵌附件。在线图片不会自动下载。'],
+        ['notion', 'Notion', '在 Notion 选择「Markdown 和 CSV」或「HTML」导出。保留原文件名和目录，选择 ZIP 或解压后的文件夹。', '把 Notion 导出包或文件夹拖到这里', '公开样本已核对页面层级、CSV 表格和本地附件。请核对缺失的链接和资源。'],
+        ['youdao', '有道云笔记', '仅验证过 XML 1.0.3 版 .note 样本的正文。笔记本、标签和附件请对照原件核查。', '把 .note 文件拖到这里', '如果已有 Markdown 或 HTML 文档，请从「本地文件」导入。'],
       ];
       const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
       for (const [id, label] of sources) {
@@ -58,8 +58,13 @@
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
       body.replaceChildren(tabs, el('div', { class: 'dropzone' }, Zen.icons.box(), el('b', null, drop),
         el('span', null, hint), buttons));
-      if (mode === 'notion') body.append(el('p', { class: 'notion-tip' }, '导出的公式和关联按现有值保留。若有多个分卷，请一起选择。'));
-      else if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
+      if (mode !== 'files') {
+        if (mode !== 'notion') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
+        body.append(el('p', { class: 'notion-tip' },
+          mode === 'notion' ? '只保留导出的值，不重建公式或关联。 ' : '',
+          el('a', { href: 'https://github.com/zhihanhe/offline-office/blob/main/docs/import-checks.md',
+            target: '_blank', rel: 'noopener noreferrer' }, '查看样本来源与实测范围 ↗')));
+      }
       foot.replaceChildren(el('small', null, '确认后才写入工作区，原文件不变。'),
         button(Zen.inbox ? '从网页迁移' : '安装浏览器扩展', () => { close(); Zen.openExtensions(); }));
     }

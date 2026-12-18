@@ -34,6 +34,68 @@ async function captureNote(provider, hosts) {
     const css = el.ownerDocument.defaultView.getComputedStyle(el);
     return css.visibility !== 'hidden' && css.display !== 'none' && (el.getClientRects().length || css.display === 'contents');
   }
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function cleanURL(url) {
+    try {
+      const u = new URL(url, location.href);
+      if (!/^https?:$/.test(u.protocol) || u.username || u.password) return '';
+      // Preserve only known routing identifiers, never signed query strings.
+      let anchor = '';
+      if (u.origin === location.origin) {
+        if (provider === 'evernote') anchor = u.hash.match(/^#\/?notes?\/[a-f0-9-]{32,36}(?=[/?&]|$)/i)?.[0] || '';
+        if (provider === 'youdao') anchor = u.hash.match(/^#\/(?:file|note|folder)(?:\/[a-z0-9_-]+){1,4}\/?(?=[?&]|$)/i)?.[0] || '';
+      }
+      return u.origin + u.pathname + anchor;
+    } catch { return ''; }
+  }
+
+  // Youdao keeps regular and Markdown editors mounted behind the active
+  // whiteboard. A board route must never fall through to their text or title.
+  if (provider === 'youdao' && /(?:^#|\/)excalidraw\//i.test(location.hash.split('?')[0])) {
+    const onScreen = el => {
+      if (!visible(el)) return false;
+      const r = el.getBoundingClientRect(), w = el.ownerDocument.defaultView;
+      return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < w.innerWidth && r.top < w.innerHeight;
+    };
+    const canvases = [];
+    for (const frame of document.querySelectorAll('iframe')) {
+      if (!onScreen(frame)) continue;
+      try {
+        const doc = frame.contentDocument;
+        if (doc?.location.origin !== location.origin || !/^\/excalidraw\/(?:index\.html)?$/i.test(doc.location.pathname)) continue;
+        for (const canvas of doc.querySelectorAll('canvas.excalidraw__canvas')) {
+          if (onScreen(canvas) && canvas.width && canvas.height) canvases.push(canvas);
+        }
+      } catch { /* Sandboxed or cross-origin frames are not readable. */ }
+    }
+    if (canvases.length !== 1) return { error: '未找到可读取的有道白板。请等白板加载完成，确认画布可见后重试。' };
+    const canvas = canvases[0];
+    const input = [...document.querySelectorAll('input[type=text],input:not([type])')]
+      .find(el => onScreen(el) && /\.excalidraw$/i.test(el.value.trim()));
+    const name = input?.value.trim().replace(/\.excalidraw$/i, '').trim().slice(0, 250) || '有道白板';
+    try {
+      // Copy only the drawing buffer. Never capture the full browser tab, toolbars or account UI.
+      const scale = Math.min(1, Math.sqrt(12000000 / (canvas.width * canvas.height)), 8192 / Math.max(canvas.width, canvas.height));
+      const copy = document.createElement('canvas');
+      copy.width = Math.max(1, Math.round(canvas.width * scale));
+      copy.height = Math.max(1, Math.round(canvas.height * scale));
+      const ctx = copy.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, copy.width, copy.height);
+      const pixels = new Uint32Array(ctx.getImageData(0, 0, copy.width, copy.height).data.buffer);
+      if (!pixels.some(value => value !== pixels[0]))
+        return { error: '当前白板没有可见图形。请等待加载，或缩放、移动画布后重试。' };
+      const png = copy.toDataURL('image/png');
+      if (!png.startsWith('data:image/png;base64,') || png.length > 12 * 1024 * 1024)
+        return { error: '白板图片过大。请缩小浏览器窗口，将内容调整到画布内再试。' };
+      return {
+        provider, url: cleanURL(location.href), title: name, notebook: '', parents: [], tags: [],
+        whiteboard: true, missing: 0, selection: false,
+        html: '<img alt="' + esc(name + '.png') + '" src="' + png + '">',
+      };
+    } catch {
+      return { error: '浏览器无法读取这块画布，可能含受限制的图片。没有迁入其他笔记。' };
+    }
+  }
   // Editors in same-origin frames (including TinyMCE) are part of the page.
   // Never request permissions for cross-origin embeds.
   for (const d of docs) {
@@ -58,20 +120,6 @@ async function captureNote(provider, hosts) {
   if (!root) {
     const candidates = all('div[contenteditable="true"]').filter(usable);
     if (candidates.length === 1 && !candidates[0].matches('[aria-label*="search" i], [role=searchbox]')) root = candidates[0];
-  }
-  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function cleanURL(url) {
-    try {
-      const u = new URL(url, location.href);
-      if (!/^https?:$/.test(u.protocol) || u.username || u.password) return '';
-      // Preserve only known routing identifiers, never signed query strings.
-      let anchor = '';
-      if (u.origin === location.origin) {
-        if (provider === 'evernote') anchor = u.hash.match(/^#\/?notes?\/[a-f0-9-]{32,36}(?=[/?&]|$)/i)?.[0] || '';
-        if (provider === 'youdao') anchor = u.hash.match(/^#\/(?:file|note|folder)(?:\/[a-z0-9_-]+){1,4}(?=[?&]|$)/i)?.[0] || '';
-      }
-      return u.origin + u.pathname + anchor;
-    } catch { return ''; }
   }
   const url = cleanURL(location.href);
   const parents = [];

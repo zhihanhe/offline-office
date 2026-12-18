@@ -1,8 +1,14 @@
 # 小木箱搬家助手
 
-[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.0.0.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.0.0.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
+[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.0.1.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.0.1.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
+
+## 从旧版更新
+
+在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.0.1。刷新笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
 
 ## 第一次使用
+
+网页迁移仍在试用。普通笔记只在模拟网页上验证过，未使用个人账号测试。
 
 1. 在自己的浏览器里登录 Evernote、Notion 或有道云笔记，打开一篇有权限查看和保存的笔记。展开折叠内容，等图片和正文加载完成。
 2. 点击浏览器工具栏的小木箱图标。首次使用时，按浏览器提示允许访问当前网页。小木箱会打开本机收件箱，可以直接编辑、搜索或撤销迁移。
@@ -41,13 +47,17 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 脚本会核对 ZIP 的 SHA-256，调用 Apple 的打包工具，在独立目录中生成工程。在 Xcode 里选择目标、团队和签名后构建。发布还需要相应的开发者证书和分发流程。参见 [Apple 打包文档](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari)。
 
+## 有道白板
+
+在有道网页版打开白板，缩放和移动画布，让要保存的图形全部出现在画布内。选中图形时可先按 Esc 取消选择。点击扩展图标，收件箱里的「有道白板快照」应包含一张 PNG 图片，可在附件区下载。
+
+只保留当前画面。屏幕外的内容不会自动拼接，图片也无法还原成可编辑的图形。画布尚未加载、没有可见图形或浏览器不允许读取像素时，扩展会提示重试。代码不会截取整个标签页。请保留源白板。
+
+![公开版编辑器绘制的测试白板导入到本机收件箱](screenshots/whiteboard.png)
+
 ## 迁移范围
 
-| 来源 | 尝试保留的内容 | 更完整的迁移方式 |
-| --- | --- | --- |
-| Evernote | 当前笔记的标题、正文、待办、可见笔记本名、标签、可读图片和附件 | 按笔记本导出包含标签的 ENEX |
-| 有道云笔记 | 当前笔记的标题、正文、可见文件夹、标签和可读图片、附件 | 导出 YNT 或连同附件一起导入本地文件夹 |
-| Notion | 当前页面、可识别的上级路径、列表和已渲染的表格。只有表格的页面可转成可编辑表格，单元格按文字保留 | 导出包含子页面、文件和完整数据库的 ZIP |
+网页迁移只尝试读取已加载的当前笔记。未使用真实账号核验 Evernote、Notion 和有道的普通网页笔记。需要从文件迁移时，请查看[各平台实测格式与样本](import-checks.md)。
 
 - 网页方式按页面上已加载的内容迁移。无法自动遍历账户、未展开的子页面或整个数据库。虚拟滚动、网页改版、跨域编辑框和受保护的附件都可能造成遗漏。无法识别正文时，可选中要保留的文字再点击图标，或使用「批量迁移」导入导出包。
 - 仅保存可读取的嵌入图片、浏览器允许复制的已解码像素，以及可读取的内嵌数据和同源 Blob 附件。像素副本转成 PNG，动图可能仅保留一帧。每页资源的编码后总量限 12 MiB，画布转换限单张 1200 万像素。普通下载链接保留安全地址或说明，不自动下载远程文件。请核对附件提醒，保留原件。
@@ -72,6 +82,7 @@ node tests/test-extension.cjs --batch
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --batch
 node tests/test-extension.cjs --webkit
+node tests/test-extension.cjs --board --fetch
 ```
 
-Chrome for Testing 和 Edge 测试在隔离配置中触发真实工具栏动作。批量测试在临时副本中预授 Notion 权限，验证按平台筛选和去重。WebKit 测试模拟扩展接口，加载 Safari 包内脚本。所有网站页面均由本机合成，未使用真实用户账号。发布签名版前还需在 Apple 设备验证安装、授权、重启和卸载行为。
+Chrome for Testing 和 Edge 测试在隔离配置中触发真实工具栏动作。批量测试在临时副本中预授 Notion 权限，验证按平台筛选和去重。WebKit 测试模拟扩展接口，加载 Safari 包内脚本。普通笔记使用合成网页。有道白板测试用隔离的本地外层页面加载经校验的有道公开版编辑器，未使用真实用户账号。发布签名版前还需在 Apple 设备验证安装、授权、重启和卸载行为。

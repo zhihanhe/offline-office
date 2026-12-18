@@ -1,4 +1,4 @@
-/* Evernote ENEX and the safe subset of HTML shared by exported notebooks. */
+/* Evernote ENEX and the safe subset of HTML shared by page importers. */
 (function () {
   const N = Zen.notes, value = N.value;
   const meta = (root, key) => Array.from(root.querySelectorAll('meta[name]'))

@@ -4,7 +4,10 @@
 (function () {
   const N = Zen.notes = {};
   N.providers = { evernote: 'Evernote', youdao: '有道云笔记', notion: 'Notion' };
-  N.native = path => /\.(enex|ynt|ynote|note|zip)$/i.test(path);
+  // The picker, drag-and-drop and the general file importer share these rules.
+  N.formats = { evernote: ['.enex'], youdao: ['.note'], notion: ['.zip', '.md', '.csv', '.html'] };
+  N.accepts = (provider, path) => N.formats[provider].some(ext => path.toLowerCase().endsWith(ext));
+  N.native = path => N.accepts('evernote', path) || N.accepts('youdao', path) || /\.zip$/i.test(path);
   N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');
   N.dir = path => path.split('/').slice(0, -1).join('/');
   N.child = (el, tag) => Zen.xKids(el, tag)[0];
@@ -98,27 +101,39 @@
     return { path: displayPath, size, selected: false, doc, notes: [...d.warnings] };
   };
 
-  // Every parser emits the same review rows. Resolve sibling attachments only
-  // from files included in this selection. Never search another archive.
+  // Never silently switch providers on a provider-specific tab.
   N.scan = async function* (items, mode, notebook, cancelled) {
     const other = [];
     for await (const item of items) {
       if (cancelled()) return;
       const { path, file } = item;
       if (!file || /(^|\/)(~\$|\.)/.test(path)) { yield await Zen.migration.inspect(item); continue; }
-      if (mode === 'notion') { other.push(item); continue; }
-      try {
-        if (/\.enex$/i.test(path)) yield* N.enex(item, notebook, cancelled);
-        else other.push(item);
-      } catch (e) { yield N.failure(path, e, file.size); }
+      if (mode === 'files' || mode === 'evernote') {
+        if (N.accepts('evernote', path)) {
+          try { yield* N.enex(item, notebook, cancelled); }
+          catch (e) { yield N.failure(path, e, file.size); }
+          continue;
+        }
+        if (mode === 'evernote') {
+          yield N.failure(path, 'Evernote 仅接收 .enex 文件。其他文档请在「本地文件」中导入。', file.size);
+          continue;
+        }
+      }
+      other.push(item);
     }
     if (mode === 'notion' || (mode === 'files' && Zen.notion.detect(other) && other.some(f => f.path.includes('/')))) {
       yield* Zen.notion.scan(other, cancelled);
-    } else if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
-      yield* N.folder(other, mode, notebook, '', cancelled);
-    } else for (const item of other) {
+    } else if (mode === 'youdao' || other.some(f => N.accepts('youdao', f.path))) {
+      yield* N.youdaoFiles(other, mode, notebook, cancelled);
+    } else yield* N.localFiles(other, cancelled);
+  };
+  N.localFiles = async function* (items, cancelled) {
+    const archives = [];
+    for (const item of items) {
       if (cancelled()) return;
-      yield await Zen.migration.inspect(item);
+      if (/\.zip$/i.test(item.path)) archives.push(item);
+      else yield await Zen.migration.inspect(item);
     }
+    if (archives.length) yield* Zen.notion.scan(archives, cancelled);
   };
 })();

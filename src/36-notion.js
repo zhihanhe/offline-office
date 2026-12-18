@@ -12,7 +12,7 @@
   const guid = s => s.match(uuid)?.[1].replaceAll('-', '').toLowerCase();
   const title = s => s.replace(uuid, '').replace(/[ _-]+$/, '').trim() || s;
   const token = s => encodeURIComponent(s.normalize('NFC')).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16));
-  const source = s => /\.(md|markdown|html?|csv)$/i.test(s) && !assetDir.test(s);
+  const source = s => /\.(md|html|csv)$/i.test(s) && !assetDir.test(s);
   const identified = path => source(path) && guid(N.base(path));
   const isURL = path => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path);
   const notionURL = /^(?:https?:)?\/\/(?:[\w-]+\.)*(?:notion\.so|notion\.site|notion\.com)\//i;
@@ -179,10 +179,17 @@
     // Selecting an unzipped export adds an outer directory to every browser
     // path. Keep it in the report but out of page identities and relative links.
     const root = items[0]?.path.split('/')[0];
-    if (root && !guid(root) && (!archive || /^(?:Export|Notion)/i.test(root)) &&
-        items.every(item => item.path.startsWith(root + '/'))) {
+    const wrapper = root && (/^Export(?:Block)?-[a-f0-9-]{32,36}$/i.test(root) ||
+      (!guid(root) && (!archive || /^(?:Export|Notion)/i.test(root) || /_files$/i.test(root))));
+    if (wrapper && items.every(item => item.path.startsWith(root + '/'))) {
       archive = archive ? archive + '/' + root : root;
       items = items.map(item => ({ ...item, path: item.path.slice(root.length + 1) }));
+    }
+    // Notion adds a workspace directory listing, not another user page.
+    if (items.some(i => identified(i.path))) {
+      const listing = items.find(i => i.path === 'index.html');
+      if (listing && /<ul\b[^>]*\bid=["']id::/i.test(await listing.file.slice(0, 8192).text()))
+        items = items.filter(i => i !== listing);
     }
     const show = path => archive ? archive + '/' + path : path;
     const idx = index(items), used = new Set(), entries = [], parts = new Map(), orphan = new Map();
@@ -202,8 +209,10 @@
       }
       entries.push(entry);
     }
-    if (!entries.length) {
-      yield N.failure(archive || items[0]?.path || 'Notion', '没有找到 Notion 页面或数据库，请导出 Markdown 和 CSV，或 HTML。');
+    // A ZIP of arbitrary HTML/Markdown documents is not evidence of a Notion export.
+    // An ID may also be present on an exported HTML article rather than its filename.
+    if (!entries.some(entry => entry.id)) {
+      yield N.failure(archive || items[0]?.path || 'Notion', '未识别到 Notion 页面或数据库 ID。请保留导出时的文件名和目录。普通文档请通过「本地文件」导入。');
       return;
     }
     for (const entry of entries) {

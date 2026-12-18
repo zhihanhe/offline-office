@@ -1,0 +1,62 @@
+[
+  {
+    "repo": "laurent22/joplin",
+    "ref": "fa452cfadd7e7a9cc287aaf1afc88e4fc11f0e3e",
+    "path": "packages/app-cli/tests/enex_to_md/linked_notes.enex",
+    "sha256": "aed5519bb28db6a56e47c094ab9993fe226223b66cd88a4a9c149a64c7df2e5f"
+  },
+  {
+    "repo": "laurent22/joplin",
+    "ref": "fa452cfadd7e7a9cc287aaf1afc88e4fc11f0e3e",
+    "path": "packages/app-cli/tests/enex_to_md/resource_filename_with_colons.enex",
+    "sha256": "02a0a559999bd16ae18159d6565ecf4c9aba9ef46b6982cc80cb352fc042043c"
+  },
+  {
+    "repo": "akosbalasko/yarle",
+    "ref": "1ab3ef4a71ad337b13f366473fbc8376c86757ee",
+    "path": "test/data/test-noteWithTags.enex",
+    "sha256": "bdc65e8c280819ffe7ec76447f5d8bfc4687f033c2191bdf45ce3672dd72830a"
+  },
+  {
+    "repo": "akosbalasko/yarle",
+    "ref": "1ab3ef4a71ad337b13f366473fbc8376c86757ee",
+    "path": "test/data/test-pdfAttachment.enex",
+    "sha256": "c30358950631b9f45049a125fa2b0b5da12c4d68d8df9a5a403a9338e29de2fe"
+  },
+  {
+    "repo": "akosbalasko/yarle",
+    "ref": "1ab3ef4a71ad337b13f366473fbc8376c86757ee",
+    "path": "test/data/test-textWithImage.enex",
+    "sha256": "8dfdaad5bb89a821ec419173eac4cba3a37629371b2ce80feb0f80b4c2bdd2ba"
+  },
+  {
+    "repo": "obsidianmd/obsidian-importer",
+    "ref": "fa9444a188459f227b07ec121ad03d26bd6b301a",
+    "path": "tests/notion/notion-testspace.zip",
+    "sha256": "3e49090db25ca38711c9348e4de8ed028d4e64959b12e56dc72b69a7b585705b"
+  },
+  {
+    "repo": "obsidianmd/obsidian-importer",
+    "ref": "fa9444a188459f227b07ec121ad03d26bd6b301a",
+    "path": "tests/notion/Notion.Test.Export.zip",
+    "sha256": "a06578083dfcba698171061e79814f2756756442dbb18c0ba407a5cc0bab8ad2"
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy-Collab",
+    "ref": "be5aa89b4aeafd4e7159e92b86784c02caaa85ce",
+    "path": "collab/tests/importer/asset/all_md_files.zip",
+    "sha256": "f30893ab85891d23e43f13ca2b7e250b29c448ff818a6a098b68de7ebdc7e01c"
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy-Collab",
+    "ref": "be5aa89b4aeafd4e7159e92b86784c02caaa85ce",
+    "path": "collab/tests/importer/asset/multi_part_zip.zip",
+    "sha256": "685ce16f8260d3c94548006bc0ea666c9bd7d5169596b31511552f2f38f4e1b9"
+  },
+  {
+    "repo": "DeppWang/youdaonote-pull",
+    "ref": "795375b0b0df7c341a5c74b8842b2d0572bd290b",
+    "path": "test/test.note",
+    "sha256": "361f2d0aaf9de83017cc848d0933f13f914812f230e9ceb9ddeba1c12666cf6b"
+  }
+]

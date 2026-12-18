@@ -1,7 +1,7 @@
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.0.0';
+  const version = '1.0.1';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -21,7 +21,7 @@
 
   Zen.openExtensions = () => {
     if (document.querySelector('dialog[open]')) return;
-    const dlg = Zen.extensionPanel('小木箱搬家助手', '单篇一键搬入，也可以一次收下多个标签页。');
+    const dlg = Zen.extensionPanel('小木箱搬家助手', '网页迁移试用版 · 未在真实登录账号下验证');
     const ua = navigator.userAgent;
     const tabs = el('div', { class: 'extension-tabs', role: 'group', 'aria-label': '选择浏览器' });
     const guide = el('section', { class: 'extension-guide' });
@@ -52,15 +52,18 @@
           el('div', { class: 'extension-address' }, el('code', null, url), copy)),
         el('li', null, '开启「开发者模式」，点「加载已解压的扩展程序」，选择含 manifest.json 的文件夹。'),
         el('li', null, '在工具栏的扩展菜单里固定小木箱。打开笔记，点击小木箱图标。'));
+        guide.append(el('details', { class: 'extension-upgrade' },
+          el('summary', null, '已经装过旧版？查看更新步骤'),
+          el('p', null, '先在旧收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原扩展文件夹并覆盖同名文件，再到上面的地址点小木箱的「重新加载」。刷新笔记网页后再试。请勿先卸载旧版。')));
       }
     }
     for (const name of ['Chrome', 'Edge', 'Safari']) {
       tabs.append(el('button', { onclick: () => show(name) }, name));
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
-    dlg.append(el('p', { class: 'extension-lead' }, '支持 Evernote、Notion 和有道云笔记。笔记在扩展的本地收件箱打开，无需上传到本站。'),
+    dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，点击工具栏的小木箱。Evernote、Notion 和有道的普通笔记仅用模拟网页测试。有道白板只保存可见画布的 PNG 图片，请先缩放到能看到全部图形。'),
       tabs, guide,
-      el('footer', null, el('b', null, '搬迁范围'), '　仅限已加载的正文和可读取的附件。多篇可在扩展里点「从网页迁移」。整本笔记、未展开的子页面和完整数据库请用「批量迁移」。',
+      el('footer', null, el('b', null, '搬迁范围'), '　仅限已加载的正文和可读取的附件。多篇可在扩展里点「从网页迁移」。已用公开文件核验的格式请看「批量迁移」。',
         el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };

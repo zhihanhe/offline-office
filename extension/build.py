@@ -46,7 +46,7 @@ for platform in ("chromium", "safari"):
     manifest = {
         "manifest_version": 3,
         "name": "小木箱搬家助手",
-        "description": "将 Evernote、Notion 或有道云笔记中已打开的笔记迁入本机小木箱，离线编辑、保存。",
+        "description": "网页迁移试用版。有道白板保存当前视图。普通笔记仅用模拟网页测试，未在真实登录账号下验证。",
         "version": version,
         "icons": icons,
         "action": {"default_title": "迁移当前笔记到小木箱", "default_icon": icons},

@@ -15,6 +15,7 @@
     d.note.tags = clip.tags;
     d.note.sourceUrl = clip.url;
     d.note.clip = { selection: clip.selection, missing: clip.missing };
+    if (clip.whiteboard) d.note.clip.whiteboard = true;
     if (clip.provider === 'notion') {
       const key = notionKey(clip.url);
       d.note.notion = { key, parents: clip.parents.map(p => ({ key: notionKey(p.url), name: p.name })).filter(p => p.key !== key) };
@@ -77,6 +78,7 @@
         } else {
           if (result.id) Zen.open(result.id);
           Zen.toast(result.duplicate ? '这篇笔记已经迁入，已打开原文档' :
+            item.value.whiteboard ? '已保存白板当前视图 · PNG 图片' :
             '已迁入本机收件箱' + (result.missing ? ' · 部分附件需要核对' : ''));
         }
       }
@@ -88,7 +90,7 @@
   // release new grants in finally, and avoid the unrestricted tabs permission.
   Zen.openExtensions = (hint = '') => {
     if (document.querySelector('dialog[open]')) return;
-    const dlg = Zen.extensionPanel('从网页迁移', '当前窗口 · 只读取已打开的笔记');
+    const dlg = Zen.extensionPanel('从网页迁移', '试用版 · 未在真实登录账号下验证');
     const buttons = el('div', { class: 'extension-download' });
     const status = el('p', { role: 'status', 'aria-live': 'polite' });
     const failures = el('ol');
@@ -154,7 +156,7 @@
     dlg.append(el('p', { class: hint && hint !== openNoteHint ? 'extension-warning' : 'extension-lead' }, hint || openNoteHint),
       el('p', { class: 'extension-lead' }, '一次搬多篇，先在本窗口分别打开，再选择平台。允许访问该平台后，扩展会读取匹配的标签页，结束时尝试收回本次新增的网站权限。'),
       buttons, status, failures, stop,
-      el('footer', null, '只迁入已加载的内容。整本笔记、完整数据库和原始附件请用「批量迁移」导入导出包。',
+      el('footer', null, '有道白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。普通网页笔记仅用模拟页面测试。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :
           '资料仅保存在当前浏览器的扩展中。卸载或换电脑前请点击「保存」备份 HTML。')));

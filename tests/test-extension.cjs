@@ -77,6 +77,7 @@ async function run() {
       p.on('console', msg => { if (/Content Security Policy/i.test(msg.text())) errors.push(msg.text()); });
     });
     ctx.setDefaultTimeout(7500);
+    const board = process.argv.includes('--board') && require('./youdao-board.cjs').prepare(dir);
     await ctx.route('**/*', r => {
       const url = r.request().url();
       if (!/^https?:/.test(url)) return r.continue();
@@ -85,6 +86,7 @@ async function run() {
         if (pathName === '/') return r.fulfill({ path: process.env.SITE_HTML || path.resolve(__dirname, '../offline-office.html'), contentType: 'text/html; charset=utf-8' });
         if (webKit && /^\/[\w.]+$/.test(pathName)) return r.fulfill({ path: path.join(safari.d, pathName) });
       }
+      if (board && url.startsWith('https://note.youdao.com/')) return board.serve(r);
       const fixture = fixtures.find(([u]) => u === url);
       if (!fixture) { traffic.push(url); return r.abort(); }
       return r.fulfill({ body: '<!doctype html><meta charset="utf-8"><nav>SECRET</nav>' + fixture[1], contentType: 'text/html; charset=utf-8' });
@@ -143,6 +145,13 @@ async function run() {
       };
     }
 
+    if (board) {
+      await board.check(source, press, library);
+      assert.deepEqual(traffic, []);
+      assert.deepEqual(errors, []);
+      console.log('PASS Youdao Excalidraw editor, matching PNG, blank-board rejection, deduplication, offline reopen');
+      return;
+    }
     for (let index = 0; index < 4; index++) {
       await show(index);
       const created = !library && ctx.waitForEvent('page');

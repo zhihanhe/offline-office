@@ -91,8 +91,8 @@ html = {
 }
 (root / '网页.zip').write_bytes(zipped(html))
 (root / '坏包.zip').write_bytes(zipped({'../escape.md': 'must not be imported'}))
-(root / '附录.zip').write_bytes(zipped({'手册.md': '# 手册\n\n[下载素材](手册/附件/素材.zip)',
+(root / '附录.zip').write_bytes(zipped({'手册 000000000000000000000000000000ca.md': '# 手册\n\n[下载素材](手册/附件/素材.zip)',
                                       '手册/附件/素材.zip': zipped({'不是页面.md': '原样保留'})}))
 
-(root / '部分损坏.zip').write_bytes(zipped({'预约_all.csv': 'Name,Date\n"Café,event',
-                                           '预约.csv': records([['Name', 'Date'], ['咖啡馆', '周六']])}))
+(root / '部分损坏.zip').write_bytes(zipped({'预约 000000000000000000000000000000cb_all.csv': 'Name,Date\n"Café,event',
+                                           '预约 000000000000000000000000000000cb.csv': records([['Name', 'Date'], ['咖啡馆', '周六']])}))

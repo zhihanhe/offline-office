@@ -9,7 +9,7 @@
     return doc;
   };
 
-  const EXT_ACCEPT = '.enex,.ynt,.note,.ynote,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
+  const EXT_ACCEPT = '.enex,.note,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
   const blockValid = b => record(b) &&
     (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&

@@ -38,3 +38,6 @@
 }
 
 .extensions [hidden] { display: none; }
+.extension-upgrade { margin-top: 12px; font-size: 13px; }
+.extension-upgrade summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.extension-upgrade p { padding: 6px 0; }

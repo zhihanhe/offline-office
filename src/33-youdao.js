@@ -1,5 +1,4 @@
-/* Youdao document formats. Convert only recognized text and resource fields.
-   The numeric keys are the on-disk aliases used by compressed node trees. */
+/* Youdao XML notes and shared text helpers for Notion Markdown. */
 (function () {
   const N = Zen.notes, value = N.value;
   const string = v => typeof v === 'string' ? v.trim() : '';
@@ -8,7 +7,7 @@
   const heading = level => 'h' + Math.min(3, Math.max(1, parseInt(String(level).replace(/^h/, '')) || 1));
   N.metadata = (d, meta) => {
     if (!meta || typeof meta !== 'object') return;
-    d.name ||= string(meta.title) || string(meta.fileName).replace(/\.(note|ynote|md|html?)$/i, '');
+    d.name ||= string(meta.title) || string(meta.fileName).replace(/\.(note|md|html?)$/i, '');
     d.note.notebook ||= string(meta.notebook?.name) || string(meta.notebook) || string(meta.notebookName) || string(meta.folder);
     const tags = meta.tags || meta.tagNames || meta.tag;
     if (Array.isArray(tags)) d.note.tags.push(...tags.map(t => string(t?.name) || string(t)));
@@ -51,7 +50,9 @@
     value(node, 'resource-id') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
   N.youdaoXML = async (d, root) => {
     const head = N.child(root, 'head'), body = N.child(root, 'body');
-    if (root.localName !== 'note' || !body) throw new Error('无法识别有道笔记 XML 结构。');
+    if (root.localName !== 'note' || root.namespaceURI !== 'http://note.youdao.com' ||
+        root.getAttribute('schema-version') !== '1.0.3' || !body)
+      throw new Error('只验证过有道 XML 1.0.3 的 .note 文件，请核对原件。');
     for (const el of [root, head].filter(Boolean)) {
       const tags = [...Zen.xKids(el, 'tag'), ...Zen.xKids(N.child(el, 'tags'), 'tag')].map(n => n.textContent);
       const field = key => value(el, key) || el.getAttribute(key);
@@ -94,66 +95,6 @@
       } else if (tag !== 'para') d.warnings.add('部分特殊内容可能未还原');
       N.text(d, kind, xmlRuns(el), extra);
       for (const a of el.querySelectorAll('attachment,image')) await N.media(d, xmlRef(a), value(a, 'file-name'));
-    }
-  };
-
-  const kids = node => node[5] || node.nodes || [];
-  const props = node => node[4] || node.data || {};
-  const type = node => node[6] || node.name || node.type || '';
-  const reference = p => p.u || p.url || p.hf || p.href || p.ri || p.resourceId || p.sr || p.source || '';
-  const media = /^(im|image|a|at|attachment|file|audio|video|hw|handwriting)$/;
-  function runsOf(node, style = {}) {
-    const href = reference(props(node));
-    if (href) style = { ...style, ...styleFor(type(node), href) };
-    const leaves = node[7] || node.leaves || (node.text != null || node[8] != null ? [node] : []);
-    const runs = leaves.map(leaf => {
-      const run = { text: String(leaf[8] ?? leaf.text ?? ''), ...style };
-      for (const mark of leaf[9] || leaf.marks || []) Object.assign(run, styleFor(mark[2] || mark.type, reference(props(mark))));
-      return run;
-    });
-    for (const child of kids(node)) if (!media.test(type(child))) runs.push(...runsOf(child, style));
-    return runs;
-  }
-  const plain = node => runsOf(node).map(r => r.text).join('');
-  async function jsonMedia(d, node) {
-    const p = props(node), name = string(p.fn || p.fileName || p.name);
-    const resource = p.re || p.resource || {};
-    const ref = string(reference(p)) || string(reference(resource)) || string(resource) || name;
-    await N.media(d, ref, name || plain(node), /^(im|image|hw|handwriting)$/.test(type(node)));
-  }
-  async function nestedMedia(d, node) {
-    for (const child of kids(node)) {
-      if (media.test(type(child))) await jsonMedia(d, child);
-      else await nestedMedia(d, child);
-    }
-  }
-  N.youdaoJSON = async (d, obj) => {
-    const root = obj.document || obj.value?.document || obj;
-    N.metadata(d, obj); N.metadata(d, props(root));
-    if (!Array.isArray(root[5] || root.nodes)) throw new Error('无法识别有道笔记 JSON 结构。');
-    if (typeof root[3] === 'string' || typeof root.id === 'string') d.note.guid = root[3] || root.id;
-    for (const node of kids(root)) {
-      const tag = type(node), p = props(node), extra = {};
-      if (media.test(tag)) { await jsonMedia(d, node); continue; }
-      if (tag === 'hr' || tag === 'horizontal-line') { N.block(d, 'divider'); continue; }
-      if (tag === 't' || tag === 'table') {
-        const rows = kids(node).map(r => kids(r).map(plain)).filter(r => r.length);
-        if (rows.length) N.block(d, 'table', { rows, header: true });
-        else d.warnings.add('表格无法完整还原，请核对原件');
-      } else if (tag === 'cd' || tag === 'code') {
-        N.text(d, 'code', [{ text: kids(node).map(plain).join('\n') || plain(node) }], { lang: string(p.la || p.language) });
-      } else {
-        let kind = 'p';
-        if (/^(h|heading)$/.test(tag)) kind = heading(p.l || p.level);
-        else if (/^(q|quote)$/.test(tag)) kind = 'quote';
-        else if (/^(td|todo)$/.test(tag) || p.lt === 'todo') { kind = 'todo'; extra.checked = checked(p.c ?? p.checked); }
-        else if (/^(l|ul|ol|list-item|ordered-list|unordered-list)$/.test(tag)) {
-          kind = p.lt === 'ordered' || tag === 'ol' || tag === 'ordered-list' ? 'number' : 'bullet';
-          extra.indent = Math.min(8, Math.max(0, Number(p.ll || p.level) - 1 || 0));
-        } else if (tag && !/^(p|paragraph|block|text|0)$/.test(tag)) d.warnings.add('部分特殊内容可能未还原');
-        N.text(d, kind, runsOf(node), extra);
-      }
-      await nestedMedia(d, node);
     }
   };
 

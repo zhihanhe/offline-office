@@ -31,6 +31,7 @@
     if (n.clip && typeof n.clip === 'object') {
       const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
       header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
+        n.clip.whiteboard ? '有道白板快照 · 仅保存当前可见画布，图形不可分别编辑' :
         n.clip.selection ? '网页迁移 · 仅所选文字' : '网页迁移 · 仅含已加载内容',
         missing ? ' · ' + missing + ' 项资源未保存，请回原页面核对' : '',
         n.notion && typeof n.sourceUrl === 'string' && /^https:\/\//i.test(n.sourceUrl) ?

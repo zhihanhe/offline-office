@@ -1,4 +1,5 @@
 /* Notion export navigation and database actions. */
+.notion-tip a { color: var(--accent); text-underline-offset: 3px; }
 .notion-tip { color: var(--ink-2); font-size: 13px; line-height: 1.6; margin: 14px 0 0; }
 .notion-node { display: flex; align-items: center; margin-bottom: 1px; }
 .notion-node .nav-item { flex: 1; min-width: 0; padding: 0 7px; gap: 7px; height: 33px; margin: 0; font-size: 13px; }

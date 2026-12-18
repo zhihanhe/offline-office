@@ -1,0 +1,43 @@
+# 笔记迁移的实测范围
+
+[打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/) · [更新浏览器扩展](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1)
+
+下表记录小木箱在公开样本上核对过的内容。样本来自第三方开源项目，不能代表所有客户端版本。每组测试都经过文件选择、迁移预检、确认写入、保存 HTML 和断网重开。对照原文件检查时，还应留意预检清单里的「需核对」。
+
+| 入口 | 公开样本 | 已检查的内容 | 限制 |
+| --- | --- | --- | --- |
+| Evernote | [Joplin](https://github.com/laurent22/joplin/tree/fa452cfadd7e7a9cc287aaf1afc88e4fc11f0e3e/packages/app-cli/tests/enex_to_md) 和 [Yarle](https://github.com/akosbalasko/yarle/tree/1ab3ef4a71ad337b13f366473fbc8376c86757ee/test/data) 的 5 个 ENEX 文件 | 11 篇笔记。默认识别出 1 篇重复。选择保留副本后核对标题、标签、部分正文和 3 个内嵌资源的字节。 | 样本有内部链接和空正文提示。文件内没有笔记本名时改用文件名。|
+| 有道云笔记 | [youdaonote-pull 的 test.note](https://github.com/DeppWang/youdaonote-pull/blob/795375b0b0df7c341a5c74b8842b2d0572bd290b/test/test.note) | 1 篇 XML 1.0.3 笔记，核对了标题层级、列表文字和粗体。 | 样本中的远程图片未下载。未验证整库、标签和附件还原，也没有依据说明当前客户端一定能直接导出此文件。 |
+| Notion 的 Markdown 和 CSV | [Obsidian Importer 导出包](https://github.com/obsidianmd/obsidian-importer/blob/fa9444a188459f227b07ec121ad03d26bd6b301a/tests/notion/Notion.Test.Export.zip) | 278 个 Markdown 页面和 1 个数据库。逐格对照全部记录与导出视图两份 CSV，全部记录有 269 行、5 列。 | 表格保留导出时的值，不重建公式、动态视图、权限或关联逻辑。 |
+| Notion 的层级 | [AppFlowy 的导入样本](https://github.com/AppFlowy-IO/AppFlowy-Collab/tree/be5aa89b4aeafd4e7159e92b86784c02caaa85ce/collab/tests/importer/asset) | 一份单页样本和另一份含 79 页、12 个数据库的导出包。检查了多级父路径。 | 部分链接目标或附件没有包含在导出包中，请检查提示。 |
+| Notion 的 HTML | [Obsidian Importer HTML 包](https://github.com/obsidianmd/obsidian-importer/blob/fa9444a188459f227b07ec121ad03d26bd6b301a/tests/notion/notion-testspace.zip) | 4 个页面，核对了 3 个子页面的归属和 5 个本地 JPG 文件的文件名与字节。 | 原页面中的文件链接保留为附件。在线图片不会自动下载。 |
+
+## 官方导出说明
+
+- [Evernote 桌面端导出](https://help.evernote.com/hc/en-us/articles/209005557-Export-Notes-and-Notebooks-as-ENEX-or-HTML)列出 ENEX 和 HTML。小木箱的 Evernote 入口只接收经样本验证的 ENEX。
+- [Notion 导出说明](https://www.notion.com/zh-cn/help/export-your-content)列出不同导出方式。请保留 ZIP 或解压后的目录结构、原文件名和页面 ID。小木箱会跳过已识别的工作区索引，避免重复计入页面数。
+- [有道 Windows 更新日志](https://note.youdao.com/help-center/changelog_windows.html)提到导出功能，没有给出本项目可依赖的完整备份格式规范。小木箱只读取已核对的有道 XML 1.0.3 结构。普通 HTML、Markdown 文档请在「本地文件」中导入。
+
+ZIP 是容器。任意压缩包不会直接作为某个平台的备份导入。只有识别到相应的页面或数据库标识，才会按 Notion 导出包处理。
+
+## 网页与白板
+
+浏览器扩展的普通网页笔记使用模拟页面测试，未用真实登录账号验证。文件导入的结果不代表网页迁移效果。
+
+白板单独使用[有道公开的 Excalidraw 编辑器](https://note.youdao.com/excalidraw/index.html?readonly=false&platform=web)测试。测试把经过校验的编辑器放入本地构造的同源页面，在无账号、断网的浏览器中绘制矩形、文字和椭圆。Chrome for Testing 和 Edge 触发工具栏动作，WebKit 使用模拟扩展接口。测试核对了画布像素、标题、原文链接、空白画布拦截、去重和离线重开。尚未验证 Safari 原生安装或有道私人账号页面。
+
+白板只保存当前可见画布的 PNG 图片。请先缩放到能看到全部图形。超过 1200 万像素或任一边超过 8192 像素时会按比例缩小。图形不可单独编辑。详见[扩展说明](extensions.md)。
+
+## 复核方法
+
+[文件样本清单](../tests/import-samples.json)固定了上游仓库、提交、路径和 SHA-256。[白板资源清单](../tests/youdao-board-assets.json)记录公开编辑器文件的 SHA-256。仓库不附带这些第三方文件。以下测试仅在开发者主动传入 `--fetch` 时下载文件，校验失败即停止。导入阶段保持离线。
+
+```sh
+python3 extension/build.py
+node tests/test-public-imports.cjs --fetch
+node tests/test-extension.cjs --board --fetch
+EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --board --fetch
+node tests/test-extension.cjs --webkit --board --fetch
+```
+
+也可使用 `SAMPLE_DIR` 或 `BOARD_DIR` 指定已有的校验样本，省略 `--fetch`。其他测试中的自制文件只用于检测边界条件，不作为平台格式的证明。
