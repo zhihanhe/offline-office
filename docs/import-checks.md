@@ -34,6 +34,18 @@ Chrome for Testing 和 Edge 的工具栏测试核对了中文标题、分段、�
 
 白板只保存当前可见画布的 PNG 图片。请先缩放到能看到全部图形。超过 1200 万像素或任一边超过 8192 像素时会按比例缩小。图形不可单独编辑。详见[扩展说明](extensions.md)。
 
+## 有道个人库迁移
+
+扩展使用有道网页的只读操作。对照了[有道网页版](https://note.youdao.com/web/)使用的目录分页、文件元数据和资源路径，以及第三方工具 [youdaonote-pull 的读取流程](https://github.com/DeppWang/youdaonote-pull/blob/795375b0b0df7c341a5c74b8842b2d0572bd290b/core/api.py)。这些网页接口可能变化。没有验证个人账号当前能否得到相同响应，也没有使用用户的登录资料或笔记链接。
+
+[自动测试](../tests/test-youdao-library.cjs)对 [XML 文件](https://github.com/DeppWang/youdaonote-pull/blob/795375b0b0df7c341a5c74b8842b2d0572bd290b/test/test.note)和[压缩字段的 JSON 笔记样本](https://github.com/DeppWang/youdaonote-pull/blob/795375b0b0df7c341a5c74b8842b2d0572bd290b/test/test.json)核对 SHA-256，再把它们与自建笔记放入本地模拟的分页目录。浏览器不访问真实有道账号或服务器。JSON 样本只用来验证整库读取时的正文转换，本地文件入口仍只接收已核验的 XML 1.0.3 笔记。
+
+Chrome for Testing 和 Edge 使用打包脚本，在隔离副本预授有道网站权限。WebKit 模拟扩展接口，未验证 Mac 上 Safari 的安装和授权。结果如下。
+
+- 一个有道标签页，4 个文件夹（含根目录和空目录），排除已删除条目后发现 9 个文件。新增 7 份，1 份已加密被跳过，1 份模拟无权限读取失败。3 份因第三方图片或附件缺失标记需核对。
+- 逐字节核对 6 个本地附件，包括元数据中单独列出的附件。断言没有向外部图片站点发请求，也没有把模拟校验值写入文档和报告。
+- 验证未登录、登录失效、分页、同名文档、层级筛选、停止后重开、重复迁移保留本地编辑，以及保存 HTML 后离线重开。未验证大规模账号容量、全部特殊内容或真实服务的下载限制。
+
 ## 复核方法
 
 [文件样本清单](../tests/import-samples.json)固定了上游仓库、提交、路径和 SHA-256。[有道普通笔记资源清单](../tests/youdao-note-assets.json)和[白板资源清单](../tests/youdao-board-assets.json)记录公开编辑器文件的 SHA-256。仓库不附带这些第三方文件。以下测试仅在开发者主动传入 `--fetch` 时下载文件，校验失败即停止。导入阶段保持离线。
@@ -41,6 +53,9 @@ Chrome for Testing 和 Edge 的工具栏测试核对了中文标题、分段、�
 ```sh
 python3 extension/build.py
 node tests/test-public-imports.cjs --fetch
+node tests/test-youdao-library.cjs --fetch
+EXT_BROWSER=/path/to/msedge node tests/test-youdao-library.cjs --fetch
+node tests/test-youdao-library.cjs --webkit --fetch
 node tests/test-extension.cjs --youdao --fetch
 node tests/test-extension.cjs --youdao --batch --fetch
 EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --youdao --fetch
@@ -50,4 +65,4 @@ EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --board --fetch
 node tests/test-extension.cjs --webkit --board --fetch
 ```
 
-也可使用 `SAMPLE_DIR`、`YOUDAO_DIR` 或 `BOARD_DIR` 指定已有的校验样本，省略 `--fetch`。其他测试中的自制文件只用于检测边界条件，不作为平台格式的证明。
+也可使用 `SAMPLE_DIR`、`WHOLE_DIR`、`YOUDAO_DIR` 或 `BOARD_DIR` 分别指定文件导入、整库迁移、普通编辑器或白板的校验样本，省略 `--fetch`。自制文件只用于验证程序行为，不作为平台格式的证明。

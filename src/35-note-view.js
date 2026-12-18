@@ -16,8 +16,9 @@
   N.header = doc => {
     const n = doc.note;
     const header = el('section', { class: 'note-header', 'aria-label': '原笔记信息' });
+    const ydFolder = Array.isArray(n.youdao?.parents) && n.youdao.parents.at(-1);
     const source = el('div', { class: 'note-source' }, el('button', {
-      title: '查看笔记本', onclick: () => Zen.library.select('book:' + n.notebook, doc.id),
+      title: ydFolder ? '查看来源文件夹' : '查看笔记本', onclick: () => Zen.library.select(ydFolder ? 'yd:' + ydFolder : 'book:' + n.notebook, doc.id),
     }, Zen.icons.book(), n.notebook), el('span', null, N.providers[n.provider]));
     if (n.updated || n.created) {
       const dates = [n.created && '创建于 ' + date(n.created), n.updated && '更新于 ' + date(n.updated)].filter(Boolean);
@@ -28,6 +29,11 @@
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (ydFolder && (n.youdao.original || n.youdao.issues?.length)) {
+      header.append(el('div', { class: 'note-clip-info warning' },
+        n.youdao.original ? '已将文件保存在下方附件中。' : '',
+        n.youdao.issues?.length ? '部分内容需要核对，请保留有道原件。' : ''));
+    }
     if (n.clip && typeof n.clip === 'object') {
       const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
       header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },

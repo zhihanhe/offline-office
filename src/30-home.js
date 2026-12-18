@@ -23,12 +23,55 @@
   const isStar = doc => doc.favorite === true;
   const state = { filter: 'all', query: '', sort: 'default', reading: false, focus: false };
   const byName = new Intl.Collator('zh-CN', { numeric: true });
+  const ydFolded = new Set();
+  function youdaoTree(ws, tree, view) {
+    if (!Array.isArray(ws.youdaoFolders)) return;
+    const nodes = new Map(), root = [];
+    for (const f of ws.youdaoFolders) {
+      if (!f || typeof f.name !== 'string' || typeof f.id !== 'string' || !f.id) continue;
+      nodes.set(f.id, { ...f, children: [], count: 0 });
+    }
+    for (const node of nodes.values()) (nodes.get(node.parentId)?.children || root).push(node);
+    for (const doc of ws.docs) {
+      const path = doc.note?.youdao?.parents;
+      if (Array.isArray(path)) for (const id of path) if (nodes.has(id)) nodes.get(id).count++;
+    }
+    const render = (list, target, depth) => {
+      if (depth > 100) return;
+      for (const { id, name, children, count } of list.sort((a, b) => byName.compare(a.name, b.name))) {
+        const row = el('div', { class: 'notion-node', style: { paddingLeft: Math.min(depth, 6) * 12 + 'px' } });
+        const btn = view('yd:' + id, 'folder', count, name);
+        btn.setAttribute('aria-label', name);
+        target.append(row);
+        if (children.length) {
+          const branch = el('div');
+          const toggle = el('button', { class: 'notion-fold' }, svg('M9 6l6 6-6 6'));
+          const draw = () => {
+            branch.hidden = ydFolded.has(id);
+            toggle.setAttribute('aria-expanded', String(!branch.hidden));
+            toggle.setAttribute('aria-label', (branch.hidden ? '展开 ' : '收起 ') + name);
+          };
+          toggle.onclick = () => { branch.hidden ? ydFolded.delete(id) : ydFolded.add(id); draw(); };
+          draw();
+          row.append(toggle);
+          target.append(branch);
+          render(children, branch, depth + 1);
+        } else row.append(el('span', { class: 'notion-fold' }));
+        row.append(btn);
+      }
+    };
+    const nav = el('div', { class: 'yd-tree', 'aria-label': '有道文件夹' });
+    if (root.length) tree.append(el('h3', null, '有道云笔记'), nav);
+    render(root, nav, 0);
+    if (state.filter.startsWith('yd:')) return nodes.get(state.filter.slice(3))?.name;
+  }
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
       (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
         doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
+      (f.startsWith('yd:') && Array.isArray(doc.note?.youdao?.parents) && doc.note.youdao.parents.includes(f.slice(3))) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
     const q = state.query.trim().toLowerCase(), n = doc.note;
@@ -206,9 +249,10 @@
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
     if (notionDocs.length) Zen.notion.tree(tree, notionDocs, current, state.filter, dismiss);
+    const ydHeading = youdaoTree(ws, tree, view);
     const notebooks = new Map(), tags = new Map();
     for (const { note } of ws.docs) if (note) {
-      if (!note.notion) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      if (!note.notion && !note.youdao) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
       for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
     }
     for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
@@ -229,7 +273,7 @@
     }
     const folders = new Map();
     for (const d of ws.docs) {
-      if (d.note?.notion) continue;
+      if (d.note?.notion || d.note?.youdao) continue;
       const folder = folderOf(d);
       if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
     }
@@ -246,14 +290,14 @@
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
     const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
+    const heading = labels[state.filter] || ydHeading || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,

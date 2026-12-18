@@ -86,7 +86,7 @@ async function run() {
       if (url.startsWith(hosted)) {
         const pathName = new URL(url).pathname;
         if (pathName === '/') return r.fulfill({ path: process.env.SITE_HTML || path.resolve(__dirname, '../offline-office.html'), contentType: 'text/html; charset=utf-8' });
-        if (webKit && /^\/[\w.]+$/.test(pathName)) return r.fulfill({ path: path.join(safari.d, pathName) });
+        if (webKit && /^\/[\w.-]+$/.test(pathName)) return r.fulfill({ path: path.join(safari.d, pathName) });
       }
       if (board && url.startsWith('https://note.youdao.com/')) return board.serve(r);
       if (youdaoNote && youdaoNote.handles(url)) return youdaoNote.serve(r);

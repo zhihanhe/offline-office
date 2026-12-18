@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0xrKu4+aXULMyhXtYsflCQXGm9XcsCnB/9W1zuxr2f0='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VW2f+Pf+fcQcmurNCDow4LGVKJagD3yEXbU++J0takQ='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -1514,6 +1514,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .extension-upgrade { margin-top: 12px; font-size: 13px; }
 .extension-upgrade summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .extension-upgrade p { padding: 6px 0; }
+
+.extensions .yd-bulk { background: var(--nav); border: 1px solid var(--line); padding: 15px 17px; border-radius: 12px; margin: 15px 0; }
+.extensions h3 { font-size: 15px; margin: 0; color: var(--brand); }
+.yd-bulk p { margin: 5px 0 0; }
+.yd-bulk small { display: block; margin-top: 9px; }
+.yd-bulk button { margin-top: 12px; padding: 8px 16px; }
+.extensions [role=status] { font-weight: 600; margin: 8px 0 4px; }
+.extensions [role=status]:empty, .extensions ol:empty { display: none; }
+.yd-counts, .yd-path, .extensions li { overflow-wrap: anywhere; }
+.yd-counts:not(:empty) { margin: 5px 0 12px; color: var(--ink-2); }
+.extensions > ol { max-height: 170px; overflow-y: auto; }
+.extensions > h3 { margin: 18px 0 0; }
+.extensions > h3 + p { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -2463,6 +2476,14 @@ window.addEventListener('beforeunload', e => {
         Zen.confirmDlg('确认替换', '当前文档和版本会被替换，操作可撤销。继续吗？', () => Zen.replaceWorkspace(workspace));
       } }];
       if (count) actions.push({ label: '追加文档', primary: true, onclick: close => {
+        if (Array.isArray(workspace.youdaoFolders)) {
+          const dirs = Zen.state.ws.youdaoFolders ||= [];
+          const known = new Set(dirs.map(f => f.id));
+          for (const f of workspace.youdaoFolders) if (f?.id && !known.has(f.id)) {
+            dirs.push(f);
+            known.add(f.id);
+          }
+        }
         for (const d of workspace.docs) {
           d.id = Zen.uid('d');
           Zen.state.ws.docs.push(d);
@@ -3481,12 +3502,55 @@ window.addEventListener('beforeunload', e => {
   const isStar = doc => doc.favorite === true;
   const state = { filter: 'all', query: '', sort: 'default', reading: false, focus: false };
   const byName = new Intl.Collator('zh-CN', { numeric: true });
+  const ydFolded = new Set();
+  function youdaoTree(ws, tree, view) {
+    if (!Array.isArray(ws.youdaoFolders)) return;
+    const nodes = new Map(), root = [];
+    for (const f of ws.youdaoFolders) {
+      if (!f || typeof f.name !== 'string' || typeof f.id !== 'string' || !f.id) continue;
+      nodes.set(f.id, { ...f, children: [], count: 0 });
+    }
+    for (const node of nodes.values()) (nodes.get(node.parentId)?.children || root).push(node);
+    for (const doc of ws.docs) {
+      const path = doc.note?.youdao?.parents;
+      if (Array.isArray(path)) for (const id of path) if (nodes.has(id)) nodes.get(id).count++;
+    }
+    const render = (list, target, depth) => {
+      if (depth > 100) return;
+      for (const { id, name, children, count } of list.sort((a, b) => byName.compare(a.name, b.name))) {
+        const row = el('div', { class: 'notion-node', style: { paddingLeft: Math.min(depth, 6) * 12 + 'px' } });
+        const btn = view('yd:' + id, 'folder', count, name);
+        btn.setAttribute('aria-label', name);
+        target.append(row);
+        if (children.length) {
+          const branch = el('div');
+          const toggle = el('button', { class: 'notion-fold' }, svg('M9 6l6 6-6 6'));
+          const draw = () => {
+            branch.hidden = ydFolded.has(id);
+            toggle.setAttribute('aria-expanded', String(!branch.hidden));
+            toggle.setAttribute('aria-label', (branch.hidden ? '展开 ' : '收起 ') + name);
+          };
+          toggle.onclick = () => { branch.hidden ? ydFolded.delete(id) : ydFolded.add(id); draw(); };
+          draw();
+          row.append(toggle);
+          target.append(branch);
+          render(children, branch, depth + 1);
+        } else row.append(el('span', { class: 'notion-fold' }));
+        row.append(btn);
+      }
+    };
+    const nav = el('div', { class: 'yd-tree', 'aria-label': '有道文件夹' });
+    if (root.length) tree.append(el('h3', null, '有道云笔记'), nav);
+    render(root, nav, 0);
+    if (state.filter.startsWith('yd:')) return nodes.get(state.filter.slice(3))?.name;
+  }
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
       (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
         doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
+      (f.startsWith('yd:') && Array.isArray(doc.note?.youdao?.parents) && doc.note.youdao.parents.includes(f.slice(3))) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
     const q = state.query.trim().toLowerCase(), n = doc.note;
@@ -3664,9 +3728,10 @@ window.addEventListener('beforeunload', e => {
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
     if (notionDocs.length) Zen.notion.tree(tree, notionDocs, current, state.filter, dismiss);
+    const ydHeading = youdaoTree(ws, tree, view);
     const notebooks = new Map(), tags = new Map();
     for (const { note } of ws.docs) if (note) {
-      if (!note.notion) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      if (!note.notion && !note.youdao) notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
       for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
     }
     for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
@@ -3687,7 +3752,7 @@ window.addEventListener('beforeunload', e => {
     }
     const folders = new Map();
     for (const d of ws.docs) {
-      if (d.note?.notion) continue;
+      if (d.note?.notion || d.note?.youdao) continue;
       const folder = folderOf(d);
       if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
     }
@@ -3704,14 +3769,14 @@ window.addEventListener('beforeunload', e => {
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
     const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
+    const heading = labels[state.filter] || ydHeading || Zen.notion.heading(state.filter, notionDocs) || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
@@ -3838,6 +3903,7 @@ window.addEventListener('beforeunload', e => {
     N.block(d, kind, { text, ...(runs.some(r => Object.keys(r).length > 1) ? { runs } : {}), ...extra });
   };
   N.media = async (d, ref, label = '', inline = true) => {
+    if (d.cleanRef) ref = d.cleanRef(ref);
     let index = d.aliases.get(ref);
     if (index == null) {
       try {
@@ -3850,8 +3916,8 @@ window.addEventListener('beforeunload', e => {
     const a = d.note.attachments[index];
     if (!a) {
       const remote = /^(?:https?:)?\/\//i.test(ref);
-      const what = label || ref.split(/[?#]/)[0].split('/').pop()?.slice(0, 70) || '未命名';
-      const why = remote ? '未下载联网资源' : '未找到本地附件';
+      const what = label || (d.cleanRef && remote ? new URL(ref).hostname : ref.split(/[?#]/)[0].split('/').pop()?.slice(0, 70)) || '未命名';
+      const why = d.resourceErrors?.get(ref) || (remote ? '未下载联网资源' : '未找到本地附件');
       d.warnings.add(why + '「' + what + '」');
       const run = { text: '〔' + why + ' · ' + what + '〕' };
       if (/^https?:\/\//i.test(ref)) run.link = ref;
@@ -4135,7 +4201,7 @@ window.addEventListener('beforeunload', e => {
     return runs;
   }
   const xmlRef = node => value(node, 'source') || value(node, 'url') || value(node, 'href') ||
-    value(node, 'resource-id') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
+    value(node, 'resource-id') || value(node, 'resource') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
   N.youdaoXML = async (d, root) => {
     const head = N.child(root, 'head'), body = N.child(root, 'body');
     if (root.localName !== 'note' || root.namespaceURI !== 'http://note.youdao.com' ||
@@ -4151,8 +4217,8 @@ window.addEventListener('beforeunload', e => {
     for (const el of body.children) {
       const tag = el.localName;
       if (tag === 'horizontal-line') { N.block(d, 'divider'); continue; }
-      if (/^(image|attachment|file|audio|video|resource)$/.test(tag)) {
-        const label = value(el, 'file-name') || value(el, 'name') || value(el, 'text');
+      if (/^(image|attach|attachment|file|audio|video|resource)$/.test(tag)) {
+        const label = value(el, 'file-name') || value(el, 'filename') || value(el, 'name') || value(el, 'text');
         await N.media(d, xmlRef(el) || label, label, tag === 'image');
         continue;
       }
@@ -4182,7 +4248,8 @@ window.addEventListener('beforeunload', e => {
         kind = 'todo'; extra.checked = checked(el.getAttribute('checked') || value(el, 'checked'));
       } else if (tag !== 'para') d.warnings.add('部分特殊内容可能未还原');
       N.text(d, kind, xmlRuns(el), extra);
-      for (const a of el.querySelectorAll('attachment,image')) await N.media(d, xmlRef(a), value(a, 'file-name'));
+      for (const a of el.querySelectorAll('attach,attachment,image'))
+        await N.media(d, xmlRef(a), value(a, 'file-name') || value(a, 'filename'), a.localName === 'image');
     }
   };
 
@@ -4229,7 +4296,7 @@ window.addEventListener('beforeunload', e => {
             last = m.index + m[0].length;
             continue;
           }
-          if (/^(https?:|mailto:|#)/i.test(ref)) continue;
+          if (/^(https?:|mailto:|#)/i.test(ref) && !d.isResource?.(ref)) continue;
         }
         buffer.push(inline + line.slice(last, m.index)); inline = ''; flush();
         await N.media(d, ref, m[2] || '', !!(m[1] || m[4]));
@@ -4344,8 +4411,9 @@ window.addEventListener('beforeunload', e => {
   N.header = doc => {
     const n = doc.note;
     const header = el('section', { class: 'note-header', 'aria-label': '原笔记信息' });
+    const ydFolder = Array.isArray(n.youdao?.parents) && n.youdao.parents.at(-1);
     const source = el('div', { class: 'note-source' }, el('button', {
-      title: '查看笔记本', onclick: () => Zen.library.select('book:' + n.notebook, doc.id),
+      title: ydFolder ? '查看来源文件夹' : '查看笔记本', onclick: () => Zen.library.select(ydFolder ? 'yd:' + ydFolder : 'book:' + n.notebook, doc.id),
     }, Zen.icons.book(), n.notebook), el('span', null, N.providers[n.provider]));
     if (n.updated || n.created) {
       const dates = [n.created && '创建于 ' + date(n.created), n.updated && '更新于 ' + date(n.updated)].filter(Boolean);
@@ -4356,6 +4424,11 @@ window.addEventListener('beforeunload', e => {
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (ydFolder && (n.youdao.original || n.youdao.issues?.length)) {
+      header.append(el('div', { class: 'note-clip-info warning' },
+        n.youdao.original ? '已将文件保存在下方附件中。' : '',
+        n.youdao.issues?.length ? '部分内容需要核对，请保留有道原件。' : ''));
+    }
     if (n.clip && typeof n.clip === 'object') {
       const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
       header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
@@ -4970,7 +5043,7 @@ window.addEventListener('beforeunload', e => {
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.0.2';
+  const version = '1.1.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -5031,8 +5104,10 @@ window.addEventListener('beforeunload', e => {
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
     dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，等正文显示后点击工具栏的小木箱。有道普通笔记已用两版公开编辑器测试。白板只保存可见区域的 PNG 图片。Evernote 和 Notion 仅用模拟网页测试。'),
+      el('section', { class: 'yd-bulk' }, el('h3', null, '有道整库迁移 · 试用'),
+        el('p', null, '登录有道网页版，在扩展收件箱打开「从网页迁移」，点「一键迁移有道全库」。只需一个有道标签页。个人文件夹、笔记和可下载的附件保存在本机。网页接口可能变化，请核对迁移报告。')),
       tabs, guide,
-      el('footer', null, el('b', null, '搬迁范围'), '　仅限已加载的正文和可读取的附件。多篇可在扩展里点「从网页迁移」。已用公开文件核验的格式请看「批量迁移」。',
+      el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
         el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };

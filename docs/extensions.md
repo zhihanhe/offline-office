@@ -1,12 +1,27 @@
 # 小木箱搬家助手
 
-[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.0.2.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.0.2.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
+[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.1.0.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.1.0.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
 
 ## 从旧版更新
 
-在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.0.2。刷新笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
+在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.1.0。刷新笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
 
-## 第一次使用
+## 有道个人库迁移
+
+1. 在同一浏览器窗口打开并登录[有道云笔记网页版](https://note.youdao.com/web/)，保留一个有道标签页即可。
+2. 在扩展收件箱点「从网页迁移」里的「一键迁移有道全库」。还没打开收件箱时，可以在普通网页上点工具栏的小木箱进入这个面板。浏览器询问时，允许访问有道网站。
+3. 保留有道和收件箱两个标签页，等待进度更新。可以点「停止」结束后续读取，正在处理的请求结束后会保存已完成的资料。再次启动会重新扫描目录，跳过已有且版本未变的完整资料。有缺失的笔记会重试。同名或更新的内容可能生成新文档，保留本地编辑。
+4. 完成后点「保存迁移报告」核对遗漏。关闭面板，在左栏「有道云笔记」里按原路径查找资料。文件夹数字包括子文件夹中的文档。收件箱右上角「保存」可导出离线 HTML。请核对正文和附件后再处置原件。
+
+![模拟个人库迁入后，在旅行文件夹中查看笔记和附件](screenshots/youdao-library.png)
+
+此功能只在手动启动时联网，读取个人「我的文件夹」及其子目录，保留可读取的空目录。回收站、分享区和加密内容不在读取范围内。目录中可识别的普通笔记和 Markdown 会转成可编辑内容。白板、PDF 等独立文件按有道返回的文件保存为附件。图形与特殊内容不保证可编辑。已识别的有道图片和附件会尝试下载。外部链接、需要额外授权或重定向的资源可能缺失。
+
+单个响应上限为 24 MiB。大型资料库还受浏览器内存和本机存储限制。每批最多 25 份文档，达到批次容量或迁移结束时也会保存。报告列出失败、跳过和需核对的路径及原因。报告内含个人文件名，请妥善保管。
+
+**验证范围**　有道网页接口可能变化。已在隔离环境中核对公开样本与模拟接口，尚未使用真实登录账号验证。[查看测试记录](import-checks.md#有道个人库迁移)。
+
+## 单篇与已打开的标签页
 
 网页迁移仍在试用。有道普通笔记使用两版公开编辑器测试，Evernote 和 Notion 使用模拟网页。三个平台均未使用个人账号测试。
 
@@ -51,7 +66,7 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 在有道网页打开一篇笔记，等右侧显示正文后，直接点浏览器工具栏的小木箱。单篇无需再选平台。收件箱会打开迁入的可编辑文档。扩展只读取当前页面已加载的内容，左侧列表中其他笔记不会一起迁入。
 
-如果旧版显示「新增 0 篇」，先按上方步骤更新到 1.0.2 并刷新有道网页。新版会短暂等待正文加载。如果提示找不到编辑器，请确认当前标签页显示的是普通笔记。如果提示没有可读取的正文，请先确认笔记已解锁并显示内容。重试时可以直接回到有道网页点小木箱。如果提示重复，收件箱会打开原文档。
+如果旧版显示「新增 0 篇」，先按上方步骤更新到 1.1.0 并刷新有道网页。新版会短暂等待正文加载。如果提示找不到编辑器，请确认当前标签页显示的是普通笔记。如果提示没有可读取的正文，请先确认笔记已解锁并显示内容。重试时可以直接回到有道网页点小木箱。如果提示重复，收件箱会打开原文档。
 
 ## 有道白板
 
@@ -63,7 +78,7 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 ## 迁移范围
 
-网页迁移只尝试读取已加载的当前笔记。未使用真实账号核验 Evernote、Notion 和有道的普通网页笔记。需要从文件迁移时，请查看[各平台实测格式与样本](import-checks.md)。
+以下限制适用于工具栏单篇迁移和「仅迁移已打开的标签页」。有道个人库迁移的范围见上方专节。需要从文件迁移时，请查看[各平台实测格式与样本](import-checks.md)。
 
 - 网页方式按页面上已加载的内容迁移。无法自动遍历账户、未展开的子页面或整个数据库。虚拟滚动、网页改版、跨域编辑框和受保护的附件都可能造成遗漏。无法识别正文时，可选中要保留的文字再点击图标，或使用「批量迁移」导入导出包。
 - 仅保存可读取的嵌入图片、浏览器允许复制的已解码像素，以及可读取的内嵌数据和同源 Blob 附件。像素副本转成 PNG，动图可能仅保留一帧。每页资源的编码后总量限 12 MiB，画布转换限单张 1200 万像素。普通下载链接保留安全地址或说明，不自动下载远程文件。请核对附件提醒，保留原件。
@@ -71,9 +86,10 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 ## 权限与本机数据
 
-- 单篇迁移通过 `activeTab` 和 `scripting` 在点击时运行。没有常驻网页脚本、全网访问权、账户密码输入框、Cookie 权限或遥测。只在 Evernote、Notion 和有道云笔记的 [HTTPS 域名](../extension/sources.json) 上识别正文。不会调用平台的私有接口。
+- 单篇迁移通过 `activeTab` 和 `scripting` 在点击时运行。没有常驻网页脚本、全网访问权、账户密码输入框、浏览器 `cookies` 扩展权限或遥测。单篇模式只在 Evernote、Notion 和有道云笔记的 [HTTPS 域名](../extension/sources.json) 上识别正文。
+- 只有主动选择有道整库迁移后，扩展才在当前窗口的有道网页中调用其个人目录、笔记和资源读取接口。浏览器负责携带登录状态。脚本通过 Cookie Store API 按名称读取有道的防伪校验值 `YNOTE_CSTK`，只在该页向有道同源请求提交。它不提取登录凭据，不把校验值传回收件箱。浏览器不支持该 API 时会提示升级。请求禁止跳转，不会自动跟随笔记内的第三方链接。
 - 批量迁移时按所选平台请求可选网站权限。完成或取消时尝试收回本次新增权限。如果浏览器中途关闭，请自行在扩展设置中核对权限。
-- 扩展不会把笔记发往小木箱站点。收件箱使用本机 IndexedDB，保存的 HTML 是明文文件。点击外部链接或手动使用 S3 时才连接对应服务。保留的网页链接会移除查询参数和大部分片段，部分原文链接可能只能打开平台首页。
+- 扩展不会把笔记发往小木箱站点。收件箱使用本机 IndexedDB，保存的 HTML 是明文文件。整库迁移会连接有道。点击外部链接或手动使用 S3 也会连接对应服务。部分原文链接可能只能打开平台首页。
 - 仅迁移你有权保存的内容。原平台的访问规则仍然适用。小木箱为独立工具，与上述平台没有隶属关系。
 
 ## 开发及验证
@@ -90,6 +106,7 @@ EXT_BROWSER=/path/to/msedge node tests/test-extension.cjs --batch
 node tests/test-extension.cjs --webkit
 node tests/test-extension.cjs --youdao --fetch
 node tests/test-extension.cjs --youdao --batch --fetch
+node tests/test-youdao-library.cjs --fetch
 node tests/test-extension.cjs --board --fetch
 ```
 

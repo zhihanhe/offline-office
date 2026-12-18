@@ -94,6 +94,14 @@
         Zen.confirmDlg('确认替换', '当前文档和版本会被替换，操作可撤销。继续吗？', () => Zen.replaceWorkspace(workspace));
       } }];
       if (count) actions.push({ label: '追加文档', primary: true, onclick: close => {
+        if (Array.isArray(workspace.youdaoFolders)) {
+          const dirs = Zen.state.ws.youdaoFolders ||= [];
+          const known = new Set(dirs.map(f => f.id));
+          for (const f of workspace.youdaoFolders) if (f?.id && !known.has(f.id)) {
+            dirs.push(f);
+            known.add(f.id);
+          }
+        }
         for (const d of workspace.docs) {
           d.id = Zen.uid('d');
           Zen.state.ws.docs.push(d);

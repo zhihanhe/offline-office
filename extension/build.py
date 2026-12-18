@@ -24,11 +24,12 @@ head = re.sub(r"script-src 'sha256-[^']+'", "script-src 'self'", head)
 head = re.sub(r'<script type="application/json" id="zenoffice-data">.*?</script>', "", head, flags=re.S)
 head = head.replace("小木箱 · 离线资料库", "小木箱 · 浏览器收件箱")
 shared = ["sources.js", "capture.js", "shared.js"]
-scripts = [*shared, "app.js", "template.js", "library.js"]
+youdao = ["youdao-read.js", "youdao-content.js", "youdao-all.js"]
+scripts = [*shared, "app.js", "template.js", *youdao, "library.js"]
 html = head + "".join(f'<script src="{name}"></script>\n' for name in scripts) + "</body>\n</html>\n"
 icons = {str(n): f"icons/{n}.png" for n in [16, 32, 48, 64, 96, 128, 256, 512]}
 files = {name: (HERE / name).read_bytes() for name in (
-    "capture.js", "shared.js", "background.js", "library.js", *icons.values()
+    "capture.js", "shared.js", "background.js", "library.js", *youdao, *icons.values()
 )}
 files.update({
     "library.html": html.encode(),
@@ -46,7 +47,7 @@ for platform in ("chromium", "safari"):
     manifest = {
         "manifest_version": 3,
         "name": "小木箱搬家助手",
-        "description": "网页迁移试用版。将当前打开的笔记保存到本机收件箱。有道白板仅保存当前视图。未在真实登录账号下验证。",
+        "description": "保存当前笔记到本机收件箱。可手动启动有道个人文件夹整库迁移。网页功能试用中，未在真实登录账号下验证。",
         "version": version,
         "icons": icons,
         "action": {"default_title": "迁移当前笔记到小木箱", "default_icon": icons},

@@ -41,3 +41,16 @@
 .extension-upgrade { margin-top: 12px; font-size: 13px; }
 .extension-upgrade summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .extension-upgrade p { padding: 6px 0; }
+
+.extensions .yd-bulk { background: var(--nav); border: 1px solid var(--line); padding: 15px 17px; border-radius: 12px; margin: 15px 0; }
+.extensions h3 { font-size: 15px; margin: 0; color: var(--brand); }
+.yd-bulk p { margin: 5px 0 0; }
+.yd-bulk small { display: block; margin-top: 9px; }
+.yd-bulk button { margin-top: 12px; padding: 8px 16px; }
+.extensions [role=status] { font-weight: 600; margin: 8px 0 4px; }
+.extensions [role=status]:empty, .extensions ol:empty { display: none; }
+.yd-counts, .yd-path, .extensions li { overflow-wrap: anywhere; }
+.yd-counts:not(:empty) { margin: 5px 0 12px; color: var(--ink-2); }
+.extensions > ol { max-height: 170px; overflow-y: auto; }
+.extensions > h3 { margin: 18px 0 0; }
+.extensions > h3 + p { margin-top: 4px; }

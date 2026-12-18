@@ -47,7 +47,7 @@
     return runs;
   }
   const xmlRef = node => value(node, 'source') || value(node, 'url') || value(node, 'href') ||
-    value(node, 'resource-id') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
+    value(node, 'resource-id') || value(node, 'resource') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
   N.youdaoXML = async (d, root) => {
     const head = N.child(root, 'head'), body = N.child(root, 'body');
     if (root.localName !== 'note' || root.namespaceURI !== 'http://note.youdao.com' ||
@@ -63,8 +63,8 @@
     for (const el of body.children) {
       const tag = el.localName;
       if (tag === 'horizontal-line') { N.block(d, 'divider'); continue; }
-      if (/^(image|attachment|file|audio|video|resource)$/.test(tag)) {
-        const label = value(el, 'file-name') || value(el, 'name') || value(el, 'text');
+      if (/^(image|attach|attachment|file|audio|video|resource)$/.test(tag)) {
+        const label = value(el, 'file-name') || value(el, 'filename') || value(el, 'name') || value(el, 'text');
         await N.media(d, xmlRef(el) || label, label, tag === 'image');
         continue;
       }
@@ -94,7 +94,8 @@
         kind = 'todo'; extra.checked = checked(el.getAttribute('checked') || value(el, 'checked'));
       } else if (tag !== 'para') d.warnings.add('部分特殊内容可能未还原');
       N.text(d, kind, xmlRuns(el), extra);
-      for (const a of el.querySelectorAll('attachment,image')) await N.media(d, xmlRef(a), value(a, 'file-name'));
+      for (const a of el.querySelectorAll('attach,attachment,image'))
+        await N.media(d, xmlRef(a), value(a, 'file-name') || value(a, 'filename'), a.localName === 'image');
     }
   };
 
@@ -141,7 +142,7 @@
             last = m.index + m[0].length;
             continue;
           }
-          if (/^(https?:|mailto:|#)/i.test(ref)) continue;
+          if (/^(https?:|mailto:|#)/i.test(ref) && !d.isResource?.(ref)) continue;
         }
         buffer.push(inline + line.slice(last, m.index)); inline = ''; flush();
         await N.media(d, ref, m[2] || '', !!(m[1] || m[4]));

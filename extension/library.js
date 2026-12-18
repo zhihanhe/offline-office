@@ -91,26 +91,58 @@
 
   // Batch collection is optional. Request only the chosen provider's origins,
   // release new grants in finally, and avoid the unrestricted tabs permission.
+  let running = false;
   Zen.openExtensions = (hint = '') => {
+    if (running) return Zen.toast('正在结束上一次迁移，请稍候');
     if (document.querySelector('dialog[open]')) return;
     const dlg = Zen.extensionPanel('从网页迁移', '试用版 · 未在真实登录账号下验证');
     const intro = el('p', { class: hint && hint !== openNoteHint ? 'extension-warning' : 'extension-lead' }, hint || openNoteHint);
+    intro.hidden = !hint || hint === openNoteHint;
     const buttons = el('div', { class: 'extension-download' });
     const status = el('p', { role: 'status', 'aria-live': 'polite' });
     const failures = el('ol');
     const previous = webext.permissions?.getAll?.().catch(() => null);
-    let busy = false;
-    const stop = el('button', { class: 'btn subtle', onclick: () => dlg.close(), 'aria-label': '停止采集' }, '停止');
+    let busy = false, halted = false, whole = false;
+    const stop = el('button', { class: 'btn subtle', onclick: () => {
+      if (!whole) return dlg.close();
+      halted = true;
+      stop.disabled = true;
+      status.textContent = '正在停止，等待当前请求结束并保存已迁入的资料…';
+    }, 'aria-label': '停止采集' }, '停止');
     stop.hidden = true;
-    async function collect(source) {
+    const bulk = el('button', { class: 'btn primary', onclick: () => collect('youdao', true) }, '一键迁移有道全库');
+    const locationLabel = el('div', { class: 'yd-path' });
+    const counts = el('div', { class: 'yd-counts' });
+    const report = el('button', { class: 'btn subtle' }, '保存迁移报告');
+    report.hidden = true;
+    function update(stats, label, path, done) {
+      status.textContent = label;
+      locationLabel.textContent = path;
+      counts.textContent = '文件夹 ' + stats.folders + ' · 发现 ' + stats.found + ' · 新增 ' + stats.added +
+        ' · 重复 ' + stats.duplicates + ' · 附件 ' + stats.attachments + ' · 仅存原件 ' + stats.originals +
+        ' · 需核对 ' + stats.review + ' · 跳过 ' + stats.skipped + ' · 失败 ' + stats.failed;
+      if (!done) return;
+      report.hidden = false;
+      report.onclick = () => Zen.download('有道迁移报告.json', new Blob([JSON.stringify({ status: label, ...stats }, null, 2)],
+        { type: 'application/json' }));
+      for (const item of stats.issues.slice(0, 50)) failures.append(el('li', null, item.path + ' · ' + item.reason));
+      if (stats.issues.length > 50) failures.append(el('li', null, '其余项目请查看迁移报告。'));
+    }
+    async function collect(source, all = false) {
       if (busy) return;
-      busy = true;
+      busy = running = true;
+      whole = all;
+      halted = false;
+      bulk.disabled = true;
+      stop.disabled = false;
+      locationLabel.textContent = counts.textContent = '';
+      report.hidden = true;
       intro.hidden = true;
       dlg.setAttribute('aria-busy', 'true');
       for (const b of buttons.children) b.disabled = true;
       failures.replaceChildren();
       status.textContent = '等待浏览器授权…';
-      const origins = noteHosts[source].map(h => 'https://*.' + h + '/*');
+      const origins = all ? ['https://note.youdao.com/*'] : noteHosts[source].map(h => 'https://*.' + h + '/*');
       let grants = [], first;
       try {
         if (!await webext.permissions.request({ origins })) {
@@ -118,7 +150,18 @@
           return;
         }
         const before = await previous;
-        grants = origins.filter(o => !before?.origins?.includes(o));
+        grants = origins.filter(o => !before?.origins?.includes(o) &&
+          !(all && before?.origins?.includes('https://*.note.youdao.com/*')));
+        if (!dlg.open) return;
+        if (all) {
+          const [tab] = await webext.tabs.query({ currentWindow: true, url: 'https://note.youdao.com/web/*' });
+          if (!tab) {
+            status.textContent = '请在同一个浏览器窗口中打开有道云笔记网页版，登录后再试。';
+            return;
+          }
+          stop.hidden = false;
+          return await Zen.importYoudao({ tab, update, stopped: () => halted || !dlg.open, save });
+        }
         const tabs = (await webext.tabs.query({ currentWindow: true, url: origins }))
           .filter(t => sourceOf(t.url) === source);
         if (!tabs.length) {
@@ -160,15 +203,22 @@
         stop.hidden = true;
         dlg.removeAttribute('aria-busy');
         for (const b of buttons.children) b.disabled = false;
-        busy = false;
+        bulk.disabled = false;
+        busy = running = false;
       }
     }
     for (const [key, name] of Object.entries(N.providers)) {
       buttons.append(el('button', { class: 'btn primary', onclick: () => collect(key) }, name));
     }
-    dlg.append(intro,
+    dlg.append(intro, el('section', { class: 'yd-bulk' },
+      el('h3', null, '有道云笔记 · 我的文件夹'),
+      el('p', null, '在同一窗口', el('a', { href: 'https://note.youdao.com/web/', target: '_blank', rel: 'noopener noreferrer' }, '登录有道网页版'),
+        '，只需一个有道标签页。授权后按目录读取个人笔记和附件，保存到本机。再次迁移会跳过已保存的相同版本。'),
+      bulk, el('small', null, '使用有道网页接口，在有道页面内使用登录状态和防伪校验值。排除回收站、分享区和加密内容。单个文件上限 24 MiB。')),
+      status, locationLabel, counts, stop, report, failures,
+      el('h3', null, '仅迁移已打开的标签页'),
       el('p', { class: 'extension-lead' }, '一次搬多篇，先在本窗口分别打开，再选择平台。允许访问该平台后，扩展会读取匹配的标签页，结束时尝试收回本次新增的网站权限。'),
-      buttons, status, failures, stop,
+      buttons,
       el('footer', null, '有道普通笔记请等正文显示后再迁入。白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :

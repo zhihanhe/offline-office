@@ -59,6 +59,7 @@
     N.block(d, kind, { text, ...(runs.some(r => Object.keys(r).length > 1) ? { runs } : {}), ...extra });
   };
   N.media = async (d, ref, label = '', inline = true) => {
+    if (d.cleanRef) ref = d.cleanRef(ref);
     let index = d.aliases.get(ref);
     if (index == null) {
       try {
@@ -71,8 +72,8 @@
     const a = d.note.attachments[index];
     if (!a) {
       const remote = /^(?:https?:)?\/\//i.test(ref);
-      const what = label || ref.split(/[?#]/)[0].split('/').pop()?.slice(0, 70) || '未命名';
-      const why = remote ? '未下载联网资源' : '未找到本地附件';
+      const what = label || (d.cleanRef && remote ? new URL(ref).hostname : ref.split(/[?#]/)[0].split('/').pop()?.slice(0, 70)) || '未命名';
+      const why = d.resourceErrors?.get(ref) || (remote ? '未下载联网资源' : '未找到本地附件');
       d.warnings.add(why + '「' + what + '」');
       const run = { text: '〔' + why + ' · ' + what + '〕' };
       if (/^https?:\/\//i.test(ref)) run.link = ref;
