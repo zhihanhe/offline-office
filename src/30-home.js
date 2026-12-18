@@ -312,7 +312,7 @@
         Zen.replaceWorkspace(auto);
       } }, '恢复备份'),
       el('button', { class: 'btn', onclick: () => {
-        try { localStorage.removeItem('zenoffice-auto-' + ws.id); } catch {}
+        try { localStorage.removeItem(Zen.draftKey(ws)); } catch {}
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));

@@ -17,6 +17,9 @@
       failed: 0, skipped: 0, review: 0, issues: [] };
     const ws = Zen.state.ws, pending = [], folders = new Map((ws.youdaoFolders || []).map(f => [f.id, f]));
     const existing = new Map();
+    // Include unchanged notes encountered in THIS run, but no unrelated
+    // documents or folders from earlier imports or another provider.
+    const selected = new Set(), visited = new Set();
     for (const doc of ws.docs) {
       const yd = doc.note?.youdao;
       if (yd && !yd.issues?.length && yd.version > 0) existing.set(yd.id, doc);
@@ -61,6 +64,9 @@
       }
       Zen.migration.plan(pending, ws.docs, true);
       const added = Zen.migration.commit(pending);
+      const hashes = new Set(pending.map(row => row.doc.importSource.sha256).filter(Boolean));
+      for (const doc of added) selected.add(doc.id);
+      for (const doc of ws.docs) if (hashes.has(doc.importSource?.sha256)) selected.add(doc.id);
       if (dirty) Zen.history.commit();
       const count = pending.length;
       pending.length = 0;
@@ -85,6 +91,7 @@
           past.note.notebook === folderPath(parents) && past.importSource?.path?.endsWith('/' + entry.name)) {
         report.duplicates++;
         first ||= past.id;
+        selected.add(past.id);
         return;
       }
       try {
@@ -107,6 +114,7 @@
       for (const parents of queue) {
         if (cancelled()) break;
         const folder = parents.at(-1), path = folderPath(parents);
+        visited.add(folder.id);
         const old = folders.get(folder.id);
         if (!old || old.name !== folder.name || old.parentId !== folder.parentId) {
           folders.set(folder.id, folder); dirty = true;
@@ -149,5 +157,9 @@
     update(report, status, '', true);
     if (first) Zen.open(first);
     else Zen.render();
+    if (!failure && !stopped() && ws === Zen.state.ws) return {
+      docs: ws.docs.filter(d => selected.has(d.id)),
+      folders: [...visited].map(id => folders.get(id)),
+    };
   };
 })();

@@ -16,7 +16,7 @@
     clearInterval(timer);
     // Never interrupt anyone who has interacted with the workspace, even if
     // a pending editor buffer has not yet set the workspace's dirty flag.
-    if (!touched && !Zen.state.dirty && !Zen.state.ws?.__autosave &&
+    if (!touched && !Zen.preview.linked && !Zen.state.dirty && !Zen.state.ws?.__autosave &&
         !Zen.sync?.active && !Zen.live?.running && !document.querySelector('dialog[open], .overlay')) {
       location.reload();
       return;

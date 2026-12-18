@@ -1,5 +1,5 @@
 // Chromium runs a service worker. Safari loads the same files as a nonpersistent page.
-if (typeof importScripts === 'function') importScripts('sources.js', 'capture.js', 'shared.js');
+if (typeof importScripts === 'function') importScripts('sources.js', 'capture.js', 'shared.js', 'target.js');
 
 async function showInbox(error) {
   try {
@@ -16,7 +16,21 @@ async function showInbox(error) {
 }
 
 async function moveNote(tab) {
-  const note = await readNoteTab(tab, true);
+  let note;
+  if (!sourceOf(tab.url) && tab.id != null) {
+    let box = await contactBox(tab.id, { op: 'connect' });
+    // Chromium may deliver a toolbar click just before granting activeTab.
+    // Retry on this same document only, without sending any note data.
+    if (!box) {
+      await new Promise(resolve => setTimeout(resolve, 180));
+      const current = await webext.tabs.get(tab.id).catch(() => null);
+      if (current?.url && current.url === tab.url) box = await contactBox(tab.id, { op: 'connect' });
+    }
+    if (box?.key) note = { destination: { key: box.key, tabId: tab.id, windowId: tab.windowId, at: Date.now() } };
+    else if (box?.error) note = { error: box.error };
+    else if (tab.url?.startsWith('file:')) note = { error: '请确认这是新版小木箱，并在扩展详情中允许访问文件网址。' };
+  }
+  if (!note) note = { ...await readNoteTab(tab, true), sourceWindow: tab.windowId };
   try { await enqueue(note); }
   catch { return showInbox('无法写入收件箱，请检查浏览器储存空间后重试。'); }
   await showInbox();

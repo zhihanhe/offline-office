@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VW2f+Pf+fcQcmurNCDow4LGVKJagD3yEXbU++J0takQ='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Yr+4ztKZuaPEBGKM/dKqY2fYat1XICzin2QyXsjmVXE='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -1527,6 +1527,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .extensions > ol { max-height: 170px; overflow-y: auto; }
 .extensions > h3 { margin: 18px 0 0; }
 .extensions > h3 + p { margin-top: 4px; }
+
+.box-destination { margin: 16px 0; padding: 0 0 15px; border-bottom: 1px solid var(--line); }
+.box-destination code { display: block; user-select: all; margin: 7px 0; background: var(--nav); padding: 8px 10px; border-radius: 7px; color: var(--accent); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.box-destination p { margin-top: 4px; overflow-wrap: anywhere; }
+.destination-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.box-destination .delivery-status:not(:empty) { font-weight: 600; color: var(--brand); margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -1643,6 +1649,14 @@ Zen.b64ToBytes = function (b64) {
 /* ---------- workspace load / validate ---------- */
 Zen.defaultWs = () => ({ zenoffice: 1, id: Zen.uid('ws'), title: '我的工作区', docs: [] });
 
+// Keep the original root draft key while separating other hosted workspaces.
+Zen.workspacePath = (() => {
+  if (!/^https?:$/.test(globalThis.location?.protocol)) return '';
+  const url = new URL(location.href);
+  url.searchParams.delete('extensions');
+  return url.pathname === '/' && !url.search ? '' : url.pathname + url.search;
+})();
+Zen.draftKey = ws => 'zenoffice-auto-' + ws.id + (Zen.workspacePath ? ':' + Zen.workspacePath : '');
 Zen.loadWorkspace = function () {
   const node = document.getElementById('zenoffice-data');
   let ws = null, err = null;
@@ -1659,7 +1673,7 @@ Zen.loadWorkspace = function () {
   for (const d of ws.docs) { if (!d.id) d.id = Zen.uid('d'); }
   // localStorage autosave newer than the file? offer restore.
   try {
-    const raw = localStorage.getItem('zenoffice-auto-' + ws.id);
+    const raw = localStorage.getItem(Zen.draftKey(ws));
     if (raw) {
       const auto = JSON.parse(raw);
       if (auto && auto.ws && JSON.stringify(auto.ws) !== JSON.stringify(ws)) ws.__autosave = auto;
@@ -1724,7 +1738,7 @@ Zen.autosaveNow = function () {
   try {
     const ws = JSON.parse(JSON.stringify(Zen.state.ws));
     delete ws.__autosave; delete ws.__loadError;
-    localStorage.setItem('zenoffice-auto-' + ws.id, JSON.stringify({ t: Date.now(), ws }));
+    localStorage.setItem(Zen.draftKey(ws), JSON.stringify({ t: Date.now(), ws }));
     Zen.setStatus('已备份到浏览器 · ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' 保存文件');
   } catch (e) { Zen.setStatus("浏览器备份失败，请保存 HTML"); }
 };
@@ -2880,7 +2894,7 @@ window.addEventListener('beforeunload', e => {
        content fingerprint of what you last saw, which is how we can tell you
        what an agent changed behind your back. */
 (function () {
-  const KEY = ws => 'zenoffice-session-' + (ws && ws.id ? ws.id : 'default');
+  const KEY = ws => 'zenoffice-session-' + (ws && ws.id ? ws.id : 'default') + (Zen.workspacePath ? ':' + Zen.workspacePath : '');
 
   /* Cheap, stable content hash (djb2). We only need "did this change". */
   function hash(str) {
@@ -3445,7 +3459,7 @@ window.addEventListener('beforeunload', e => {
     clearInterval(timer);
     // Never interrupt anyone who has interacted with the workspace, even if
     // a pending editor buffer has not yet set the workspace's dirty flag.
-    if (!touched && !Zen.state.dirty && !Zen.state.ws?.__autosave &&
+    if (!touched && !Zen.preview.linked && !Zen.state.dirty && !Zen.state.ws?.__autosave &&
         !Zen.sync?.active && !Zen.live?.running && !document.querySelector('dialog[open], .overlay')) {
       location.reload();
       return;
@@ -3791,7 +3805,7 @@ window.addEventListener('beforeunload', e => {
         Zen.replaceWorkspace(auto);
       } }, '恢复备份'),
       el('button', { class: 'btn', onclick: () => {
-        try { localStorage.removeItem('zenoffice-auto-' + ws.id); } catch {}
+        try { localStorage.removeItem(Zen.draftKey(ws)); } catch {}
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));
@@ -5043,7 +5057,7 @@ window.addEventListener('beforeunload', e => {
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.1.0';
+  const version = '1.2.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -5103,15 +5117,161 @@ window.addEventListener('beforeunload', e => {
       tabs.append(el('button', { onclick: () => show(name) }, name));
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
-    dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，等正文显示后点击工具栏的小木箱。有道普通笔记已用两版公开编辑器测试。白板只保存可见区域的 PNG 图片。Evernote 和 Notion 仅用模拟网页测试。'),
+    dlg.append(el('section', { class: 'box-destination' },
+      el('h3', null, '导入到当前工作区'),
+      el('p', null, '安装或更新到 v' + version + ' 后，留在此页，点击浏览器工具栏里的小木箱图标。核对目标地址，点「导入收件箱已有笔记」即可取回已迁入的资料。'),
+      el('small', null, '笔记保存在当前浏览器。请用「保存」备份 HTML，清除网站数据会丢失本机资料。')),
       el('section', { class: 'yd-bulk' }, el('h3', null, '有道整库迁移 · 试用'),
-        el('p', null, '登录有道网页版，在扩展收件箱打开「从网页迁移」，点「一键迁移有道全库」。只需一个有道标签页。个人文件夹、笔记和可下载的附件保存在本机。网页接口可能变化，请核对迁移报告。')),
+        el('p', null, '在同一窗口登录有道网页版，再回到本页点工具栏里的小木箱，选择「一键迁移有道全库」。迁移后请核对个人文件夹、笔记和附件。')),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
-        el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',
+        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。白板只保存可见区域的 PNG 图片。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();
+
+/* ==== src/39-receive.js ==== */
+/* The extension can only append note documents. The public server never
+   handles this data. #d=... is editor state, not a separate library. */
+Zen.prepareInbox = function () {
+  if (window !== top || !globalThis.isSecureContext || !/^(https?|file):$/.test(location.protocol)) return;
+  const local = location.protocol === 'file:';
+  const key = Zen.workspacePath + '\n' + Zen.state.ws.id;
+  const originalBackup = Zen.autosaveNow;
+  const ids = new WeakMap();
+  let revision = 0, active = false, loading = false, applying = false;
+  const storageError = '目标页未能保存，请在目标页保存 HTML 备份并检查浏览器空间。收件箱中的资料仍然保留。';
+  const conflict = '另一个标签页已保存更新。请先备份本页资料，再重新打开目标页并连接。';
+  function workspace() {
+    const ws = Zen.state.ws;
+    if (!ids.has(ws)) ids.set(ws, crypto.randomUUID());
+    return ids.get(ws);
+  }
+  function unavailable() {
+    const ws = Zen.state.ws;
+    if (loading || ws.__loadError) return '目标页未就绪，请先检查工作区。';
+    if (ws.__autosave) return '请先在目标页核对并恢复或忽略浏览器备份，再点扩展图标。';
+    if (Zen.sync?.active || Zen.live?.running) return '请先在目标页停止实时同步，以免笔记被同步到其他位置。';
+    if (document.querySelector('dialog[open]:not(.extensions),.overlay')) return '请先处理目标页上打开的对话框。';
+    return '';
+  }
+
+  // A read and the conditional write share one transaction. Two tabs on the
+  // same URL may never silently overwrite one another's copy of the library.
+  function access(write, apply) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('woodbox-page-library', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('pages');
+      request.onerror = request.onblocked = () => reject(Error(storageError));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('pages', write ? 'readwrite' : 'readonly');
+        db.close();
+        const store = tx.objectStore('pages');
+        const read = store.get(key);
+        let result, failure;
+        tx.onabort = () => reject(failure || Error(storageError));
+        tx.oncomplete = () => {
+          if (write) { revision++; active = true; }
+          resolve(result);
+        };
+        read.onsuccess = () => {
+          try {
+            if (!write) { result = read.result; return; }
+            if ((read.result?.revision || 0) !== revision) throw Error(conflict);
+            result = apply?.();
+            const { __autosave, __loadError, ...ws } = Zen.state.ws;
+            store.put({ revision: revision + 1, ws }, key);
+          } catch (e) { failure = e; tx.abort(); }
+        };
+      };
+    });
+  }
+  if (!local) Zen.autosaveNow = () => {
+    if (applying) return; // The current transaction already saves these changes.
+    if (!active) return originalBackup();
+    return access(true).then(() => Zen.setStatus('已存到本浏览器 · 请保存 HTML 备份'),
+      err => { Zen.setStatus(err.message); Zen.toast(err.message); });
+  };
+
+  function append(payload) {
+    const ws = Zen.state.ws;
+    const { docs, folders } = payload;
+    if (!Array.isArray(docs) || docs.length > 25 || !docs.every(d => d?.note) ||
+        !Array.isArray(folders) || !folders.every(f => f && typeof f.id === 'string' && f.id &&
+          typeof f.name === 'string' && typeof f.parentId === 'string')) throw Error('笔记或文件夹数据无效。');
+    Zen.validateWorkspace({ docs });
+    const dirs = new Map((ws.youdaoFolders || []).map(f => [f.id, f]));
+    const before = dirs.size;
+    for (const { id, name, parentId } of folders) if (!dirs.has(id)) dirs.set(id, { id, name, parentId });
+    const rows = docs.map(doc => ({ doc }));
+    Zen.migration.plan(rows, ws.docs, true);
+    const added = Zen.migration.commit(rows);
+    if (dirs.size !== before) {
+      ws.youdaoFolders = [...dirs.values()];
+      Zen.markDirty();
+      Zen.history.commit();
+    }
+    if (added.length || dirs.size !== before) {
+      Zen.library.reset();
+      Zen.render();
+    }
+    return { ok: true, added: added.length, duplicates: docs.length - added.length, folders: dirs.size - before };
+  }
+
+  async function receive(info, json) {
+    if (info.op === 'probe') {
+      if (Zen.preview) Zen.preview.linked = true;
+      return { workspace: workspace(), error: unavailable() };
+    }
+    if (info.op !== 'append' || info.workspace !== workspace()) return {};
+    const error = unavailable();
+    if (error) return { error };
+    const payload = JSON.parse(json);
+    document.querySelector('dialog.extensions[open]')?.close();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    Zen.history.flushPending();
+    const apply = () => {
+      if (info.workspace !== workspace() || unavailable()) throw Error('目标工作区已变更，请重新选择。');
+      applying = true;
+      try {
+        const changes = append(payload);
+        if (!local) Zen.history.flushPending();
+        return changes;
+      } finally { applying = false; }
+    };
+    const result = local ? apply() : await access(true, apply);
+    const hint = local ? '请保存 HTML 文件' : '已存入本浏览器，请保存 HTML 备份';
+    if (payload.last) {
+      const total = name => result[name] + (Number.isSafeInteger(payload.previous?.[name]) ? payload.previous[name] : 0);
+      Zen.toast('已从扩展导入 · 新增 ' + total('added') + ' 篇 · 重复 ' + total('duplicates') + ' 篇 · ' + hint, 4800);
+    }
+    Zen.setStatus(hint);
+    return result;
+  }
+  document.addEventListener('woodbox-inbox-v1', async event => {
+    if (event.target !== document || typeof event.detail !== 'string') return;
+    const end = event.detail.indexOf('\n');
+    if (end < 0 || end > 1024) return;
+    let info;
+    try { info = JSON.parse(event.detail.slice(0, end)); } catch { return; }
+    if (!/^woodbox-response-[a-f0-9-]{36}$/.test(info?.reply)) return;
+    let answer;
+    try { answer = await receive(info, event.detail.slice(end + 1)); }
+    catch (e) { answer = { error: e.message === conflict ? conflict : storageError }; }
+    document.dispatchEvent(new CustomEvent(info.reply, { detail: JSON.stringify(answer) }));
+  });
+
+  if (local) return;
+  loading = true;
+  return access(false).then(saved => {
+    if (!saved) return;
+    Zen.state.ws = Zen.validateWorkspace(saved.ws);
+    revision = saved.revision;
+    active = true;
+  }).catch(() => { Zen.toast('无法读取本页的本机资料，请检查浏览器存储权限。'); })
+    .finally(() => { loading = false; });
+};
 
 /* ==== src/40-slides.js ==== */
 /* Slides editor: 1280x720 stage, elements (text/shape/image/chart), present mode. */
@@ -15620,12 +15780,17 @@ window.addEventListener('beforeunload', e => {
 window.__ZEN_SRC__ = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 Zen.setTheme(Zen.currentTheme());
 Zen.loadWorkspace();
-Zen.history.reset();
-const __changes = Zen.restoreSession();
-Zen.render();
-Zen.setStatus('');
-Zen.announceChanges(__changes);
-if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+function startEditor() {
+  Zen.history.reset();
+  const __changes = Zen.restoreSession();
+  Zen.render();
+  Zen.setStatus('');
+  Zen.announceChanges(__changes);
+  if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+}
+const ready = Zen.prepareInbox();
+if (ready) ready.then(startEditor);
+else startEditor();
 </script>
 </body>
 </html>

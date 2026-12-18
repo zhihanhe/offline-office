@@ -83,6 +83,10 @@ async function run() {
       if (safari && url.origin === 'https://inbox.test' && /^\/[\w.-]+$/.test(url.pathname))
         return route.fulfill({ path: path.join(ext, url.pathname) });
       const reject = () => { violations.push(req.method() + ' ' + url.pathname); return route.abort(); };
+      if (url.origin === 'https://box.test' && req.isNavigationRequest()) {
+        return route.fulfill({ path: process.env.SITE_HTML || path.join(__dirname, '../offline-office.html'),
+          contentType: 'text/html; charset=utf-8' });
+      }
       if (url.origin !== origin || url.search.includes('DO_NOT_SAVE')) return reject();
       if (url.pathname === '/web/') return route.fulfill({ contentType: 'text/html', body: '<article>DO_NOT_SAVE</article>' });
       const method = url.searchParams.get('method'), form = new URLSearchParams(req.postData());
@@ -129,7 +133,7 @@ async function run() {
       await lib.exposeFunction('sendRequest', args => source.evaluate('(' + script + ')(' + JSON.stringify(args[0]) + ')'));
       await lib.addInitScript(() => {
         window.browser = {
-          runtime: { id: 'test', onMessage: { addListener() {} } },
+          runtime: { id: 'test', onMessage: { addListener(fn) { window.wake = fn; } } },
           tabs: { getCurrent: async () => ({ id: 1 }), query: async () => [{ id: 2 }] },
           permissions: { getAll: async () => ({ origins: [] }), request: async () => true, remove: async () => true },
           scripting: { executeScript: async ({ args }) => [{ result: await window.sendRequest(args) }] },
@@ -231,6 +235,10 @@ async function run() {
     await lib.locator('.yd-tree').waitFor();
     assert.deepEqual(await docs(), many);
     assert.equal(source.url(), origin + '/web/');
+    if (process.argv.includes('--target')) {
+      mode = 'normal';
+      await require('./extension-target.cjs').run({ ctx, lib, ext, safari, start, source, byId });
+    }
     assert.deepEqual(violations, []);
     console.log('PASS library: auth, pagination, folder tree, file bytes, locks, errors, report, deduplication, local edits and offline persistence');
   } catch (e) {

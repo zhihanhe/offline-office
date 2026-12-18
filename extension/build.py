@@ -23,15 +23,19 @@ script, _ = script.split("/* ==== src/90-boot.js ==== */", 1)
 head = re.sub(r"script-src 'sha256-[^']+'", "script-src 'self'", head)
 head = re.sub(r'<script type="application/json" id="zenoffice-data">.*?</script>', "", head, flags=re.S)
 head = head.replace("小木箱 · 离线资料库", "小木箱 · 浏览器收件箱")
-shared = ["sources.js", "capture.js", "shared.js"]
+shared = ["sources.js", "capture.js", "shared.js", "target.js"]
 youdao = ["youdao-read.js", "youdao-content.js", "youdao-all.js"]
 scripts = [*shared, "app.js", "template.js", *youdao, "library.js"]
 html = head + "".join(f'<script src="{name}"></script>\n' for name in scripts) + "</body>\n</html>\n"
 icons = {str(n): f"icons/{n}.png" for n in [16, 32, 48, 64, 96, 128, 256, 512]}
 files = {name: (HERE / name).read_bytes() for name in (
-    "capture.js", "shared.js", "background.js", "library.js", *youdao, *icons.values()
+    "capture.js", "shared.js", "target.js", "library.js", *youdao, *icons.values()
 )}
+# An unpacked in-place upgrade can leave Chromium's old worker registration
+# alive across a restart even though getManifest() shows the new version.
+background = f"background-{version}.js"
 files.update({
+    background: (HERE / "background.js").read_bytes(),
     "library.html": html.encode(),
     "template.js": ("window.__ZEN_SRC__ = " + json.dumps(app, ensure_ascii=False) + ";\n").encode(),
     "sources.js": ("const noteHosts = " + json.dumps(sources) + ";\n").encode(),
@@ -63,14 +67,14 @@ for platform in ("chromium", "safari"):
     manifest = {
         "manifest_version": 3,
         "name": "小木箱搬家助手",
-        "description": "保存当前笔记到本机收件箱。可手动启动有道个人文件夹整库迁移。网页功能试用中，未在真实登录账号下验证。",
+        "description": "在小木箱页选择导入目标，在笔记页保存当前笔记。支持手动迁移有道个人文件夹。网页功能试用中，未在真实登录账号下验证。",
         "version": version,
         "icons": icons,
-        "action": {"default_title": "迁移当前笔记到小木箱", "default_icon": icons},
+        "action": {"default_title": "选择小木箱目标页或迁移当前笔记", "default_icon": icons},
         "permissions": ["activeTab", "scripting"],
         "optional_host_permissions": origins,
-        "background": ({"scripts": [*shared, "background.js"], "persistent": False}
-                       if platform == "safari" else {"service_worker": "background.js"}),
+        "background": ({"scripts": [*shared, background], "persistent": False}
+                       if platform == "safari" else {"service_worker": background}),
         "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'"},
     }
     if platform == "chromium":

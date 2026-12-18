@@ -1,5 +1,5 @@
-/* An extension page with the complete local editor. No content script runs on
-   the public site and no account data crosses from the browser to that site. */
+/* The local editor is the recoverable staging area. A destination exists only
+   in this window, after a toolbar action on a specific workspace. */
 (function () {
   const el = Zen.el, N = Zen.notes;
   const storeError = '收件箱写入失败，请立即用「保存」备份 HTML，检查浏览器空间后再试。';
@@ -66,11 +66,35 @@
     return { id: original?.id, duplicate: !doc, missing: row.doc.note.clip.missing };
   }
 
-  let pending = Promise.resolve();
+  let destination, single, pending = Promise.resolve();
+  async function focusBox(box) {
+    try {
+      await checkBox(box);
+      const tab = await webext.tabs.update(box.tabId, { active: true });
+      if (tab.windowId != null && webext.windows?.update) await webext.windows.update(tab.windowId, { focused: true });
+    } catch { Zen.toast(lostBox); }
+  }
+  function summary(result) {
+    return '目标页新增 ' + result.added + ' 篇 · 重复 ' + result.duplicates + ' 篇 · 新增文件夹 ' + result.folders + ' 个';
+  }
   function drain() {
     pending = pending.then(async () => {
       let item;
       while ((item = await nextNote())) {
+        if (item.value.destination) {
+          await transact(['pending'], 'readwrite', tx => tx.objectStore('pending').delete(item.key));
+          if (running) { Zen.toast('请在本次迁移结束后再选择目标页。'); continue; }
+          document.querySelector('dialog.extensions[open]')?.close();
+          destination = single = null;
+          const target = item.value.destination;
+          try {
+            if (Date.now() - target.at > 60000) throw Error(lostBox);
+            const address = await checkBox(target);
+            destination = { ...target, address };
+            Zen.openExtensions();
+          } catch (e) { Zen.openExtensions(e.message); }
+          continue;
+        }
         const result = await accept(item.value, item.key);
         // A toolbar retry can arrive while the old failure or batch report
         // is still open. Don't leave that report covering the new document.
@@ -80,6 +104,18 @@
           else Zen.toast(result.error);
         } else {
           if (result.id) Zen.open(result.id);
+          if (single && Date.now() - single.selectedAt > 15 * 60 * 1000) single = null;
+          if (single && result.id && !running && item.value.sourceWindow === single.windowId) {
+            const target = single;
+            single = null;
+            try {
+              const doc = Zen.state.ws.docs.find(d => d.id === result.id);
+              const sent = await sendToBox(target, [doc], []);
+              Zen.toast(summary(sent));
+              await focusBox(target);
+            } catch (e) { destination = null; Zen.openExtensions(e.message); }
+            continue;
+          }
           Zen.toast(result.duplicate ? '这篇笔记已经迁入，已打开原文档' :
             item.value.whiteboard ? '已保存白板当前视图 · PNG 图片' :
             '已迁入本机收件箱' + (result.missing ? ' · 部分附件需要核对' : ''));
@@ -103,6 +139,70 @@
     const failures = el('ol');
     const previous = webext.permissions?.getAll?.().catch(() => null);
     let busy = false, halted = false, whole = false;
+    const target = destination;
+    // Opt in for this dialog only. Capturing other notes later must never
+    // forward them silently to a site selected in a previous session.
+    destination = single = null;
+    const panel = el('section', { class: 'box-destination' });
+    const message = el('p', { class: 'delivery-status', 'aria-live': 'polite' });
+    const view = el('button', { class: 'btn subtle', onclick: () => focusBox(target) }, '查看目标页');
+    view.hidden = true;
+    const notes = () => Zen.state.ws.docs.filter(doc => doc.note);
+    function lock(value) {
+      busy = running = value;
+      bulk.disabled = value;
+      for (const btn of [...buttons.children, ...panel.querySelectorAll('button')]) btn.disabled = value;
+      if (value) dlg.setAttribute('aria-busy', 'true');
+      else dlg.removeAttribute('aria-busy');
+    }
+    async function deliver(docs, folders = []) {
+      if (!target || !dlg.open || (!docs.length && !folders.length)) return;
+      message.textContent = '正在导入目标页…';
+      try {
+        const sent = await sendToBox(target, docs, folders, (n, total) => {
+          message.textContent = '正在导入目标页 ' + n + ' / ' + total;
+        });
+        message.textContent = summary(sent) + (target.address.startsWith('file:') ? '。请在目标页保存 HTML。' : '。');
+        view.hidden = false;
+        if (dlg.open) await focusBox(target);
+      } catch (e) {
+        message.textContent = '未能全部送达。' + e.message;
+        view.hidden = true;
+      }
+    }
+    let updateTarget = () => {};
+    if (target) {
+      const existing = el('button', { class: 'btn primary', onclick: async () => {
+        if (busy) return;
+        lock(true);
+        try { await deliver(notes(), Zen.state.ws.youdaoFolders || []); }
+        finally { lock(false); }
+      } }, '导入收件箱已有笔记');
+      const count = el('small');
+      updateTarget = () => {
+        const n = notes().length;
+        existing.hidden = !n && !Zen.state.ws.youdaoFolders?.length;
+        count.textContent = '已有笔记 ' + n + ' 篇，含附件和目录。只向你信任的页面导入。';
+      };
+      updateTarget();
+      panel.append(el('h3', null, '导入到这个小木箱'), el('code', { dir: 'ltr' }, target.address),
+        el('p', null, '请核对地址。下面启动的迁移会追加到此页，跳过重复笔记。收件箱保留副本。'),
+        el('div', { class: 'destination-actions' }, existing,
+          el('button', { class: 'btn', onclick: () => {
+            single = { ...target, selectedAt: Date.now() };
+            dlg.close();
+            Zen.toast('请在同一窗口内点笔记页的扩展图标，仅接收 15 分钟内的下一篇。');
+          } }, '接收下一篇笔记'),
+          el('button', { class: 'btn subtle', onclick: () => {
+            destination = single = null;
+            dlg.close();
+            Zen.openExtensions();
+          } }, '仅存收件箱')),
+        count, message, view);
+    } else {
+      panel.append(el('h3', null, '当前保存到扩展收件箱'),
+        el('p', null, '要导入网页，请在想接收笔记的小木箱页面上点浏览器工具栏里的小木箱图标。已有笔记也可以直接导入。'));
+    }
     const stop = el('button', { class: 'btn subtle', onclick: () => {
       if (!whole) return dlg.close();
       halted = true;
@@ -130,20 +230,20 @@
     }
     async function collect(source, all = false) {
       if (busy) return;
-      busy = running = true;
+      lock(true);
+      message.textContent = '';
+      view.hidden = true;
       whole = all;
       halted = false;
-      bulk.disabled = true;
       stop.disabled = false;
       locationLabel.textContent = counts.textContent = '';
       report.hidden = true;
       intro.hidden = true;
-      dlg.setAttribute('aria-busy', 'true');
-      for (const b of buttons.children) b.disabled = true;
       failures.replaceChildren();
       status.textContent = '等待浏览器授权…';
       const origins = all ? ['https://note.youdao.com/*'] : noteHosts[source].map(h => 'https://*.' + h + '/*');
-      let grants = [], first;
+      let grants = [], first, transfer;
+      const captured = new Set();
       try {
         if (!await webext.permissions.request({ origins })) {
           status.textContent = '未获授权。仍可在一篇笔记上直接点击工具栏图标。';
@@ -153,16 +253,18 @@
         grants = origins.filter(o => !before?.origins?.includes(o) &&
           !(all && before?.origins?.includes('https://*.note.youdao.com/*')));
         if (!dlg.open) return;
+        const scope = target?.windowId != null ? { windowId: target.windowId } : { currentWindow: true };
         if (all) {
-          const [tab] = await webext.tabs.query({ currentWindow: true, url: 'https://note.youdao.com/web/*' });
+          const [tab] = await webext.tabs.query({ ...scope, url: 'https://note.youdao.com/web/*' });
           if (!tab) {
             status.textContent = '请在同一个浏览器窗口中打开有道云笔记网页版，登录后再试。';
             return;
           }
           stop.hidden = false;
-          return await Zen.importYoudao({ tab, update, stopped: () => halted || !dlg.open, save });
+          transfer = await Zen.importYoudao({ tab, update, stopped: () => halted || !dlg.open, save });
+          return;
         }
-        const tabs = (await webext.tabs.query({ currentWindow: true, url: origins }))
+        const tabs = (await webext.tabs.query({ ...scope, url: origins }))
           .filter(t => sourceOf(t.url) === source);
         if (!tabs.length) {
           status.textContent = '没找到当前窗口中的 ' + N.providers[source] + ' 笔记，请先打开笔记网页。';
@@ -179,11 +281,13 @@
           if (result.error) failures.append(el('li', null, (tab.title || '标签页 ' + (i + 1)) + ' · ' + result.error));
           else {
             first ||= result.id;
+            captured.add(result.id);
             if (result.duplicate) duplicates++;
             else added++;
             missing += result.missing;
           }
         }
+        transfer = { docs: notes().filter(d => captured.has(d.id)) };
         if (!added && !duplicates && failures.childElementCount) {
           status.textContent = '找到 ' + tabs.length + ' 个' + N.providers[source] + '标签页，均未迁入。请查看下方原因。';
         } else if (duplicates === tabs.length) {
@@ -201,16 +305,15 @@
         }
         if (first) Zen.open(first);
         stop.hidden = true;
-        dlg.removeAttribute('aria-busy');
-        for (const b of buttons.children) b.disabled = false;
-        bulk.disabled = false;
-        busy = running = false;
+        updateTarget();
+        if (target && transfer && !halted) await deliver(transfer.docs, transfer.folders);
+        lock(false);
       }
     }
     for (const [key, name] of Object.entries(N.providers)) {
       buttons.append(el('button', { class: 'btn primary', onclick: () => collect(key) }, name));
     }
-    dlg.append(intro, el('section', { class: 'yd-bulk' },
+    dlg.append(intro, panel, el('section', { class: 'yd-bulk' },
       el('h3', null, '有道云笔记 · 我的文件夹'),
       el('p', null, '在同一窗口', el('a', { href: 'https://note.youdao.com/web/', target: '_blank', rel: 'noopener noreferrer' }, '登录有道网页版'),
         '，只需一个有道标签页。授权后按目录读取个人笔记和附件，保存到本机。再次迁移会跳过已保存的相同版本。'),
@@ -222,7 +325,7 @@
       el('footer', null, '有道普通笔记请等正文显示后再迁入。白板仅保存可见画布的 PNG 快照，请先缩放到能看到全部内容。',
         el('p', { class: apple ? 'extension-warning' : '' }, apple ?
           limitWarning :
-          '资料仅保存在当前浏览器的扩展中。卸载或换电脑前请点击「保存」备份 HTML。')));
+          '资料保存在本机。导入目标页后，卸载扩展或换电脑前请点击「保存」备份 HTML。')));
   };
 
   async function start() {

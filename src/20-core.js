@@ -107,6 +107,14 @@ Zen.b64ToBytes = function (b64) {
 /* ---------- workspace load / validate ---------- */
 Zen.defaultWs = () => ({ zenoffice: 1, id: Zen.uid('ws'), title: '我的工作区', docs: [] });
 
+// Keep the original root draft key while separating other hosted workspaces.
+Zen.workspacePath = (() => {
+  if (!/^https?:$/.test(globalThis.location?.protocol)) return '';
+  const url = new URL(location.href);
+  url.searchParams.delete('extensions');
+  return url.pathname === '/' && !url.search ? '' : url.pathname + url.search;
+})();
+Zen.draftKey = ws => 'zenoffice-auto-' + ws.id + (Zen.workspacePath ? ':' + Zen.workspacePath : '');
 Zen.loadWorkspace = function () {
   const node = document.getElementById('zenoffice-data');
   let ws = null, err = null;
@@ -123,7 +131,7 @@ Zen.loadWorkspace = function () {
   for (const d of ws.docs) { if (!d.id) d.id = Zen.uid('d'); }
   // localStorage autosave newer than the file? offer restore.
   try {
-    const raw = localStorage.getItem('zenoffice-auto-' + ws.id);
+    const raw = localStorage.getItem(Zen.draftKey(ws));
     if (raw) {
       const auto = JSON.parse(raw);
       if (auto && auto.ws && JSON.stringify(auto.ws) !== JSON.stringify(ws)) ws.__autosave = auto;
@@ -188,7 +196,7 @@ Zen.autosaveNow = function () {
   try {
     const ws = JSON.parse(JSON.stringify(Zen.state.ws));
     delete ws.__autosave; delete ws.__loadError;
-    localStorage.setItem('zenoffice-auto-' + ws.id, JSON.stringify({ t: Date.now(), ws }));
+    localStorage.setItem(Zen.draftKey(ws), JSON.stringify({ t: Date.now(), ws }));
     Zen.setStatus('已备份到浏览器 · ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' 保存文件');
   } catch (e) { Zen.setStatus("浏览器备份失败，请保存 HTML"); }
 };

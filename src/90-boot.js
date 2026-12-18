@@ -2,9 +2,14 @@
 window.__ZEN_SRC__ = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 Zen.setTheme(Zen.currentTheme());
 Zen.loadWorkspace();
-Zen.history.reset();
-const __changes = Zen.restoreSession();
-Zen.render();
-Zen.setStatus('');
-Zen.announceChanges(__changes);
-if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+function startEditor() {
+  Zen.history.reset();
+  const __changes = Zen.restoreSession();
+  Zen.render();
+  Zen.setStatus('');
+  Zen.announceChanges(__changes);
+  if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
+}
+const ready = Zen.prepareInbox();
+if (ready) ready.then(startEditor);
+else startEditor();

@@ -8,7 +8,7 @@
        content fingerprint of what you last saw, which is how we can tell you
        what an agent changed behind your back. */
 (function () {
-  const KEY = ws => 'zenoffice-session-' + (ws && ws.id ? ws.id : 'default');
+  const KEY = ws => 'zenoffice-session-' + (ws && ws.id ? ws.id : 'default') + (Zen.workspacePath ? ':' + Zen.workspacePath : '');
 
   /* Cheap, stable content hash (djb2). We only need "did this change". */
   function hash(str) {

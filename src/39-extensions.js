@@ -1,7 +1,7 @@
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.1.0';
+  const version = '1.2.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -61,12 +61,15 @@
       tabs.append(el('button', { onclick: () => show(name) }, name));
     }
     show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
-    dlg.append(el('p', { class: 'extension-lead' }, '打开笔记，等正文显示后点击工具栏的小木箱。有道普通笔记已用两版公开编辑器测试。白板只保存可见区域的 PNG 图片。Evernote 和 Notion 仅用模拟网页测试。'),
+    dlg.append(el('section', { class: 'box-destination' },
+      el('h3', null, '导入到当前工作区'),
+      el('p', null, '安装或更新到 v' + version + ' 后，留在此页，点击浏览器工具栏里的小木箱图标。核对目标地址，点「导入收件箱已有笔记」即可取回已迁入的资料。'),
+      el('small', null, '笔记保存在当前浏览器。请用「保存」备份 HTML，清除网站数据会丢失本机资料。')),
       el('section', { class: 'yd-bulk' }, el('h3', null, '有道整库迁移 · 试用'),
-        el('p', null, '登录有道网页版，在扩展收件箱打开「从网页迁移」，点「一键迁移有道全库」。只需一个有道标签页。个人文件夹、笔记和可下载的附件保存在本机。网页接口可能变化，请核对迁移报告。')),
+        el('p', null, '在同一窗口登录有道网页版，再回到本页点工具栏里的小木箱，选择「一键迁移有道全库」。迁移后请核对个人文件夹、笔记和附件。')),
       tabs, guide,
       el('footer', null, el('b', null, '搬迁范围'), '　普通网页迁移只读取已打开的标签页。有道整库迁移需单独启动。文件导入请看「批量迁移」。',
-        el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',
+        el('p', null, '打开笔记后直接点扩展图标会存入收件箱。要指定目标，请先在小木箱页面点扩展图标，选择「接收下一篇笔记」。白板只保存可见区域的 PNG 图片。 ',
           link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();

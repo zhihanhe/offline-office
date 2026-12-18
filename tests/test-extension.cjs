@@ -234,6 +234,30 @@ async function run() {
     await offline.goto(pathToFileURL(file).href);
     await offline.waitForFunction(() => window.Zen?.state.ws?.docs.length === 5);
     assert.equal((await data(offline)).at(-1).note.attachments[1].data, 'YWJj');
+    if (!webKit) {
+      // A cold toolbar start must reopen the existing inbox for this exact
+      // page without needing a manifest grant for the destination host.
+      await library.close();
+      await source.goto(hosted + '#d=d-guide');
+      await source.locator('.library-nav').waitFor();
+      const original = await data(source);
+      const created = ctx.waitForEvent('page');
+      await press();
+      library = await created;
+      const send = library.getByRole('button', { name: '导入收件箱已有笔记' });
+      await send.waitFor();
+      assert.deepEqual(await data(source), original);
+      await send.click();
+      await library.locator('.delivery-status').filter({ hasText: /目标页新增 5 篇/ }).waitFor();
+      const copied = (await data(source)).filter(d => d.note);
+      assert.equal(copied.length, 5);
+      assert.equal(copied.find(d => d.type === 'sheet').sheets[0].cells['1,1'].v, '=2+2');
+      assert.equal(copied.find(d => d.note.provider === 'evernote').note.attachments[1].data, 'YWJj');
+      assert.deepEqual(copied.find(d => d.note.provider === 'notion' && d.type === 'doc').note.notion.parents, notion.note.notion.parents);
+      assert.equal(source.url(), hosted + '#d=d-guide');
+      assert.doesNotMatch(JSON.stringify(copied), /SECRET|javascript:|<script/i);
+      console.log('PASS cold inbox, scoped transfer to the active tab, all three providers');
+    }
     assert.deepEqual(traffic, []);
     assert.deepEqual(errors, []);
     console.log('PASS install UI, source scope, frames, attachment bytes, tags, hierarchy, sheet, duplicates, selection, IndexedDB, standalone HTML, zero remote requests');

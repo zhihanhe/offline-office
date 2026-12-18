@@ -54,3 +54,9 @@
 .extensions > ol { max-height: 170px; overflow-y: auto; }
 .extensions > h3 { margin: 18px 0 0; }
 .extensions > h3 + p { margin-top: 4px; }
+
+.box-destination { margin: 16px 0; padding: 0 0 15px; border-bottom: 1px solid var(--line); }
+.box-destination code { display: block; user-select: all; margin: 7px 0; background: var(--nav); padding: 8px 10px; border-radius: 7px; color: var(--accent); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.box-destination p { margin-top: 4px; overflow-wrap: anywhere; }
+.destination-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.box-destination .delivery-status:not(:empty) { font-weight: 600; color: var(--brand); margin: 8px 0; }

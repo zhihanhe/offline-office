@@ -28,6 +28,7 @@ src/36-notion.js
 src/37-notion-content.js
 src/38-notion-view.js
 src/39-extensions.js
+src/39-receive.js
 src/40-slides.js
 src/41-slides-extras.js
 src/42-slides-paint.js
