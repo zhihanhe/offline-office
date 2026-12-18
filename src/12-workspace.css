@@ -1,18 +1,12 @@
 /* Workspace and file transfer */
-:root {
-  --bg: #f6f8fc; --ink: #182640; --ink-2: #66738a; --line: #e2e7f0;
-  --hover: #f2f5fa; --accent: #295ee9; --sel: #e9efff;
-  --sans: Inter, -apple-system, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-}
-:root[data-theme=dark] { --accent: #94adff; --accent-ink: #0d1b43; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 [hidden] { display: none !important; }
 .btn { border-radius: 8px; font-weight: 600; padding: 8px 13px; }
-.btn.bordered, .home-search, .home-tools select { border: 1px solid var(--line); background: var(--panel); }
+.btn.bordered, .home-search { border: 1px solid var(--line); background: var(--panel); }
 .btn.bordered:hover { color: var(--accent); border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
 .s3-dialog { margin: auto; width: min(570px,94vw); max-height: 94dvh; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--panel); padding: 22px 25px 0; box-shadow: var(--shadow); font-size: 13px; }
-.s3-dialog::backdrop { background: #101a3459; }
+.s3-dialog::backdrop { background: var(--veil); }
 .s3-dialog header, .s3-path, .s3-check, .s3-dialog footer { display: flex; align-items: center; gap: 10px; }
 .s3-dialog header svg { color: var(--accent); width: 24px; height: 24px; }
 .s3-dialog h2 { font-size: 19px; }
@@ -21,7 +15,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .s3-dialog summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin: 12px 0 5px; }
 .s3-tabs { display: flex; padding: 4px; border-radius: 10px; background: var(--bg); margin: 15px 0; }
 .s3-tabs button { flex: 1; justify-content: center; color: var(--ink-2); }
-.s3-tabs [aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 5px #152e6b15; }
+.s3-tabs [aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 5px #492b1715; }
 .s3-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 12px; }
 .s3-field { display: grid; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; }
 .s3-field input, .s3-field select, .rename { width: 100%; min-width: 0; height: 36px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; font-size: 13px; font-weight: 400; }

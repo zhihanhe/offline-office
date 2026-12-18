@@ -12,7 +12,7 @@
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
   icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
   icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
-  const logo = () => Zen.svg('<g stroke="none"><path fill="#167747" d="M3 4Q3 2 5 2h15v16H3z"/><path fill="#65c282" d="M6 6 21 2v17L6 23z"/><path fill="#00a456" d="M3 4 16 8v15L3 19z"/><path fill="#fff" d="m6 9 7 2v1.6l-7-2zm0 4 5 1.4V16l-5-1.4z"/></g>');
+  icons.box = () => el('img', { class: 'box-mark', src: document.querySelector('link[rel="icon"]').href, alt: '' });
   const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
   const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
   const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
@@ -165,7 +165,10 @@
       },
       onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
     }, ws.title || '我的工作区');
-    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, logo(), 'Offline Office'),
+    const badge = Zen.preview && el('small', {
+      title: Zen.preview.fallback ? '暂时无法连接代码仓库，当前显示内置版本' : '仅检查应用版本，不上传工作区',
+    }, Zen.preview.fallback ? '备用版' : '预览');
+    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, icons.box(), '小木箱', badge),
       el('div', { class: 'create-row' },
         el('span', { class: 'menu-wrap' }, newButton()),
         el('button', { class: 'btn quick-import', title: '导入文件', 'aria-label': '导入文件',
@@ -177,12 +180,15 @@
     }, icons[icon](), el('span', null, label), count == null ? null : el('small', null, count));
     const view = (filter, icon, count, label = labels[filter]) => item(label, icon, () => select(filter), state.filter === filter, count);
     const count = fn => ws.docs.filter(fn).length;
+    const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
+    migrate.classList.add('move-in');
+    migrate.append(svg('m9 6 6 6-6 6'));
+    nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery),
       el('h3', null, '文件类型'));
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
-    tree.append(el('h3', null, '迁移与存储'),
-      item('批量迁移', 'migrate', () => Zen.openMigration()), view('migrate', 'folder', count(pathOf)),
+    tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
     const folders = new Map();
     for (const d of ws.docs) {
@@ -210,7 +216,7 @@
     })));
     const heading = labels[state.filter] || state.filter.slice(7);
     library.append(el('header', null,
-      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.panel()),
+      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
       el('span', { class: 'menu-wrap' }, sort), el('span', { class: 'mobile-new menu-wrap' }, newButton())),
       el('label', { class: 'home-search' }, icons.search(), query));
@@ -267,7 +273,7 @@
   };
 
   Zen.emptyLibrary = function (root) {
-    root.append(el('div', { class: 'empty-editor' }, icons.folder(),
+    root.append(el('div', { class: 'empty-editor' }, icons.box(),
       el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
       el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
   };

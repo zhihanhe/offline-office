@@ -1,10 +1,14 @@
+/* 小木箱 · paper, chestnut and brass */
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --ink: #111827; --ink-2: #6b7280;
-  --line: #e5e7eb; --accent: #4f46e5; --accent-ink: #ffffff;
-  --hover: #f0f1f5; --sel: #eef2ff; --danger: #dc2626;
-  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
-  --radius: 10px;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+  --bg: #f9f4eb; --panel: #fffefa; --nav: #f5eddf; --paper: #fffcf6;
+  --ink: #382c24; --ink-2: #6d5e51; --muted: #78675a; --line: #e8ddcf;
+  --accent: #914827; --accent-ink: #fffdf9; --hover: #f0e4d5; --sel: #efd7be;
+  --success: #27654e; --danger: #b43327; --brand: #60361f; --warning: #97580c; --veil: #36241963;
+  --shadow: 0 2px 6px #57351d0c, 0 12px 38px #57351d1a;
+  --radius: 12px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,7 +67,7 @@ svg { display: block; }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 16px; }
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-  background: #111827; color: #f9fafb; font-size: 13px; padding: 9px 16px; border-radius: 999px;
+  background: #412d21; color: #fff9ef; font-size: 13px; padding: 9px 16px; border-radius: 999px;
   box-shadow: var(--shadow); z-index: 300; pointer-events: none; opacity: 0; transition: opacity .2s;
 }
 .toast.show { opacity: 1; }
@@ -121,7 +125,7 @@ svg { display: block; }
 .dblock.k-h2 .txt { font-size: 23px; font-weight: 700; margin: 14px 0 4px; line-height: 1.3; }
 .dblock.k-h3 .txt { font-size: 18px; font-weight: 700; margin: 10px 0 2px; }
 .dblock.k-quote { border-left: 3px solid var(--accent); padding-left: 14px; color: var(--ink-2); font-style: italic; }
-.dblock.k-code .txt { font-family: var(--mono); font-size: 13.5px; background: #f3f4f6; border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
+.dblock.k-code .txt { font-family: var(--mono); font-size: 13.5px; background: var(--bg); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
 .dblock.k-bullet, .dblock.k-number, .dblock.k-todo { display: flex; gap: 8px; align-items: flex-start; }
 .dblock .marker { flex: none; user-select: none; line-height: 1.6; font-size: 16px; width: 22px; text-align: center; color: var(--ink-2); padding-top: 0; }
 .dblock.k-todo .marker input { width: 15px; height: 15px; accent-color: var(--accent); margin-top: 5px; cursor: pointer; }
@@ -136,8 +140,8 @@ svg { display: block; }
 .dblock td[contenteditable]:focus, .dblock th[contenteditable]:focus { outline: 2px solid var(--sel); }
 .dblock th { background: var(--hover); font-weight: 600; text-align: left; }
 .dblock a { color: var(--accent); }
-.dblock code { font-family: var(--mono); font-size: .9em; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
-.dblock .txt:empty::before { content: attr(data-ph); color: #c6c9d1; }
+.dblock code { font-family: var(--mono); font-size: .9em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.dblock .txt:empty::before { content: attr(data-ph); color: var(--muted); }
 
 /* ---------- sheets editor ---------- */
 .sheet-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -151,7 +155,7 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
   font-size: 13px; padding: 0 6px; height: 26px; overflow: hidden; white-space: nowrap; background: var(--panel);
 }
 .grid th {
-  background: #f8f9fb; color: var(--ink-2); font-weight: 500; font-size: 11.5px; text-align: center;
+  background: var(--bg); color: var(--ink-2); font-weight: 500; font-size: 11.5px; text-align: center;
   position: sticky; user-select: none; z-index: 2;
 }
 .grid thead th { top: 0; }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Offline Office build: concatenate src sections into a single self-contained HTML file.
+# 小木箱 build: concatenate src sections into a single self-contained HTML file.
 # No npm, no bundler. Usage: ./build.sh [out]
 set -e
 cd "$(dirname "$0")"
@@ -17,6 +17,7 @@ src/25-live.js
 src/26-session.js
 src/27-migration.js
 src/28-migrate-ui.js
+src/29-site-preview.js
 src/30-home.js
 src/40-slides.js
 src/41-slides-extras.js
@@ -76,12 +77,16 @@ const fs = require('node:fs');
 const file = process.argv[2];
 const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 if (html.includes('\0')) throw new Error('A literal NUL would change the script hash during HTML parsing');
-const cover = fs.readFileSync('src/guide-cover.svg', 'utf8').replace(/\r\n?/g, '\n');
+const svgUrl = filename => {
+  const svg = fs.readFileSync(filename, 'utf8').replace(/\r\n?/g, '\n');
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+};
 const script = html.slice(html.indexOf('<script>\n') + 8, html.lastIndexOf('</script>'));
 new (require('node:vm').Script)(script);
 const hash = require('node:crypto').createHash('sha256').update(script).digest('base64');
 fs.writeFileSync(file, html.replace('BUNDLE_HASH', hash)
-  .replace('GUIDE_COVER', 'data:image/svg+xml;base64,' + Buffer.from(cover).toString('base64')));
+  .replace('WOODBOX_ICON', svgUrl('src/woodbox.svg'))
+  .replace('GUIDE_COVER', svgUrl('src/guide-cover.svg')));
 JS
 
 # Guard: no stray </script> inside the JS bundle (would truncate the app).

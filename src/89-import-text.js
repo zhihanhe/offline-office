@@ -151,6 +151,16 @@
   /* ---------- HTML ---------- */
   Zen.importers.html = async function (bytes, fileName) {
     const dom = new DOMParser().parseFromString(dec.decode(bytes), 'text/html');
+    // Saved workspaces carry their own copy of the application. Read only their JSON
+    // from the inert document and let parseFile validate it before offering a merge.
+    const embedded = dom.querySelector('script#zenoffice-data[type="application/json"]');
+    if (embedded) {
+      let workspace;
+      try { workspace = JSON.parse(embedded.textContent); }
+      catch { throw new Error('无法解析内嵌的工作区数据，请检查 HTML 文件是否完整。'); }
+      if (!Array.isArray(workspace?.docs)) throw new Error('工作区中缺少文档列表。');
+      return { workspace };
+    }
     const blocks = [];
     const notes = [];
     const runsOf = el => {

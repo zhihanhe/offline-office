@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mlMlI19Hh/cFIEc51bx3I/nF5yDqkReRG4vAWCAO97w='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UrIi0mq/SbMDBbyTFIx1PsJYnlKJV1PGtKIyNGdTDWg='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
-<title>Offline Office · 离线办公</title>
+<meta name="application-name" content="小木箱">
+<meta name="theme-color" content="#f7efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#29231f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KICA8dGl0bGU+5bCP5pyo566xPC90aXRsZT4KICA8ZyBzdHJva2U9IiM2MTM3MjIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZmlsbD0iIzk5NTczMSIgZD0iTTQgMjIgMjAgMTNoMzhsMiAxMS0yMCA5WiIvPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTEwIDIzIDIwKSI+CiAgICAgIDxyZWN0IHg9IjEwIiB5PSI2IiB3aWR0aD0iMjkiIGhlaWdodD0iMjkiIHJ4PSIyLjUiIGZpbGw9IiNmZmYzZDciLz4KICAgICAgPHBhdGggc3Ryb2tlPSIjYzA5YTcxIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0xNiAxM2gxNE0xNiAxOGgxMCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoOSA0MiAyMCkiPgogICAgICA8cmVjdCB4PSIyOSIgeT0iOCIgd2lkdGg9IjI1IiBoZWlnaHQ9IjI0IiByeD0iMi41IiBmaWxsPSIjZmZmYmViIi8+CiAgICAgIDxwYXRoIGZpbGw9IiM3ZTlmOTMiIHN0cm9rZT0ibm9uZSIgZD0iTTMzIDEyaDE3djE1SDMzeiIvPgogICAgICA8Y2lyY2xlIGN4PSI0NSIgY3k9IjE2IiByPSIyLjUiIGZpbGw9IiNmZmUxYTIiIHN0cm9rZT0ibm9uZSIvPgogICAgICA8cGF0aCBmaWxsPSIjNDQ1ZjU2IiBzdHJva2U9Im5vbmUiIGQ9Im0zMyAyMiA2LTUgNyA2IDQtM3Y3SDMzWiIvPgogICAgPC9nPgogICAgPHBhdGggZmlsbD0iI2FlNjIzNSIgZD0ibTQ1IDMwIDE1LTl2MjZxMCAyLTIgM2wtMTMgOFoiLz4KICAgIDxwYXRoIGZpbGw9IiNkZTkzNTMiIGQ9Im00IDIyIDQxIDh2MjhMNyA1MXEtMy0uNi0zLTMuNloiLz4KICAgIDxwYXRoIGZpbGw9IiNmMGI0NmUiIHN0cm9rZT0ibm9uZSIgZD0ibTUuNSAyNCAzOCA3LjV2My42bC0zOC03LjVaIi8+CiAgICA8cGF0aCBkPSJtNCAzNCA0MSA4IDE1LTkiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS45Ii8+CiAgICA8cGF0aCBkPSJtMTAgNDIgOCAxLjZtMTMgMyA3IDEuNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjQ2OTNlIiBzdHJva2Utd2lkdGg9IjEuOCIvPgogICAgPHBhdGggZmlsbD0iI2ZmZGE4NiIgZD0ibTE5IDMyIDExIDJ2OHEwIDItMiAybC03LTEuNHEtMi0uNC0yLTIuNFoiLz4KICAgIDxwYXRoIGQ9Ik0yNC41IDM3LjZ2MS4yIi8+CiAgPC9nPgo8L3N2Zz4K">
+<title>小木箱 · 离线资料库</title>
 <!--
 ============================================================================
-OFFLINE OFFICE — WORKSPACE FORMAT
+小木箱 — WORKSPACE FORMAT
 ============================================================================
 This single HTML file is a complete offline office suite: Slides, Docs,
 Sheets and PDF. All user content lives in ONE plain-JSON block directly
@@ -114,7 +118,7 @@ PDF     — { "id", "type": "pdf", "name", "data": "base64 of the .pdf bytes",
 WORKFLOWS FOR AI ASSISTANTS
   • File-based agents (Claude Code, Codex, Cursor): edit the JSON block in
     place and save. If the user already has the file open, they do NOT need to
-    reload: Offline Office can re-read the file and merge your changes in live,
+    reload: The app can re-read the file and merge your changes in live,
     keeping their place (⌘K → "开始或停止监听本地文件", or
     "检查本地 HTML 文件的改动").
   • Chat round-trip: ask the user to click "Copy JSON" in the app, paste it
@@ -123,7 +127,7 @@ WORKFLOWS FOR AI ASSISTANTS
     slide, with the slide being written locked, and the user can click or press
     Stop at any moment to take over. Keep ids stable so only what you actually
     changed is touched.
-  • KEEP IDS STABLE. Offline Office fingerprints every slide, so on the next reload it
+  • KEEP IDS STABLE. The app fingerprints every slide, so on the next reload it
     marks exactly what you changed and jumps the user there. Rewriting ids for
     untouched slides makes everything look changed and destroys that signal.
 The app validates the JSON on load and reports problems instead of crashing.
@@ -162,73 +166,73 @@ SOFTWARE.
     {
       "id": "d-guide",
       "type": "doc",
-      "name": "Offline Office 使用指南",
+      "name": "小木箱使用指南",
       "blocks": [
         {
           "id": "b-0",
           "kind": "h1",
-          "text": "欢迎使用 Offline Office"
+          "text": "这是你的小木箱"
         },
         {
           "id": "b-1",
           "kind": "p",
-          "text": "把已有资料搬到这里。打开这一个文件，断网也能查阅、整理和编辑。"
+          "text": "把散落各处的笔记、表格和照片收在一起，断网也能随时翻看和编辑。"
         },
         {
           "id": "b-2",
           "kind": "image",
-          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIwIiBoZWlnaHQ9IjI0NiIgdmlld0JveD0iMCAwIDExMjAgMjQ2Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2t5IiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2NjZThkZSIvPjxzdG9wIG9mZnNldD0iLjc4IiBzdG9wLWNvbG9yPSIjZmZmMGQyIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ3YXRlciIgeDI9IjAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNkMGVhZDciLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3M2JkYjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoaW1tZXIiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjZmZmMWMyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlN2FjIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8ZyBpZD0icGluZSI+CiAgICAgIDxwYXRoIGQ9Ik0tMSAwaDJWLTIySC0xek0wLTg3bC05IDI2IDUtMi05IDIwIDctMy0xMCAyMyA5LTMtMTIgMjBMMC0xMGwxOSA0TDctMjZsOSAzTDYtNDZsNyAzLTktMjAgNSAyeiIvPgogICAgPC9nPgogICAgPGcgaWQ9Imdyb3ZlIj4KICAgICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJzY2FsZSguNSkiLz48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMykgc2NhbGUoLjczKSIvPgogICAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMSkgc2NhbGUoLjQpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIpIHNjYWxlKC42KSIvPgogICAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0OSkgc2NhbGUoLjkyKSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYxKSBzY2FsZSguNTcpIi8+CiAgICAgIDx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcyKSBzY2FsZSguNjkpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODMpIHNjYWxlKC40NCkiLz4KICAgIDwvZz4KICAgIDxnIGlkPSJpc2xldCI+CiAgICAgIDxwYXRoIGQ9Ik0wIDE3MVE0MCAxMDYgMTA0IDEyOFQyNTUgMTU0UTI4NSAxNTQgMzIyIDE3MloiLz4KICAgICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE1IDE0NSkgc2NhbGUoLjggMS4zKSIvPgogICAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzIgMTUzKSBzY2FsZSgxLjEgLjg2KSIvPgogICAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYwIDE2MCkgc2NhbGUoLjg1IC42MikiLz4KICAgICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyNyAxNjcpIHNjYWxlKC43IC40OCkiLz4KICAgICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzAxIDE2OSkgc2NhbGUoLjI1KSIvPgogICAgPC9nPgogICAgPHBhdGggaWQ9ImJpcmQiIGQ9Ik0tMTMtNlEtNC01IDAgMVEzLTQgMTMtNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmU2NjViIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9InVybCgjc2t5KSIgZD0iTTAgMGgxMTIwdjI0NkgweiIvPgogIDxjaXJjbGUgZmlsbD0iI2ZmZjZjYiIgb3BhY2l0eT0iLjQ4IiBjeD0iNzIwIiBjeT0iODAiIHI9IjYzIi8+CiAgPGNpcmNsZSBmaWxsPSIjZmZiZTY0IiBjeD0iNzIwIiBjeT0iODAiIHI9IjQ1Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZmNlOSIgb3BhY2l0eT0iLjc1IiBkPSJNNTIwIDc1cTIyLTggMzgtOCA5LTExIDM2LTYgMTAtNyAzMyAwbDM5IDZxNjggMiA3NyA4ek0xMzIgMzVxMzYtOSA3MS04IDI0LTE5IDY5IDAgNDAtMyA4NyA4ek04NzMgNTRxMTYtNiA0Mi02IDEwLTEzIDMzLTdsNDMgMTN6Ii8+CiAgPHBhdGggZmlsbD0iI2E5Y2ViYiIgZD0iTTI1NyAxMTUgNDI1IDc3IDQ3NSA5MyA1MjMgODAgNjU0IDExNiA3NDIgMTA5IDc4MyA5MSA4MDYgOTYgODgxIDYyIDkyNyA4MiA5ODIgNTQgMTEyMCA5NlYxODNIMTAweiIvPgogIDxwYXRoIGZpbGw9IiM4MWI1YTQiIGQ9Ik0wIDY2IDkwIDc5IDE5MiAzOCAyMjkgNTIgMjkwIDI0IDMxOSA0OSAzMzEgNDcgMzg5IDc4IDQyNSA4NiA0ODUgMTEzIDU1NyAxMjIgNjIxIDE1NSA2NTAgMTcxSDB6Ii8+CiAgPHBhdGggZmlsbD0iI2YwZjZlNyIgZD0ibTI0MiA0NSA0OC0yMSAyOSAyNSAxMi0yIDI4IDE1LTI3LTgtOCA2LTI5LTE3LTExIDctNC0xMnoiLz4KICA8cGF0aCBmaWxsPSIjNzVhZTk4IiBkPSJNNDk2IDE1N3E1Ny05IDEwMy0yOGw0My05IDI5LTEwIDYxIDE1IDcxLTE2IDY0LTEwIDYwLTI0IDMyIDEzIDU4LTM3IDEwMyAxM3YxMTBINDkweiIvPgogIDxwYXRoIGZpbGw9IiM0Yjk4ODEiIGQ9Ik0wIDg3UTkwIDQ0IDE4MSA5Mmw2MyA3IDM2IDEyIDg1LTYgNTcgMTIgNjUgNSA5NiA0M0wwIDE4MHptNjExIDcyIDEzMS0yNCA0MCAyIDc2LTIzIDUyLTMgMzItNCAxMDctMzggNzEgM3Y5Nkg2MTFaIi8+CiAgPHBhdGggZmlsbD0iIzMzN2Y2ZCIgZD0iTTAgOThxMTY3LTM0IDI4NiAyMGw1MSAyIDUwIDE0IDE0MyAyMiAzMyAxMEgwek03NDggMTYxbDg5LTE2IDM5LTQgMzktMTIgNTEtOCA2Ny0zMCA4Ny00djgxSDc0OFoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3dhdGVyKSIgZD0iTTAgMTYxaDExMjB2ODVIMHoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3NoaW1tZXIpIiBkPSJNNjg4IDE2MWg2NGw0MiA4NUg2MzV6Ii8+CiAgPHBhdGggZmlsbD0iIzQ3OGU3ZCIgb3BhY2l0eT0iLjM0IiBkPSJNMCAxNjFoNTMxbC0xMDcgMTEtMTc4IDlMMCAyMTJ6bTExMjAgMEg3ODBsNzYgMTAgOTUgMTEgMTY5IDI1eiIvPgogIDxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjZkNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjIuOCIgb3BhY2l0eT0iLjg1IiBkPSJNNjM0IDE2N2gxNThtLTE0MiA3aDY3bTUgNmgzNW0tOTcgN2g5MG0tMzQgMTBoODBtLTEwNCAxMmg0N20tMzI1LTMxaDY1bS0xNjkgMjZoMTM2bS0zMCAxNGg3Nm0zNjQtMzZoODNtLTEzMyAzOWg1NG0tMzU2LTQ1aDIxbTQ2IDU0aDUzbS0xMi0zNWgyNCIvPgogIDxnIGZpbGw9IiMxZDY4NTYiPgogICAgPHVzZSBocmVmPSIjaXNsZXQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTQpIHNjYWxlKDEuMzIgMSkiLz4KICAgIDx1c2UgaHJlZj0iI2lzbGV0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTIwIC03KSBzY2FsZSgtMS4xIDEuMDgpIi8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU5MSAxOTcpIj4KICAgIDxwYXRoIGZpbGw9IiMzOTdjNzIiIG9wYWNpdHk9Ii41NSIgZD0ibS0yMiA3IDUxLTMtMjggMTItMjMtNXoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmZkZjAiIGQ9Ik0wLTUxVi02aC0yOXpNNC00MWwyMSAzNUg0eiIvPgogICAgPHBhdGggZmlsbD0iI2U3OWU0NiIgZD0iTTQtNDF2MzVIOXpNMC01MGwtMTYgNSAxNiAzeiIvPgogICAgPHBhdGggc3Ryb2tlPSIjMzM1ZTUwIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yLTU0VjEiLz4KICAgIDxwYXRoIGZpbGw9IiMxNzNmM2MiIGQ9Im0tMzUtMyA2OS0xLTEwIDhoLTQ3eiIvPgogIDwvZz4KICA8ZyBmaWxsPSIjMTA0ZDQzIj4KICAgIDxwYXRoIGQ9Ik0wIDEzMnE4MiA3IDEzMCA0NnQxMTAgMzdxOTIgMCAxMzggMzFIMHptMTEyMCA4cS02NyAwLTEzMCAzOXQtMTAwIDQ1bC05NCAyMmgzMjR6Ii8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxODUpIHNjYWxlKDEuNjcgMS45OCkiLz4KICAgIDx1c2UgaHJlZj0iI2dyb3ZlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTIgMjA1KSBzY2FsZSguOTggMS4xKSIvPgogICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4NiAyMjEpIHNjYWxlKC44NyAuNzIpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNzIgMjI3KSBzY2FsZSguNDUpIi8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEyMCAxOTApIHNjYWxlKC0xLjY1IDEuODgpIi8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTk5IDIxMCkgc2NhbGUoLTEuMDIgLjkyKSIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODg5IDIzMCkgc2NhbGUoLjU5KSIvPgogIDwvZz4KICA8ZyBmaWxsPSIjMDgzZDM0Ij4KICAgIDxwYXRoIGQ9Ik0wIDE4OHE3NS02IDE0NyAzNGwxMDkgMjRIMHptMTEyMC0xMnEtNTIgNS04OCAzMXQtOTQgMzloMTgyeiIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTkgMjEyKSBzY2FsZSgyLjQpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTEgMjMwKSBzY2FsZSgxLjUpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDk1IDIxNSkgc2NhbGUoMi4yKSIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAxNSAyMzMpIHNjYWxlKDEuNCkiLz4KICA8L2c+CiAgPHVzZSBocmVmPSIjYmlyZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDA5IDQzKSByb3RhdGUoMTApIHNjYWxlKC44MikiLz4KICA8dXNlIGhyZWY9IiNiaXJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NDIgNTgpIHJvdGF0ZSgtMTQpIHNjYWxlKC41NSkiLz4KICA8dXNlIGhyZWY9IiNiaXJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NjYgMzYpIHJvdGF0ZSgtMykgc2NhbGUoLjY5KSIvPgo8L3N2Zz4K",
+          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTEyMCIgaGVpZ2h0PSIyODAiIHZpZXdCb3g9IjAgMCAxMTIwIDI4MCI+CiAgPHRpdGxlPuWNiOWQjueahOeql+WPsO+8jOS5puahjOS4iueahOWwj+acqOeuseaUtuedgOS/oeS7tuOAgeeFp+eJh+WSjOeslOiusOacrDwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2JmZDRjZSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZjBjZSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0id2FsbCIgeDI9IjEiIHkyPSIuMTIiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjZmZmMGQwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZWFiNjhhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0YWJsZSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2Q3OTc2MSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Y2YzU4OCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0id29vZCIgeDI9Ii45IiB5Mj0iLjM2Ij4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2U1OWI1MCIvPjxzdG9wIG9mZnNldD0iLjciIHN0b3AtY29sb3I9IiNjMjczMzciLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNiMzYzMzAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRlYWwiIHgyPSIxIiB5Mj0iLjIiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjOWNiNmExIi8+PHN0b3Agb2Zmc2V0PSIuMzgiIHN0b3AtY29sb3I9IiM2NzkxODAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNDU5NTMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8cGF0aCBpZD0ibGVhZiIgZD0iTTAgMEMtMjktMTItMzMtNDEtMTEtNTggNC00MCAxNC0yMiAwIDBaIi8+CiAgICA8cGF0aCBpZD0iZ3JhaW4iIGQ9Ik0wIDBjMzQgMiA2MS02IDg5LTNzNTIgMSA2NyAwbS03NiA1cTExLTUgMjMgMC0xMSA0LTIzIDBtNDYgMmg1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPGcgaWQ9InBhcGVyIj4KICAgICAgPHBhdGggZmlsbD0iI2VmY2Q5NCIgZD0iTTAgMGgxNDJ2MTEzSDB6Ii8+CiAgICAgIDxwYXRoIGZpbGw9IiNmZmYwY2YiIGQ9Ik0yLTNoMTQwdjEwNkgyeiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNjNjk5NjgiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xOSAxOGg0M20tNDMgMTFoMTAzbS0xMDMgOWg2NW0tNjUgMTFoOTBtLTkwIDEwaDgybS04MiAxMGgzMyIvPgogICAgPC9nPgogICAgPGcgaWQ9ImJvb2siPgogICAgICA8cGF0aCBkPSJNMCAwaDE4MHYzM0gwUS0xMiAzMS0xMiAxN1QwIDBaIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICAgICAgPHBhdGggZD0iTTE3MiA0cS03IDEyIDAgMjVIMzRxLTktMTUgMC0yNVoiIGZpbGw9IiNmZmU3YmMiLz4KICAgICAgPHBhdGggZD0iTTMyIDEyaDEzNk0zMiAyMWgxMzYiIHN0cm9rZT0iI2U5YmU5MCIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KICAgICAgPHBhdGggZD0iTTcgNHYyNW04LTI1djI1IiBzdHJva2U9IiNmZmQ1OTIiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPC9nPgogIDwvZGVmcz4KCiAgPCEtLSBBIGdhcmRlbiBzZWVuIHRocm91Z2ggdGhlIHdpbmRvdy4gLS0+CiAgPHBhdGggZmlsbD0idXJsKCN3YWxsKSIgZD0iTTAgMGgxMTIwdjI4MEgweiIvPgogIDxwYXRoIGZpbGw9InVybCgjc2t5KSIgZD0iTTAgMGg3Mzh2MTU3SDB6Ii8+CiAgPGNpcmNsZSBmaWxsPSIjZmZmNWM4IiBjeD0iMzU5IiBjeT0iNDMiIHI9IjM4Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZjhkZiIgb3BhY2l0eT0iLjc4IiBkPSJNMTYwIDQ1cTMyLTggNTctNSAxOC0xMiA0OS0zIDMyLTIgNTkgOHpNNDIxIDMxcTI2LTEwIDUxLTYgMTYtMTQgMzgtNiAxOCAxIDQ0IDEyWiIvPgogIDxwYXRoIGZpbGw9IiNiOGMyYTEiIGQ9Ik0wIDEwNCA4NiA3MGw4MCAxMyAxMDItMzEgOTYgMjUgNzUtMjIgNzUgMTcgOTYtMzIgMTQxIDM1djc1SDBaIi8+CiAgPHBhdGggZmlsbD0iIzhmYTQ4YSIgZD0iTTAgMTAwcTc1LTUzIDE3My0yOGwxMzggMzEgODEtMTQgNDUgNCAxNzktMzcgMTM1IDMzdjYxSDBaIi8+CiAgPHBhdGggZmlsbD0iI2YzYmI2YSIgZD0iTTAgMTIwcTEzLTYyIDQ5LTU0UTcyLTggMTE3IDQ1cTUwLTIgNTIgMzggMzItMTYgNjAgMzFsMjUgNDVIMFpNMzc4IDE1NHEtNS00MSA1Mi02MSAyNS00OSA2NS0zNiAyNS0yNiA1NSA1IDUxLTE1IDUyIDQ4bC0yIDQyWiIvPgogIDxwYXRoIGZpbGw9IiNjNzczM2YiIGQ9Ik0wIDExNXEzNC01MSA3OS0yOSA3Mi0yMiA4OCAzNCA0NC0zMiA3NCA1IDM1LTQ3IDY2LTE3IDQxLTEyIDU0IDQ5SDBaIi8+CiAgPHBhdGggZmlsbD0iIzUyNzM2NSIgZD0iTTAgMTU4VjkwcTIxLTE1IDM2IDIwIDQ2LTMgNTEgMjggNzEtMTkgOTkgMTdabTIyMCAwcTYtMjIgMzgtMjMgMzEtMjMgNjAgMyAxMy0zNyA2Mi0xOCA5LTI5IDQ4LTE0bDQzIDUyWiIvPgogIDxnIHN0cm9rZT0iIzgwNTMzMiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43NSI+CiAgICA8cGF0aCBkPSJNMTIyIDE2MFExMDEgOTkgMTEwIDU0bTEgNTlMNjIgODVtNDggNyAyOC0yNW0tMzEgMTJMODYgNThNMjg2IDE1OGwxNS00N20tMTIgMzAtMTgtMjJtMjMgOSAyNy0xMk00NjYgMTU4bDIxLTkzbS0xMiA1OC0yNy0yNG0zMSA0IDM3LTI1Ii8+CiAgPC9nPgogIDxwYXRoIGZpbGw9IiNmZmYxZDIiIGQ9Ik0wIDBoMzR2MTQ3SDB6TTE4NiAwaDIxdjE1MGgtMjF6TTUyOCAwaDIydjE1MGgtMjJ6TTY5OCAwaDQydjE1MGgtNDJ6Ii8+CiAgPHBhdGggZmlsbD0iI2JjODA1MCIgZD0iTTMwIDBoOHYxNDdoLTh6TTIwNiAwaDh2MTUwaC04ek01NDkgMGg4djE1MGgtOHpNNzM2IDBoMTN2MTYxaC0xM3oiLz4KICA8cGF0aCBmaWxsPSIjZmZmNGQ2IiBkPSJNMCAxMzloNzc0djE4SDB6Ii8+CiAgPHBhdGggZmlsbD0iI2M4ODk1NiIgZD0iTTAgMTU1aDc3NHY4SDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZjhkNyIgZmlsbC1vcGFjaXR5PSIuMjgiIGQ9Ik0xMTUgMGg4NUw2OCAxMzlIMFpNMjE4IDBoMTcyTDI1NyAxMzlIODdabTI5MiAwaDc4TDQ1NiAxMzloLTg4WiIvPgogIDxwYXRoIGZpbGw9IiNmZmVkYzgiIGQ9Ik02MTIgMGgxNjZxNSA1OCAzOSAxMTlsLTI2IDE3LTEzMS04cTQ0LTkwIDYzLTEyOFoiLz4KICA8cGF0aCBmaWxsPSIjZThiMjdhIiBkPSJNNzU0IDBoMjRxMTAgNjEgMzggMTEybC0yMSAxMHptLTEyIDBxLTQzIDExMC00MCAxNTVoLTQzUTcyMiA0NSA3MjggMFoiLz4KICA8cGF0aCBmaWxsPSIjYjQ2ZjQ4IiBvcGFjaXR5PSIuMjEiIGQ9Ik0xMTAxIDBoMTl2MTY4SDc5Nkw5NjggMFptLTgwIDBMODU2IDE2NmgtMzZMOTc4IDBaIi8+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoNyA4ODkgNjUpIj4KICAgIDxyZWN0IHg9Ijg0MiIgeT0iMjciIHdpZHRoPSI5MyIgaGVpZ2h0PSI4OSIgZmlsbD0iI2FlNjUzZiIgb3BhY2l0eT0iLjI4Ii8+CiAgICA8cGF0aCBmaWxsPSIjZmZlOGI1IiBkPSJNODM4IDI0aDkwdjgxbC0xOCA4aC03MloiLz4KICAgIDxwYXRoIGZpbGw9IiNlNmE2NmQiIGQ9Im05MDkgMTEzIDE5LTgtMTQtOVoiLz4KICAgIDxwYXRoIGZpbGw9IiNjZjgzNWEiIGQ9Im04NjIgMTkgMzktMyAzIDE0LTQwIDN6Ii8+CiAgICA8cGF0aCBzdHJva2U9IiNjNThiNjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBkPSJNODUzIDQ4aDQ0bS00NCAxMmg1OG0tNTggMTJoNDltLTQ5IDEyaDI2Ii8+CiAgPC9nPgoKICA8IS0tIEEgd2FybSBwb29sIG9mIHN1bmxpZ2h0IGFuZCBsb25nIHNoYWRvd3MgYWNyb3NzIHRoZSBkZXNrdG9wLiAtLT4KICA8cGF0aCBmaWxsPSJ1cmwoI3RhYmxlKSIgZD0iTTAgMTYzaDExMjB2MTE3SDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZTFhMyIgb3BhY2l0eT0iLjY3IiBkPSJNMCAxNjZoMTg3TDY2IDI4MEgwWm0yMTcgMGgzMTBMMzcxIDI4MEg5M1ptMzMwIDBoMTY3TDUzOCAyODBIMzkwWiIvPgogIDxwYXRoIGZpbGw9IiM4NzQ2MjIiIG9wYWNpdHk9Ii4xOCIgZD0iTTExMjAgMTY2djExNEg3NjBsMTY2LTExNHptLTgwOCAzOEw3OCAyNTZoMjI3bDExOS0zNloiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNhOTYzMzIiIHN0cm9rZS13aWR0aD0iMS44IiBvcGFjaXR5PSIuNCI+CiAgICA8cGF0aCBkPSJNMCAxOTVoMTEyME0wIDI0M2gxMTIwTTcwIDI0M2wtNDYgMzdNNzg2IDE5NWwtMjMgNDhtODgtNzkgMjAgMzEiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB4PSIyMTgiIHk9IjE4MCIvPjx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB4PSI1MjgiIHk9IjI2NCIvPgogICAgPHVzZSB4bGluazpocmVmPSIjZ3JhaW4iIHg9Ijc5OCIgeT0iMjE5Ii8+PHVzZSB4bGluazpocmVmPSIjZ3JhaW4iIHg9IjQ1IiB5PSIyNjgiLz4KICA8L2c+CgogIDwhLS0gQm9va3MgYW5kIGEgc3RvbmV3YXJlIGN1cC4gLS0+CiAgPGVsbGlwc2UgZmlsbD0iIzdlNDMyYyIgb3BhY2l0eT0iLjM0IiBjeD0iMTE2IiBjeT0iMjMxIiByeD0iMTY1IiByeT0iMTMiLz4KICA8dXNlIHhsaW5rOmhyZWY9IiNib29rIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTEgMTkyKSBzY2FsZSgxLjE3IDEuMjYpIiBjb2xvcj0iIzgzM2YyZSIvPgogIDx1c2UgeGxpbms6aHJlZj0iI2Jvb2siIHRyYW5zZm9ybT0idHJhbnNsYXRlKDExIDE2NSkgc2NhbGUoMS4xNCAuOTQpIiBjb2xvcj0iIzQ4NzQ2ZSIvPgogIDx1c2UgeGxpbms6aHJlZj0iI2Jvb2siIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMCAxMjkpIHJvdGF0ZSgyKSBzY2FsZSgxLjE2IDEuMSkiIGNvbG9yPSIjYmQ3MjJlIi8+CiAgPHBhdGggZD0iTS04IDEzMGw1NS0xN2gxODNsLTQyIDIzWiIgZmlsbD0iI2UzOTk0MiIvPgogIDxwYXRoIGZpbGw9IiNhNDQ3MzIiIGQ9Ik0xMDMgMTc5aDMydjM5bC0xNS0xMC0xNyAxMFoiLz4KICA8ZWxsaXBzZSBjeD0iMzQ1IiBjeT0iMjM0IiByeD0iODYiIHJ5PSIxMyIgZmlsbD0iIzgyNDUyOCIgb3BhY2l0eT0iLjMyIi8+CiAgPGVsbGlwc2UgY3g9IjMyMiIgY3k9IjIyOCIgcng9IjgyIiByeT0iMTUiIGZpbGw9IiNmOGUzYmEiIHN0cm9rZT0iI2QwOTg2MSIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBhdGggZD0iTTM2NCAxNjNjNjItMTggNDcgNDktMiA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDA2NDVhIiBzdHJva2Utd2lkdGg9IjEzIi8+CiAgPHBhdGggZD0iTTI3MCAxNTJoMTA2cS02IDgwLTMyIDgwaC00M3EtMjcgMC0zMS04MFoiIGZpbGw9InVybCgjdGVhbCkiLz4KICA8cGF0aCBmaWxsPSIjYjRjYmIwIiBvcGFjaXR5PSIuNzUiIGQ9Ik0yNzkgMTYzcTEwIDU1IDI1IDU5LTExLTI2LTEyLTU4WiIvPgogIDxlbGxpcHNlIGN4PSIzMjMiIGN5PSIxNTIiIHJ4PSI1MyIgcnk9IjEzIiBmaWxsPSIjZDhlMmM0Ii8+CiAgPGVsbGlwc2UgY3g9IjMyMyIgY3k9IjE1MyIgcng9IjQ1IiByeT0iOSIgZmlsbD0iIzcwNDgzMSIvPgogIDxwYXRoIGQ9Ik0yOTAgMTU1cTI1LTEwIDU0LTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FlNzU1MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmOGRlIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjgzIj4KICAgIDxwYXRoIGQ9Ik0zMDcgMTMxYy0yMy0yNSAyMS0xOSAwLTQ3bTI1IDQ2Yy0xOC0xMyAxNS0yMSAzLTM1Ii8+CiAgPC9nPgoKICA8IS0tIFRoZSBvcGVuIGtlZXBzYWtlIGJveC4gLS0+CiAgPHBhdGggZmlsbD0iIzc4MzkxZiIgb3BhY2l0eT0iLjMyIiBkPSJNNDMzIDIzNSA1ODMgMTg3bDIyNSA2IDE0OSAzNC0yNzMgMzhaIi8+CiAgPHBhdGggZmlsbD0iIzk2NTIyZCIgc3Ryb2tlPSIjNzU0MTI0IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Im00MzUgMTE4IDk4LTM1IDIzNiAxMy05MiA1MFoiLz4KICA8cGF0aCBmaWxsPSIjNjMzNzFmIiBkPSJNNDUyIDExOCA1MzggOTJsMjEzIDYtNzcgNDFaIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDYxIDU0KSByb3RhdGUoLTkpIj4KICAgIDxyZWN0IHdpZHRoPSIxNjQiIGhlaWdodD0iMTIwIiByeD0iNiIgZmlsbD0iI2FkNTQzNiIvPgogICAgPHJlY3QgeD0iNiIgeT0iLTQiIHdpZHRoPSIxNjEiIGhlaWdodD0iMTE3IiByeD0iNSIgZmlsbD0iI2Q1Njc0MSIvPgogICAgPHBhdGggc3Ryb2tlPSIjZjNhYjY1IiBzdHJva2Utd2lkdGg9IjQiIGQ9Ik0yMS0zdjExMyIvPgogICAgPHBhdGggZmlsbD0iI2ZmZTFhYSIgZD0iTTEwNSA0aDE0djQybC03LTUtNyA1eiIvPgogIDwvZz4KICA8dXNlIHhsaW5rOmhyZWY9IiNwYXBlciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDkyIDU3KSByb3RhdGUoNCkiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MjcgMzIpIHJvdGF0ZSgxMSkiPgogICAgPHJlY3QgeD0iMyIgeT0iNCIgd2lkdGg9IjEwOSIgaGVpZ2h0PSIxMTkiIHJ4PSIyIiBmaWxsPSIjOGQ2MDM2IiBvcGFjaXR5PSIuMyIvPgogICAgPHJlY3Qgd2lkdGg9IjEwOSIgaGVpZ2h0PSIxMTkiIHJ4PSIyIiBmaWxsPSIjZmZmOWU5Ii8+CiAgICA8cGF0aCBmaWxsPSIjYTRjZWM0IiBkPSJNOSA5aDkxdjgzSDl6Ii8+CiAgICA8Y2lyY2xlIGN4PSI3OCIgY3k9IjMxIiByPSIxMyIgZmlsbD0iI2ZmZTY5NyIvPgogICAgPHBhdGggZmlsbD0iIzUwODM3MyIgZD0iTTkgNjEgNDIgMjhsMjkgMjkgOS0xMSAyMCAxNnYzMEg5WiIvPgogICAgPHBhdGggZmlsbD0iI2Y2ZWRjZSIgZD0ibTI5IDQxIDEzLTEzIDE0IDE0LTExLTMtMyA0LTUtNloiLz4KICAgIDxwYXRoIGZpbGw9IiMzMDU3NGYiIGQ9Ik05IDU3cTI4LTUgNDMgOCAzMiA2IDQ4LTh2MzVIOVoiLz4KICAgIDxwYXRoIGZpbGw9IiNlZmJmNzkiIGQ9Im02NSA2MyA5IDE5SDU2WiIvPgogICAgPHBhdGggc3Ryb2tlPSIjZjBlM2FlIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0xOCA3OGgzMm0tMTIgN2g1MSIvPgogIDwvZz4KICA8cGF0aCBmaWxsPSIjZGRhZDY0IiBkPSJtNTE1IDExMiAzNy0xMSAxNCA1IDY4LTcgNiA1MUg1MTZ6Ii8+CiAgPHBhdGggZmlsbD0iI2ZkZTZhZSIgZD0iTTUxNSAxMTNoMTIzdjQzSDUxNVoiLz4KICA8ZyBzdHJva2U9IiM4MTQyMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICA8cGF0aCBmaWxsPSIjOWE1MTJhIiBkPSJtNjcxIDE0MCA5Ny00NHYxMTJsLTk3IDQ4WiIvPgogICAgPHBhdGggZmlsbD0idXJsKCN3b29kKSIgZD0ibTQzNSAxMTggMjM5IDIydjExNmwtMjM5LTIxWiIvPgogICAgPHBhdGggZmlsbD0iI2VkYWM1OSIgZD0ibTQzNCAxMTcgMjQyIDIxdjE0bC0yNDItMjFaIi8+CiAgICA8cGF0aCBmaWxsPSIjYjY2ODMyIiBkPSJtNjc2IDEzOCA5NC00M3YxM2wtOTQgNDRaIi8+CiAgICA8cGF0aCBmaWxsPSJub25lIiBkPSJtNDM1IDE3MSAyMzkgMjEgOTQtNDNtLTMzMyA1NCAyMzkgMjEgOTQtNDUiLz4KICA8L2c+CiAgPHBhdGggZmlsbD0iI2ZmYzE2ZSIgb3BhY2l0eT0iLjYiIGQ9Im00MzkgMTM0IDIzMCAyMXYzbC0yMzAtMjFabTAgNDEgMjMwIDIxdjNsLTIzMC0yMVptMCAzMiAyMzAgMjF2M2wtMjMwLTIxWiIvPgogIDxnIHN0cm9rZT0iIzgxNDMyMSIgb3BhY2l0eT0iLjUyIj4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NjMgMTU1KSByb3RhdGUoNSkgc2NhbGUoLjk4IDEuMikiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NzcgMTkwKSByb3RhdGUoNSkgc2NhbGUoLjgyIDEuMikiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NjQgMjIxKSByb3RhdGUoNSkgc2NhbGUoLjk4IDEuMzUpIi8+CiAgICA8dXNlIHhsaW5rOmhyZWY9IiNncmFpbiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjg0IDE2OSkgcm90YXRlKC0yNCkgc2NhbGUoLjQ0IC43NSkiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2dyYWluIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2ODQgMjA1KSByb3RhdGUoLTI0KSBzY2FsZSguNDQgLjc1KSIvPgogIDwvZz4KICA8cGF0aCBmaWxsPSIjNzEzODFlIiBkPSJtNDM5IDExOCAxNyAydjExOGwtMTctMnptMjEzIDIwIDE3IDF2MTE2bC0xNy0xem0yNyAxNCAxMC01djEwMGwtMTAgNXptNzQtMzcgMTAtNXYxMDBsLTEwIDVaIi8+CiAgPGcgZmlsbD0iI2Y0YmQ2MiI+CiAgICA8Y2lyY2xlIGN4PSI0NDciIGN5PSIxMzEiIHI9IjMiLz48Y2lyY2xlIGN4PSI0NDciIGN5PSIyMjUiIHI9IjMiLz4KICAgIDxjaXJjbGUgY3g9IjY2MCIgY3k9IjE0OSIgcj0iMyIvPjxjaXJjbGUgY3g9IjY2MCIgY3k9IjI0MyIgcj0iMyIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MDkgMTYxKSBza2V3WSg1KSI+CiAgICA8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iODgiIGhlaWdodD0iNDciIHJ4PSI0IiBmaWxsPSIjNzEzODFlIiBvcGFjaXR5PSIuNSIvPgogICAgPHJlY3Qgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQ3IiByeD0iNCIgZmlsbD0iI2U2YTg0ZCIgc3Ryb2tlPSIjNzMzZTFmIiBzdHJva2Utd2lkdGg9IjMiLz4KICAgIDxyZWN0IHg9IjkiIHk9IjkiIHdpZHRoPSI3MCIgaGVpZ2h0PSIyOSIgcng9IjEiIGZpbGw9IiNmZmYyY2YiIHN0cm9rZT0iIzlhNTgyYiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8cGF0aCBkPSJNMjEgMjFoNDZtLTQ2IDdoMjkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2EyNjczYiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICA8L2c+CgogIDwhLS0gQSBzbWFsbCBwb3R0ZWQgcGxhbnQgYW5kIGEgY2xvc2VkIG5vdGVib29rLiAtLT4KICA8ZWxsaXBzZSBjeD0iMTAwMiIgY3k9IjIxNSIgcng9IjExNiIgcnk9IjEyIiBmaWxsPSIjN2Y0MzI3IiBvcGFjaXR5PSIuMzEiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM0YTYzNDgiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik05NzkgMTUzUTk3MiA5MiA5MzYgNjRtNDYgODZxNDktOTUgMTAxLTk3bS0xMDcgODRxLTQxLTM4LTEwNy0yMW0xMTkgMTRxNTctMzcgMTAwLTIzTTk4MSAxNDRxLTgtNzUgMTgtMTA4Ii8+CiAgPC9nPgogIDxnIGZpbGw9IiM0ZDc0NTciPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTQ1IDc0KSByb3RhdGUoLTM5KSBzY2FsZSgxLjA4KSIvPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAwMCA0NCkgcm90YXRlKDI2KSIvPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA0NCA2OCkgcm90YXRlKDcwKSBzY2FsZSgxLjMyKSIvPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTA5IDExMSkgcm90YXRlKC02NykiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwNDYgMTA2KSByb3RhdGUoOTUpIHNjYWxlKDEuMzYpIi8+CiAgPC9nPgogIDxnIGZpbGw9IiM4NDkwNTQiPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTcxIDExMSkgcm90YXRlKC02NCkgc2NhbGUoMS4wMykiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwMjggODApIHJvdGF0ZSgyMSkgc2NhbGUoLjgzKSIvPgogICAgPHVzZSB4bGluazpocmVmPSIjbGVhZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTg5IDcyKSByb3RhdGUoLTE1KSBzY2FsZSguOTIpIi8+CiAgICA8dXNlIHhsaW5rOmhyZWY9IiNsZWFmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OTMgMTI5KSByb3RhdGUoNjgpIHNjYWxlKDEuMikiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2xlYWYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDkzMiAxMTQpIHJvdGF0ZSgtOTQpIHNjYWxlKC44MSkiLz4KICA8L2c+CiAgPHBhdGggZmlsbD0iI2I4NTgzMiIgZD0iTTkyNSAxNDRoMTExbC0xNCA2NHEtMzggMTItODEgMFoiLz4KICA8cGF0aCBmaWxsPSIjZTk4YzUwIiBkPSJNOTI1IDE0NGg2NmwtNSA2OS00NS01WiIvPgogIDxwYXRoIGZpbGw9IiM5NDNkMjciIGQ9Im05MzAgMTU2IDk5IDEtMSAxMi05Ny00WiIvPgogIDxyZWN0IHg9IjkxNyIgeT0iMTM5IiB3aWR0aD0iMTI3IiBoZWlnaHQ9IjIxIiByeD0iNCIgZmlsbD0iI2NlNjQzYSIvPgogIDxwYXRoIHN0cm9rZT0iI2ZmYTQ2MSIgc3Ryb2tlLXdpZHRoPSI2IiBkPSJNOTIzIDE0NWg2NSIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc5MSAyMzQpIHJvdGF0ZSgtNSkiPgogICAgPHBhdGggZmlsbD0iIzMwNGU0OCIgb3BhY2l0eT0iLjM0IiBkPSJNMCA0aDI0NWw0NiA1N0gzOFoiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI2Jvb2siIHRyYW5zZm9ybT0idHJhbnNsYXRlKDkgMTgpIHNjYWxlKDEuMzIgLjc4KSIgY29sb3I9IiMzNDU1NTMiLz4KICAgIDxwYXRoIGZpbGw9IiM1ODgwNzciIGQ9Ik0tNiAyMCA0OS0xN2gyMjlsLTMzIDM5WiIvPgogICAgPHBhdGggZmlsbD0iI2VkZDRhMSIgZD0iTTE1NC03aDY4bC0xOSAxOWgtNzJaIi8+CiAgICA8cGF0aCBmaWxsPSIjMjYzZTM5IiBkPSJtNzYtMTcgMTQgMC00OSAzOUgyNloiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjc4IDI2MCkgcm90YXRlKC01KSI+CiAgICA8cGF0aCBmaWxsPSIjYTk1ODMzIiBvcGFjaXR5PSIuNDUiIGQ9Ik0wIDExaDE0OGwxNyA3SDBaIi8+CiAgICA8cGF0aCBmaWxsPSIjYzQ1MzJkIiBkPSJNMCAwaDE0NXYxMkgwWiIvPgogICAgPHBhdGggZmlsbD0iI2ZmYWQ1NCIgZD0iTTQgMWgxNDB2NUg0WiIvPgogICAgPHBhdGggZmlsbD0iI2ZmZWRiZCIgZD0iTTE0NSAwbDIwIDYtMjAgNloiLz4KICAgIDxwYXRoIGZpbGw9IiM1MzNmMzIiIGQ9Ik0xNTggMy41IDE2NiA2bC04IDIuNVoiLz4KICAgIDxwYXRoIGZpbGw9IiM2NzdkNzQiIGQ9Ik0xMCAwaDEwdjEySDEwWiIvPgogIDwvZz4KPC9zdmc+Cg==",
           "caption": ""
         },
         {
           "id": "b-3",
           "kind": "h2",
-          "text": "迁入你的第一批资料"
+          "text": "把资料搬进来"
         },
         {
           "id": "b-4",
           "kind": "number",
-          "text": "在左侧点「批量迁移」，选择文件或整个文件夹，也可以直接拖进窗口。"
+          "text": "点「批量迁移」，挑几份文件试试，也可以把整个文件夹拖进来。"
         },
         {
           "id": "b-5",
           "kind": "number",
-          "text": "核对清单。内容重复的文件默认跳过，同名文件会自动编号。"
+          "text": "看一眼清单。重复的文件会自动跳过，同名的会加上编号。"
         },
         {
           "id": "b-6",
           "kind": "number",
-          "text": "确认迁移，按来源文件夹查找资料。需要逐份对照时，可以下载迁移报告。"
+          "text": "在「来源文件夹」查看原目录。想逐份核对，可以下载迁移报告。"
         },
         {
           "id": "b-7",
           "kind": "h2",
-          "text": "保存和分享"
+          "text": "带走你的小木箱"
         },
         {
           "id": "b-8",
           "kind": "p",
-          "text": "按 Ctrl+S（Mac 用 ⌘S）保存整个工作区。下次打开刚保存的 HTML，就能接着编辑。"
+          "text": "按 Ctrl+S（Mac 用 ⌘S）保存整个工作区。换台电脑，打开刚保存的 HTML 就能继续编辑。"
         },
         {
           "id": "b-9",
           "kind": "quote",
-          "text": "只分享一份文件时，请点「导出」。整个工作区包含其他资料和历史版本。"
+          "text": "只想分享一份文件？点「导出」。整个工作区还装着其他资料和历史版本。"
         },
         {
           "id": "b-10",
           "kind": "h2",
-          "text": "按需连接 S3"
+          "text": "手动备份到 S3"
         },
         {
           "id": "b-11",
           "kind": "p",
-          "text": "点击右上角的 S3，填写服务地址、区域、存储桶和凭据。只有手动浏览或传输时才连接，关闭窗口会清除凭据。"
+          "text": "点右上角的 S3，备份一份文件或整个工作区。只有手动浏览或传输时才会联网。"
         },
         {
           "id": "b-12",
           "kind": "p",
-          "text": "这里的示例都可以编辑、复制或删除。用 Ctrl+K 搜索命令，试一试「保存版本快照」。"
+          "text": "关闭 S3 窗口后，凭据会自动清除。"
         }
       ]
     },
@@ -762,13 +766,17 @@ SOFTWARE.
 }
 </script>
 <style>
+/* 小木箱 · paper, chestnut and brass */
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --ink: #111827; --ink-2: #6b7280;
-  --line: #e5e7eb; --accent: #4f46e5; --accent-ink: #ffffff;
-  --hover: #f0f1f5; --sel: #eef2ff; --danger: #dc2626;
-  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
-  --radius: 10px;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+  --bg: #f9f4eb; --panel: #fffefa; --nav: #f5eddf; --paper: #fffcf6;
+  --ink: #382c24; --ink-2: #6d5e51; --muted: #78675a; --line: #e8ddcf;
+  --accent: #914827; --accent-ink: #fffdf9; --hover: #f0e4d5; --sel: #efd7be;
+  --success: #27654e; --danger: #b43327; --brand: #60361f; --warning: #97580c; --veil: #36241963;
+  --shadow: 0 2px 6px #57351d0c, 0 12px 38px #57351d1a;
+  --radius: 12px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -827,7 +835,7 @@ svg { display: block; }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 16px; }
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-  background: #111827; color: #f9fafb; font-size: 13px; padding: 9px 16px; border-radius: 999px;
+  background: #412d21; color: #fff9ef; font-size: 13px; padding: 9px 16px; border-radius: 999px;
   box-shadow: var(--shadow); z-index: 300; pointer-events: none; opacity: 0; transition: opacity .2s;
 }
 .toast.show { opacity: 1; }
@@ -885,7 +893,7 @@ svg { display: block; }
 .dblock.k-h2 .txt { font-size: 23px; font-weight: 700; margin: 14px 0 4px; line-height: 1.3; }
 .dblock.k-h3 .txt { font-size: 18px; font-weight: 700; margin: 10px 0 2px; }
 .dblock.k-quote { border-left: 3px solid var(--accent); padding-left: 14px; color: var(--ink-2); font-style: italic; }
-.dblock.k-code .txt { font-family: var(--mono); font-size: 13.5px; background: #f3f4f6; border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
+.dblock.k-code .txt { font-family: var(--mono); font-size: 13.5px; background: var(--bg); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
 .dblock.k-bullet, .dblock.k-number, .dblock.k-todo { display: flex; gap: 8px; align-items: flex-start; }
 .dblock .marker { flex: none; user-select: none; line-height: 1.6; font-size: 16px; width: 22px; text-align: center; color: var(--ink-2); padding-top: 0; }
 .dblock.k-todo .marker input { width: 15px; height: 15px; accent-color: var(--accent); margin-top: 5px; cursor: pointer; }
@@ -900,8 +908,8 @@ svg { display: block; }
 .dblock td[contenteditable]:focus, .dblock th[contenteditable]:focus { outline: 2px solid var(--sel); }
 .dblock th { background: var(--hover); font-weight: 600; text-align: left; }
 .dblock a { color: var(--accent); }
-.dblock code { font-family: var(--mono); font-size: .9em; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
-.dblock .txt:empty::before { content: attr(data-ph); color: #c6c9d1; }
+.dblock code { font-family: var(--mono); font-size: .9em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.dblock .txt:empty::before { content: attr(data-ph); color: var(--muted); }
 
 /* ---------- sheets editor ---------- */
 .sheet-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -915,7 +923,7 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
   font-size: 13px; padding: 0 6px; height: 26px; overflow: hidden; white-space: nowrap; background: var(--panel);
 }
 .grid th {
-  background: #f8f9fb; color: var(--ink-2); font-weight: 500; font-size: 11.5px; text-align: center;
+  background: var(--bg); color: var(--ink-2); font-weight: 500; font-size: 11.5px; text-align: center;
   position: sticky; user-select: none; z-index: 2;
 }
 .grid thead th { top: 0; }
@@ -952,17 +960,13 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
    Only the chrome themes — document content (slide backgrounds, doc pages,
    sheet cells) stays as authored so exports never change. */
 :root[data-theme="dark"] {
-  --bg: #0f1115; --panel: #171a21; --ink: #e7e9ee; --ink-2: #9aa1ae;
-  --line: #262b35; --accent: #7c8cff; --accent-ink: #0b0d11;
-  --hover: #1e222b; --sel: #232a44; --danger: #f87171;
-  --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 22px rgba(0,0,0,.45);
   color-scheme: dark;
+  --bg: #241f1a; --panel: #2c2621; --nav: #231d19; --paper: #302923;
+  --ink: #fbf1e4; --ink-2: #cebbab; --muted: #bca996; --line: #4b4036;
+  --accent: #f0ad77; --accent-ink: #321f11; --hover: #3c3128; --sel: #553a29;
+  --success: #95d4b6; --danger: #ff9283; --brand: #f5c99a; --warning: #ffc473; --veil: #0e090775;
+  --shadow: 0 2px 6px #0004, 0 14px 44px #0006;
 }
-:root[data-theme="dark"] .doc-page { background: #1b1f27; }
-:root[data-theme="dark"] .dblock.k-code .txt,
-:root[data-theme="dark"] .dblock code { background: #11141a; }
-:root[data-theme="dark"] .grid th { background: #1b1f28; }
-:root[data-theme="dark"] .stage-wrap { background: #0b0d11; }
 :root[data-theme="dark"] .slide-thumb canvas { background: #fff; }
 
 /* ---------- command palette ---------- */
@@ -1083,29 +1087,22 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
 .live-bar .live-label { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .live-bar .live-hint { color: var(--ink-2); font-size: 11.5px; }
 .live-bar .live-track { width: 120px; height: 5px; border-radius: 3px; background: var(--hover); overflow: hidden; flex: none; }
-.live-bar .live-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22d3ee, var(--accent)); transition: width .25s ease; }
-.live-bar .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #22d3ee; animation: zenPulse 1.1s ease-in-out infinite; }
+.live-bar .live-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent)); transition: width .25s ease; }
+.live-bar .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: zenPulse 1.1s ease-in-out infinite; }
 .live-bar.finished .live-dot { animation: none; background: #22c55e; }
 @keyframes zenPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
 
 /* a slide currently being written */
-.slide-thumb.ai-locked canvas { border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.25); }
-.stage.ai-locked { outline: 3px solid #22d3ee; outline-offset: 3px; }
+.slide-thumb.ai-locked canvas { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.stage.ai-locked { outline: 3px solid var(--accent); outline-offset: 3px; }
 .stage.ai-locked::after {
   content: attr(data-lock-label); position: absolute; top: 12px; right: 12px; z-index: 70;
-  background: #0e7490; color: #ecfeff; font-size: 15px; font-weight: 700;
+  background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 700;
   padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.35);
 }
 .stage.ai-locked .zel { pointer-events: none; }
 
 /* ---------- bolder chrome ---------- */
-:root {
-  --accent: #2563eb;
-  --sel: #e0e9ff;
-  --radius: 12px;
-}
-:root[data-theme="dark"] { --accent: #4d7cff; --sel: #1e2b52; }
-
 .tb { font-weight: 700; border-radius: 8px; }
 .tb.on { font-weight: 800; }
 .fmt-toolbar, .slides-toolbar { padding: 8px 14px; border-bottom: 2px solid var(--line); }
@@ -1125,7 +1122,7 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
 .change-bar {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 12px; z-index: 400;
-  background: var(--panel); border: 2px solid #22d3ee; border-radius: 999px;
+  background: var(--panel); border: 2px solid var(--accent); border-radius: 999px;
   padding: 8px 10px 8px 16px; box-shadow: var(--shadow); font-size: 13px;
   transition: opacity .4s;
 }
@@ -1134,32 +1131,26 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
 .change-bar b { font-weight: 800; }
 .change-bar .live-label { color: var(--ink-2); }
 .change-bar .live-hint { color: var(--ink-2); font-size: 11.5px; }
-.slide-thumb.changed canvas { border-color: #22d3ee; }
+.slide-thumb.changed canvas { border-color: var(--accent); }
 .slide-thumb.changed::after {
   content: ''; position: absolute; top: 5px; right: 5px; width: 10px; height: 10px;
-  border-radius: 50%; background: #22d3ee; box-shadow: 0 0 0 2px var(--panel);
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel);
 }
-.stage.changed { outline: 2px solid rgba(34,211,238,.55); outline-offset: 2px; }
-.doc-row.changed { border-color: #22d3ee; }
+.stage.changed { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.doc-row.changed { border-color: var(--accent); }
 .change-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  background: #22d3ee; margin-left: 8px; vertical-align: middle;
+  background: var(--accent); margin-left: 8px; vertical-align: middle;
 }
 /* Workspace and file transfer */
-:root {
-  --bg: #f6f8fc; --ink: #182640; --ink-2: #66738a; --line: #e2e7f0;
-  --hover: #f2f5fa; --accent: #295ee9; --sel: #e9efff;
-  --sans: Inter, -apple-system, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-}
-:root[data-theme=dark] { --accent: #94adff; --accent-ink: #0d1b43; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 [hidden] { display: none !important; }
 .btn { border-radius: 8px; font-weight: 600; padding: 8px 13px; }
-.btn.bordered, .home-search, .home-tools select { border: 1px solid var(--line); background: var(--panel); }
+.btn.bordered, .home-search { border: 1px solid var(--line); background: var(--panel); }
 .btn.bordered:hover { color: var(--accent); border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
 .s3-dialog { margin: auto; width: min(570px,94vw); max-height: 94dvh; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--panel); padding: 22px 25px 0; box-shadow: var(--shadow); font-size: 13px; }
-.s3-dialog::backdrop { background: #101a3459; }
+.s3-dialog::backdrop { background: var(--veil); }
 .s3-dialog header, .s3-path, .s3-check, .s3-dialog footer { display: flex; align-items: center; gap: 10px; }
 .s3-dialog header svg { color: var(--accent); width: 24px; height: 24px; }
 .s3-dialog h2 { font-size: 19px; }
@@ -1168,7 +1159,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .s3-dialog summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin: 12px 0 5px; }
 .s3-tabs { display: flex; padding: 4px; border-radius: 10px; background: var(--bg); margin: 15px 0; }
 .s3-tabs button { flex: 1; justify-content: center; color: var(--ink-2); }
-.s3-tabs [aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 5px #152e6b15; }
+.s3-tabs [aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 5px #492b1715; }
 .s3-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 12px; }
 .s3-field { display: grid; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; }
 .s3-field input, .s3-field select, .rename { width: 100%; min-width: 0; height: 36px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; font-size: 13px; font-weight: 400; }
@@ -1189,22 +1180,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 }
 /* Three-pane library */
 :root {
-  --bg: #f6f7f6; --ink: #222825; --ink-2: #69736f; --line: #e4e7e4;
-  --nav: #f3f5f3; --hover: #e9eeeb; --accent: #008c4b; --sel: #e0f3e7; --muted: #707c76;
-  --lib-width: clamp(275px,22vw,355px); --nav-width: clamp(210px,16.5vw,255px);
-}
-:root[data-theme=dark] {
-  --nav: #191e1c; --panel: #202623; --bg: #181d1b; --hover: #2b322e; --ink: #edf3ef;
-  --ink-2: #a0afa8; --line: #343d37; --accent: #61d99b; --sel: #213e30; --accent-ink: #122b1f; --muted: #a1ada6;
+  --lib-width: clamp(275px,22vw,355px);
+  --nav-width: clamp(210px,16.5vw,255px);
 }
 #app.workspace { flex-direction: row; height: 100dvh; }
 .library-nav svg, .library-list svg, .topbar svg, .migration svg { width: 18px; height: 18px; stroke-width: 1.8; flex: none; }
 .library-nav, .library-list, .editor-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
 .library-nav { width: var(--nav-width); background: var(--nav); padding: 0 13px 12px; border-right: 1px solid var(--line); flex: none; z-index: 32; }
-.library-nav .logo { display: flex; align-items: center; height: 74px; padding: 0 6px; font-size: 20px; font-weight: 750; letter-spacing: -.7px; gap: 9px; flex: none; }
-.library-nav .logo svg { width: 32px; height: 32px; }
+.box-mark { display: block; width: 44px; height: 44px; flex: none; }
+.library-nav .logo { display: flex; align-items: center; height: 82px; padding: 0 7px; color: var(--brand);
+  font: 800 24px/1 var(--serif); letter-spacing: .1em; gap: 11px; flex: none; }
+.library-nav .logo:hover { color: var(--accent); }
 .create-row, .profile, .nav-item, .file-title, .library-list header, .home-search, .review-tools, .migration-row, .migration header, .migration footer, .pick-buttons { display: flex; align-items: center; gap: 9px; }
-.create-row { margin: 3px 2px 19px; }
+.create-row { margin: 0 2px 9px; }
 .create-row .menu-wrap { flex: 1; }
 .create-row .menu { min-width: 168px; }
 .create-row .btn { height: 39px; }
@@ -1218,41 +1206,52 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .nav-item svg { color: var(--ink-2); }
 .nav-item.selected { color: var(--accent); background: var(--sel); font-weight: 650; }
 .nav-item.selected svg, .nav-item.selected small { color: inherit; }
+.nav-item.move-in { flex: none; margin: 0 2px 17px; width: auto; padding: 0 12px; color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); font-weight: 600; gap: 7px; border-radius: 9px; }
+.move-in svg { color: inherit; }
+.move-in svg:last-child { width: 15px; margin-left: auto; }
+.move-in:hover { background: var(--sel); }
 .nav-item span, .workspace-name, .library-list h1, .snippet, .file-title b, .topbar .doc-name, .status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-item small { margin-left: auto; color: var(--muted); font-size: 12px; }
-.nav-tree h3 { font-size: 12px; font-weight: 550; margin: 24px 12px 8px; color: var(--muted); letter-spacing: .05em; }
+.nav-tree h3 { font-size: 12px; font-weight: 550; margin: 19px 12px 7px; color: var(--muted); letter-spacing: .07em; }
 .nav-foot { flex: none; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 6px; }
 .profile { padding: 8px 6px 2px; }
 .profile-icon { border-radius: 50%; background: var(--sel); color: var(--accent); padding: 8px; }
 .profile > div { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
 .profile small { color: var(--muted); font-size: 11px; font-weight: 400; }
 .profile button { font-size: 21px; padding: 2px 5px; }
-.library-list { flex: none; width: var(--lib-width); border-right: 1px solid var(--line); }
-.library-list header { min-height: 72px; margin: 0 18px; }
+.library-list { flex: none; background: var(--paper); width: var(--lib-width); border-right: 1px solid var(--line); }
+.library-list header { min-height: 78px; margin: 0 18px; }
 .library-list h1 { font-size: 21px; font-weight: 680; }
 .library-list header .menu-wrap:first-of-type, .library-list header .file-count + .menu-wrap { margin-left: auto; }
 .library-list .menu-wrap > .btn.subtle { padding: 6px; }
-.file-count { color: var(--ink-2); font-size: 13px; }
-.home-search { border-radius: 8px; background: var(--bg); margin: 4px 17px 17px; height: 38px; padding: 0 11px; flex: none; }
+.file-count { color: var(--ink-2); font-size: 12px; background: var(--hover); padding: 2px 7px; border-radius: 12px; }
+.home-search { border-radius: 9px; background: var(--panel); margin: 4px 17px 17px; height: 38px; padding: 0 11px; flex: none; }
 .home-search svg { color: var(--muted); width: 16px; }
 .home-search:focus-within { background: var(--panel); border-color: var(--accent); }
 .home-search input { width: 100%; min-width: 0; outline: none; border: none; background: transparent; font-size: 13px; }
 .notice { padding: 10px; margin: 0 14px 12px; background: var(--sel); font-size: 12px; border-radius: 8px; }
 .notice p { margin-bottom: 5px; }
 .doc-list { overflow: auto; scrollbar-width: thin; flex: 1; padding: 0 10px 120px; }
-.doc-row { position: relative; border-radius: 9px; margin: 0 0 4px; background: var(--panel); }
+.doc-row { position: relative; border-radius: 9px; margin: 0 0 4px; background: transparent; }
 .doc-row:not(.current):hover { background: var(--bg); }
-.doc-row.current { background: color-mix(in srgb, var(--sel) 58%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent) 37%,transparent); }
+.doc-row.current { background: color-mix(in srgb, var(--sel) 42%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent) 33%,transparent); }
 .file-name { width: 100%; display: flex; flex-direction: column; text-align: left; padding: 15px 14px; font-size: 13px; gap: 8px; }
 .file-title { width: 100%; padding-right: 19px; gap: 7px; font-size: 14px; }
 .file-title b { font-weight: 650; }
+.current .file-title b { color: var(--brand); }
 .file-title > svg { width: 13px; fill: #edac2c; color: #edac2c; }
-.file-name .ic { height: 22px; width: 19px; flex: none; display: grid; place-items: center; }
-.file-name .ic svg { width: 19px; height: 19px; }
-.ic.doc { color: #3677cf; }
-.ic.sheet { color: #129265; }
-.ic.slides { color: #d57b22; }
-.ic.pdf { color: #d64c46; }
+.file-name .ic { height: 27px; width: 27px; flex: none; display: grid; place-items: center;
+  border-radius: 7px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.file-name .ic svg { width: 17px; height: 17px; }
+.ic.doc { color: #37678d; }
+.ic.sheet { color: #277557; }
+.ic.slides { color: #ac5c1e; }
+.ic.pdf { color: #ba493d; }
+:root[data-theme=dark] .ic.doc { color: #98c6ed; }
+:root[data-theme=dark] .ic.sheet { color: #83caaa; }
+:root[data-theme=dark] .ic.slides { color: #f2ab75; }
+:root[data-theme=dark] .ic.pdf { color: #fc9f92; }
 .doc-row .menu-wrap { position: absolute; top: 10px; right: 7px; }
 .doc-row .menu-wrap > .btn svg { width: 15px; }
 .doc-row .menu-wrap > .btn { opacity: .62; }
@@ -1262,7 +1261,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .doc-row:not(.current) + .doc-row:not(.current)::before { content: ""; position: absolute; top: -3px; left: 14px; right: 14px; height: 1px; background: var(--line); }
 .empty-note { color: var(--muted); text-align: center; padding-top: 24px; font-size: 14px; }
 .empty-editor { margin: auto; text-align: center; color: var(--ink-2); font-size: 14px; padding: 24px; }
-.empty-editor > svg { height: 42px; width: 42px; margin: 0 auto 20px; color: var(--accent); }
+.empty-editor .box-mark { height: 72px; width: 72px; margin: 0 auto 16px; }
 .empty-editor h2 { font-size: 20px; color: var(--ink); }
 .empty-editor p { margin: 8px 0 20px; }
 .editor-pane { flex: 1; }
@@ -1288,9 +1287,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .editor-pane .dblock.k-h1 .txt { font-size: 30px; line-height: 1.35; margin: 0 0 16px; font-weight: 700; }
 .editor-pane .dblock.k-h2 .txt { font-size: 20px; margin: 24px 0 8px; font-weight: 660; }
 .editor-pane .dblock.k-h3 .txt { font-size: 17px; margin: 15px 0 6px; }
-.editor-pane .dblock.k-image img { display: block; margin: 16px auto 10px; border-radius: 9px; }
+.editor-pane .dblock.k-image img { display: block; margin: 18px auto 8px; border-radius: 12px; }
+.editor-pane .dblock.k-image .cap:empty:not(:focus) { min-height: 10px; height: 10px; }
+.editor-pane .dblock.k-image + .k-h2 .txt { margin-top: 9px; }
 .editor-pane .dblock.k-code .txt { font-size: 14px; }
-.editor-pane .dblock.k-quote { border-left-color: var(--accent); }
+.editor-pane .dblock.k-quote { margin: 12px 0; border-left-color: var(--accent); }
 .editor-pane .dblock.k-bullet .marker, .editor-pane .dblock.k-number .marker { color: var(--accent); }
 .editor-pane .dblock.k-number { margin: 8px 0; gap: 6px; }
 .editor-pane .dblock.k-number .marker { font-weight: 600; }
@@ -1311,9 +1312,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 }
 @media (max-width: 1030px) {
   .library-nav { display: none; position: fixed; inset: 0 auto 0 0; width: 242px; box-shadow: var(--shadow); }
-  .library-list .nav-toggle { display: inline-flex; padding: 5px; }
+  .library-list .nav-toggle { display: inline-flex; padding: 2px; gap: 5px; }
+  .nav-toggle .box-mark { width: 32px; height: 32px; }
+  .nav-toggle svg { width: 16px; color: var(--ink-2); }
   .nav-open .library-nav { display: flex; z-index: 150; }
-  .nav-open .nav-dim { display: block; position: fixed; inset: 0; z-index: 140; background: #10221d50; }
+  .nav-open .nav-dim { display: block; position: fixed; inset: 0; z-index: 140; background: var(--veil); }
 }
 @media (max-width: 810px) {
   #app .library-list, #app.focused:not(.reading) .library-list { width: 100%; display: flex; }
@@ -1330,7 +1333,22 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .editor-pane .side-panel { position: absolute; inset: 60px 0 0 auto; width: min(330px,96vw); z-index: 18; box-shadow: var(--shadow); }
   .editor-pane .fmt-toolbar { overflow: auto; flex-wrap: nowrap; }
   .editor-pane .fmt-toolbar .grp { flex: none; }
-  .doc-row.current { box-shadow: none; background: var(--panel); }
+  .doc-row.current { box-shadow: none; background: transparent; }
+}
+@media (max-width: 365px) {
+  .nav-toggle svg { display: none; }
+  .library-list header { gap: 5px; margin: 0 12px; }
+  .library-list h1 { font-size: 18px; }
+}
+@media (max-height: 600px) {
+  .library-nav .logo { height: 56px; }
+  .logo .box-mark { width: 36px; height: 36px; }
+  .nav-item.move-in { margin-bottom: 7px; }
+  .nav-foot .profile { padding-top: 3px; }
+}
+@media (max-height: 400px) {
+  .library-nav { overflow: auto; }
+  .nav-tree { flex: none; }
 }
 @media (max-width: 430px) {
   .topbar .btn[data-act=undo], .topbar .btn.bordered svg, .topbar .menu-wrap > .btn svg { display: none; }
@@ -1338,13 +1356,13 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
 /* Migration review */
 .migration { width: min(675px,94vw); margin: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; font-size: 14px; box-shadow: var(--shadow); max-height: 92dvh; }
-.migration::backdrop { background: #0a1b145c; }
+.migration::backdrop { background: var(--veil); }
 .migration header, .review-tools, .migration footer { justify-content: space-between; }
 .migration h2 { font-size: 21px; }
 .migration [role=status] { margin: 6px 0 19px; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
 .migration small { font-size: 12px; color: var(--ink-2); }
 .migration .dropzone { display: grid; justify-items: center; gap: 9px; padding: 36px 16px; border-radius: 12px; border: 1px dashed color-mix(in srgb,var(--accent) 44%,var(--line)); background: color-mix(in srgb,var(--sel) 32%,var(--panel)); text-align: center; }
-.migration .dropzone > svg { width: 44px; height: 44px; margin-bottom: 6px; stroke-width: 1.4; color: var(--accent); }
+.migration .dropzone .box-mark { width: 72px; height: 72px; margin-bottom: 5px; }
 .migration .dropzone b { font-size: 17px; }
 .migration .dropzone span { font-size: 13px; color: var(--ink-2); max-width: 100%; overflow-wrap: anywhere; }
 .pick-buttons { margin-top: 12px; }
@@ -1361,10 +1379,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .migration-file { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .migration-file b { font-weight: 550; }
 .migration-file small { display: block; margin-top: 4px; }
-.migration-flag { flex: none; font-size: 12px; color: var(--accent); }
+.migration-flag { flex: none; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 550;
+  color: var(--success); background: color-mix(in srgb, currentColor 8%, transparent); }
 .migration-flag.bad { color: var(--danger); }
 .migration-flag.skip { color: var(--muted); }
-.migration-flag.warn { color: #bb7915; }
+.migration-flag.warn { color: var(--warning); }
 .migration footer { flex-wrap: wrap; margin-top: 20px; }
 .migration .spacer { flex: 1; }
 @media (max-width: 520px) {
@@ -1377,6 +1396,14 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   #app.workspace .library-list, #app.workspace .library-nav, .nav-dim { display: none; }
   #app.workspace .editor-pane { display: block; }
 }
+
+.logo small { font: 500 12px/1.5 var(--sans); letter-spacing: 0; color: var(--accent);
+  background: var(--sel); border-radius: 5px; padding: 1px 6px; }
+.preview-update { position: fixed; max-width: calc(100vw - 24px); bottom: 18px; right: 12px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 15px; z-index: 300;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); font-size: 14px; }
+.preview-update a { white-space: nowrap; color: var(--accent); font-weight: 600; }
+.preview-update button { padding: 4px; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -1501,7 +1528,7 @@ Zen.loadWorkspace = function () {
     if (!ws || typeof ws !== 'object' || !Array.isArray(ws.docs)) throw new Error('missing "docs" array');
   } catch (e) { err = e; ws = null; }
   if (!ws) {
-    console.error('ZenOffice: invalid embedded JSON —', err);
+    console.error('小木箱无法读取内嵌工作区', err);
     ws = Zen.defaultWs();
     ws.__loadError = String(err && err.message || err);
   }
@@ -1550,8 +1577,8 @@ Zen.saveFile = async function () {
     try {
       if (!Zen.state.fileHandle) {
         Zen.state.fileHandle = await window.showSaveFilePicker({
-          suggestedName: 'offline-office.html',
-          types: [{ description: 'Offline Office HTML', accept: { 'text/html': ['.html'] } }],
+          suggestedName: '小木箱.html',
+          types: [{ description: '小木箱工作区（HTML）', accept: { 'text/html': ['.html'] } }],
         });
       }
       const w = await Zen.state.fileHandle.createWritable();
@@ -1565,7 +1592,7 @@ Zen.saveFile = async function () {
       console.warn('FS Access save failed, falling back to download', e);
     }
   }
-  Zen.download('offline-office.html', new Blob([html], { type: 'text/html' }));
+  Zen.download('小木箱.html', new Blob([html], { type: 'text/html' }));
   setSaved();
 };
 
@@ -2644,7 +2671,7 @@ window.addEventListener('beforeunload', e => {
   async function chooseFile() {
     if (!window.showOpenFilePicker) throw new Error('此浏览器不支持持续读取，请使用单次检查。');
     [watched] = await window.showOpenFilePicker({
-      types: [{ description: 'Offline Office', accept: { 'text/html': ['.html'] } }],
+      types: [{ description: '小木箱工作区（HTML）', accept: { 'text/html': ['.html'] } }],
     });
     lastRead = null;
   }
@@ -2964,7 +2991,10 @@ window.addEventListener('beforeunload', e => {
     if (!file.size) return { ...row, error: '文件为空。' };
     try {
       const result = await Zen.parseFile(file, path);
-      if (result.workspace) return { ...row, skip: '工作区 JSON 需单独导入，避免整库替换。' };
+      if (result.workspace) {
+        const format = /\.json$/i.test(path) ? 'JSON' : 'HTML';
+        return { ...row, skip: '工作区 ' + format + ' 需单独导入，避免整库替换。' };
+      }
       const notes = Array.from(new Set((result.report?.notes || []).map(Zen.importNote)));
       const doc = result.doc;
       if (doc.type === 'pdf') {
@@ -3070,11 +3100,11 @@ window.addEventListener('beforeunload', e => {
     function start() {
       rows = [];
       title.textContent = '批量迁移';
-      summary.textContent = '从电脑或其他应用的导出目录迁入文件。所有处理都在本机完成。';
+      summary.textContent = '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。';
       const buttons = el('div', { class: 'pick-buttons' }, button('选择文件', () => choose(false), 'primary'));
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
       body.replaceChildren(el('div', { class: 'dropzone' },
-        Zen.icons.folder(), el('b', null, '拖放文件或文件夹到这里'),
+        Zen.icons.box(), el('b', null, '把文件或文件夹拖到这里'),
         el('span', null, 'Word、Excel、PowerPoint、PDF、Markdown、CSV、图片等'), buttons));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }
@@ -3215,6 +3245,56 @@ window.addEventListener('beforeunload', e => {
   Zen.command({ id: 'migrate', title: '批量迁移文件或文件夹', group: '文件', run: () => Zen.openMigration() });
 })();
 
+/* ==== src/29-site-preview.js ==== */
+/* Only the hosted preview inserts this marker. Remove it before the HTML
+   snapshot so a locally saved workspace can never inherit the updater. */
+(function () {
+  const marker = document.querySelector('meta[name="woodbox-preview"]');
+  if (!marker) return;
+  marker.remove();
+  if (location.protocol !== 'https:' || !/^[a-f0-9]{64}$/.test(marker.content)) return;
+  const current = marker.content;
+  Zen.preview = { fallback: marker.dataset.fallback === 'true' };
+  let touched = false, pending = false, notified = false, lastCheck = -Infinity;
+  for (const event of ['pointerdown', 'keydown', 'input', 'drop', 'wheel']) {
+    addEventListener(event, () => { touched = true; }, { capture: true, once: true, passive: true });
+  }
+  function offerUpdate() {
+    notified = true;
+    clearInterval(timer);
+    // Never interrupt anyone who has interacted with the workspace, even if
+    // a pending editor buffer has not yet set the workspace's dirty flag.
+    if (!touched && !Zen.state.dirty && !Zen.state.ws?.__autosave &&
+        !Zen.sync?.active && !Zen.live?.running && !document.querySelector('dialog[open], .overlay')) {
+      location.reload();
+      return;
+    }
+    const note = Zen.el('div', { class: 'preview-update', role: 'status' },
+      Zen.el('span', null, '小木箱有新版，当前内容会留在这个窗口。'),
+      Zen.el('a', { href: '/', target: '_blank', rel: 'noopener noreferrer' }, '打开新版'),
+      Zen.el('button', { 'aria-label': '关闭更新提示', onclick: () => note.remove() }, '✕'));
+    document.body.append(note);
+  }
+  async function check() {
+    if (pending || notified || document.hidden || performance.now() - lastCheck < 5000) return;
+    pending = true;
+    lastCheck = performance.now();
+    try {
+      // The version endpoint receives no document content, file name, query, or referrer.
+      const reply = await fetch('/_version', {
+        cache: 'no-store', mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!reply.ok || document.hidden) return;
+      const result = await reply.json();
+      if (/^[a-f0-9]{64}$/.test(result.version) && result.version !== current) offerUpdate();
+    } catch { /* An unavailable update must not affect editing. */ }
+    finally { pending = false; }
+  }
+  const timer = setInterval(check, 20000);
+  document.addEventListener('visibilitychange', check);
+})();
+
 /* ==== src/30-home.js ==== */
 /* Persistent library, search results and an editable document pane. */
 (function () {
@@ -3230,7 +3310,7 @@ window.addEventListener('beforeunload', e => {
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
   icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
   icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
-  const logo = () => Zen.svg('<g stroke="none"><path fill="#167747" d="M3 4Q3 2 5 2h15v16H3z"/><path fill="#65c282" d="M6 6 21 2v17L6 23z"/><path fill="#00a456" d="M3 4 16 8v15L3 19z"/><path fill="#fff" d="m6 9 7 2v1.6l-7-2zm0 4 5 1.4V16l-5-1.4z"/></g>');
+  icons.box = () => el('img', { class: 'box-mark', src: document.querySelector('link[rel="icon"]').href, alt: '' });
   const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
   const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
   const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
@@ -3383,7 +3463,10 @@ window.addEventListener('beforeunload', e => {
       },
       onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
     }, ws.title || '我的工作区');
-    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, logo(), 'Offline Office'),
+    const badge = Zen.preview && el('small', {
+      title: Zen.preview.fallback ? '暂时无法连接代码仓库，当前显示内置版本' : '仅检查应用版本，不上传工作区',
+    }, Zen.preview.fallback ? '备用版' : '预览');
+    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, icons.box(), '小木箱', badge),
       el('div', { class: 'create-row' },
         el('span', { class: 'menu-wrap' }, newButton()),
         el('button', { class: 'btn quick-import', title: '导入文件', 'aria-label': '导入文件',
@@ -3395,12 +3478,15 @@ window.addEventListener('beforeunload', e => {
     }, icons[icon](), el('span', null, label), count == null ? null : el('small', null, count));
     const view = (filter, icon, count, label = labels[filter]) => item(label, icon, () => select(filter), state.filter === filter, count);
     const count = fn => ws.docs.filter(fn).length;
+    const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
+    migrate.classList.add('move-in');
+    migrate.append(svg('m9 6 6 6-6 6'));
+    nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery),
       el('h3', null, '文件类型'));
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
-    tree.append(el('h3', null, '迁移与存储'),
-      item('批量迁移', 'migrate', () => Zen.openMigration()), view('migrate', 'folder', count(pathOf)),
+    tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
     const folders = new Map();
     for (const d of ws.docs) {
@@ -3428,7 +3514,7 @@ window.addEventListener('beforeunload', e => {
     })));
     const heading = labels[state.filter] || state.filter.slice(7);
     library.append(el('header', null,
-      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.panel()),
+      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
       el('span', { class: 'menu-wrap' }, sort), el('span', { class: 'mobile-new menu-wrap' }, newButton())),
       el('label', { class: 'home-search' }, icons.search(), query));
@@ -3485,7 +3571,7 @@ window.addEventListener('beforeunload', e => {
   };
 
   Zen.emptyLibrary = function (root) {
-    root.append(el('div', { class: 'empty-editor' }, icons.folder(),
+    root.append(el('div', { class: 'empty-editor' }, icons.box(),
       el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
       el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
   };
@@ -12619,6 +12705,16 @@ window.addEventListener('beforeunload', e => {
   /* ---------- HTML ---------- */
   Zen.importers.html = async function (bytes, fileName) {
     const dom = new DOMParser().parseFromString(dec.decode(bytes), 'text/html');
+    // Saved workspaces carry their own copy of the application. Read only their JSON
+    // from the inert document and let parseFile validate it before offering a merge.
+    const embedded = dom.querySelector('script#zenoffice-data[type="application/json"]');
+    if (embedded) {
+      let workspace;
+      try { workspace = JSON.parse(embedded.textContent); }
+      catch { throw new Error('无法解析内嵌的工作区数据，请检查 HTML 文件是否完整。'); }
+      if (!Array.isArray(workspace?.docs)) throw new Error('工作区中缺少文档列表。');
+      return { workspace };
+    }
     const blocks = [];
     const notes = [];
     const runsOf = el => {
@@ -13580,7 +13676,7 @@ window.addEventListener('beforeunload', e => {
 /* No remote providers. Never start a model download. */
 (function () {
   const SYSTEM = [
-    'You edit ZenOffice workspaces. A workspace is JSON:',
+    'You edit 小木箱 workspaces in the ZenOffice format. A workspace is JSON:',
     '{ "zenoffice":1, "id", "title", "docs":[ ... ] }',
     'Doc types:',
     'slides: { id, type:"slides", name, slides:[ { id, background:"#rrggbb", notes?, elements:[ ... ] } ] }',

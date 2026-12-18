@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>小木箱</title>
+  <g stroke="#613722" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#995731" d="M4 22 20 13h38l2 11-20 9Z"/>
+    <g transform="rotate(-10 23 20)">
+      <rect x="10" y="6" width="29" height="29" rx="2.5" fill="#fff3d7"/>
+      <path stroke="#c09a71" stroke-width="2" d="M16 13h14M16 18h10"/>
+    </g>
+    <g transform="rotate(9 42 20)">
+      <rect x="29" y="8" width="25" height="24" rx="2.5" fill="#fffbeb"/>
+      <path fill="#7e9f93" stroke="none" d="M33 12h17v15H33z"/>
+      <circle cx="45" cy="16" r="2.5" fill="#ffe1a2" stroke="none"/>
+      <path fill="#445f56" stroke="none" d="m33 22 6-5 7 6 4-3v7H33Z"/>
+    </g>
+    <path fill="#ae6235" d="m45 30 15-9v26q0 2-2 3l-13 8Z"/>
+    <path fill="#de9353" d="m4 22 41 8v28L7 51q-3-.6-3-3.6Z"/>
+    <path fill="#f0b46e" stroke="none" d="m5.5 24 38 7.5v3.6l-38-7.5Z"/>
+    <path d="m4 34 41 8 15-9" fill="none" stroke-width="1.9"/>
+    <path d="m10 42 8 1.6m13 3 7 1.4" fill="none" stroke="#b4693e" stroke-width="1.8"/>
+    <path fill="#ffda86" d="m19 32 11 2v8q0 2-2 2l-7-1.4q-2-.4-2-2.4Z"/>
+    <path d="M24.5 37.6v1.2"/>
+  </g>
+</svg>

@@ -115,7 +115,7 @@ Zen.loadWorkspace = function () {
     if (!ws || typeof ws !== 'object' || !Array.isArray(ws.docs)) throw new Error('missing "docs" array');
   } catch (e) { err = e; ws = null; }
   if (!ws) {
-    console.error('ZenOffice: invalid embedded JSON —', err);
+    console.error('小木箱无法读取内嵌工作区', err);
     ws = Zen.defaultWs();
     ws.__loadError = String(err && err.message || err);
   }
@@ -164,8 +164,8 @@ Zen.saveFile = async function () {
     try {
       if (!Zen.state.fileHandle) {
         Zen.state.fileHandle = await window.showSaveFilePicker({
-          suggestedName: 'offline-office.html',
-          types: [{ description: 'Offline Office HTML', accept: { 'text/html': ['.html'] } }],
+          suggestedName: '小木箱.html',
+          types: [{ description: '小木箱工作区（HTML）', accept: { 'text/html': ['.html'] } }],
         });
       }
       const w = await Zen.state.fileHandle.createWritable();
@@ -179,7 +179,7 @@ Zen.saveFile = async function () {
       console.warn('FS Access save failed, falling back to download', e);
     }
   }
-  Zen.download('offline-office.html', new Blob([html], { type: 'text/html' }));
+  Zen.download('小木箱.html', new Blob([html], { type: 'text/html' }));
   setSaved();
 };
 

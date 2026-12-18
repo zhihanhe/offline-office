@@ -1,19 +1,42 @@
-# Offline Office
+# 小木箱
 
-把本地 Office 文件和其他应用导出的资料迁入一个 HTML 工作区。**断网就能批量导入、查找、编辑和保存**，无需安装、注册、服务器或 CDN。只有在 S3 面板手动浏览或传输时，应用才会连接指定的对象存储。
+把散落各处的资料收在一起，装进一个能随身带走的 HTML 文件。
 
-[打开 offline-office.html](offline-office.html) · [S3 配置与排错](docs/s3.md) · [MIT 许可证](LICENSE)
+**[下载小木箱](https://github.com/zhihanhe/offline-office/raw/refs/heads/main/offline-office.html)** · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
 
-![Offline Office 工作区](docs/screenshots/home.png)
+![小木箱的三栏工作区和使用指南](docs/screenshots/home.png)
+
+文档、表格、演示和 PDF 可以一起搬进来。断网时也能导入、查找、编辑和保存。无需安装或注册，图标、插画和编辑器都放在文件里。下载的 HTML 不检查更新，只有在 S3 面板手动浏览或传输时才会连接指定的对象存储。
+
+<details>
+<summary>查看深色模式</summary>
+
+![小木箱深色工作区](docs/screenshots/dark.png)
+
+</details>
 
 ## 开始使用
 
-1. 下载仓库根目录的 `offline-office.html`。在 GitHub 文件页点击「Download raw file」，保留 `.html` 后缀。
+1. 打开根目录的 [offline-office.html](offline-office.html)，点击 GitHub 文件页的「Download raw file」。可以改名为 `小木箱.html`，保留 `.html` 后缀。
 2. 双击文件，推荐使用新版桌面版 Chrome 或 Edge。可以先断网，再打开文件试用。示例文档可编辑、复制或删除。
 3. 选择左侧的「批量迁移」或「新建」。点击顶部的「保存」或按 Ctrl+S，Mac 使用 ⌘S。首次保存请选好目标位置。未提供本地写入接口的浏览器会下载一个新副本。
 4. 下次打开**刚保存的 HTML**。分享单份文件请使用「导出」，整个 HTML 内含应用、所有文档及历史版本。
 
 浏览器会尝试将改动备份到 localStorage。浏览器的容量、隐私模式及本地文件隔离设置会影响恢复，重要内容请保存到磁盘。通过「工具 → 保存版本快照」保留可回退的版本，最多 20 个，受容量限制。
+
+### 在线预览和本地版
+
+在带「预览」标记的专用站点上，打开页面时会读取 GitHub 主分支上的应用文件。页面可见时约每 20 秒向本站检查一次应用版本。尚未操作的页面会自动刷新，已操作的页面会提示另开新版。版本检查不会上传工作区。网络或代码仓库不可用时，站点可能显示上次可用的版本或内置备用版。
+
+应用更新与个人文件同步相互独立。编辑后请点「保存」保留自己的工作区。保存的 HTML 不带预览标记，双击后无需联网，也不再检查版本。要发布代码改动，请先运行 `./build.sh`，再将更新后的 `offline-office.html` 一并提交到主分支。
+
+## 从旧版升级
+
+以前保存的 Offline Office 文件依然可以直接打开。要把其中的资料带进新版，先保留好旧文件，再打开刚下载的小木箱。
+
+1. 在新版中点「工具 → 导入文件」，单独选择旧版保存的 HTML 或导出的工作区 JSON。小木箱只提取 HTML 内嵌的工作区数据。
+2. 希望保留原来的收藏、标题和历史版本，可以在刚下载的新版中选择「替换工作区」并确认。当前工作区内容会被替换，请先保存已有改动。只想把旧文档加进来，选择「追加文档」，旧文件里的历史版本不会随文档一起追加。
+3. 核对内容后，点「保存」，将文件另存为 `小木箱.html`。旧版使用指南等示例也属于文档，可以按需保留或删除。
 
 ## 从本地迁移资料
 
@@ -29,7 +52,7 @@
 
 来源文件夹是保存下来的相对路径，按完整目录分组。工作区会记录来源文件名和可用的指纹，去重依据是原文件的 SHA-256，编辑导入结果不会改变这个指纹。浏览器没有 Web Crypto 时请手动核对。报告和工作区可能透露文件名与目录结构，请谨慎分享。
 
-迁移时只读入选中的本地文件，不连接原平台账号。目前不解析 Evernote ENEX，也不直接连接 Notion 或 Google Docs。整个工作区 JSON 请单独导入，选择追加或替换。为避免误操作，批量迁移会跳过工作区 JSON。建议把大批含图片或 PDF 的资料分成几批处理并及时保存。
+迁移时只读入选中的本地文件，不连接原平台账号。目前不解析 ENEX，也不直接连接 Notion 或 Google Docs。批量迁移会跳过完整的 HTML 和 JSON 工作区，需要按上面的升级步骤单独导入。建议把大批含图片或 PDF 的资料分成几批处理并及时保存。
 
 ## 编辑和交换文件
 
@@ -70,6 +93,7 @@
 ```sh
 ./build.sh
 node tests/test-s3.mjs
+node tests/test-site-preview.mjs
 node tests/test-logic.mjs
 node tests/test-sheet-funcs.mjs
 node tests/test-crdt.mjs
@@ -89,8 +113,10 @@ node tests/test-migration.cjs
 CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ```
 
+为兼容已有下载链接，构建产物仍命名为 `offline-office.html`。应用内保存的默认文件名为 `小木箱.html`。
+
 程序按功能分布在 `src/`，构建顺序见 `build.sh`。新来源可以向 `src/27-migration.js` 提供文件与相对路径，复用解析、查重和提交逻辑。预检与下载报告在 `src/28-migrate-ui.js`，资料库界面在 `src/30-home.js`。S3 签名和传输逻辑在 `src/91-s3.js`，面板在 `src/92-s3-dialog.js`。请修改源码后重新构建，直接修改生成文件的脚本会使 CSP 哈希失效。
 
 ## 来源
 
-本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。此版本加入本地批量迁移、参考 Evernote 的三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。
+本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。小木箱加入本地批量迁移、三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。木箱图标和使用指南插画的源文件分别为 [woodbox.svg](src/woodbox.svg) 和 [guide-cover.svg](src/guide-cover.svg)。

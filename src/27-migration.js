@@ -62,7 +62,10 @@
     if (!file.size) return { ...row, error: '文件为空。' };
     try {
       const result = await Zen.parseFile(file, path);
-      if (result.workspace) return { ...row, skip: '工作区 JSON 需单独导入，避免整库替换。' };
+      if (result.workspace) {
+        const format = /\.json$/i.test(path) ? 'JSON' : 'HTML';
+        return { ...row, skip: '工作区 ' + format + ' 需单独导入，避免整库替换。' };
+      }
       const notes = Array.from(new Set((result.report?.notes || []).map(Zen.importNote)));
       const doc = result.doc;
       if (doc.type === 'pdf') {

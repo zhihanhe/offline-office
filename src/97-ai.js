@@ -1,7 +1,7 @@
 /* No remote providers. Never start a model download. */
 (function () {
   const SYSTEM = [
-    'You edit ZenOffice workspaces. A workspace is JSON:',
+    'You edit 小木箱 workspaces in the ZenOffice format. A workspace is JSON:',
     '{ "zenoffice":1, "id", "title", "docs":[ ... ] }',
     'Doc types:',
     'slides: { id, type:"slides", name, slides:[ { id, background:"#rrggbb", notes?, elements:[ ... ] } ] }',

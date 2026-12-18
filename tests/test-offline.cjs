@@ -19,6 +19,9 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     const button = name => page.getByRole('button', { name, exact: true });
     const home = () => page.locator('.logo').click();
     await page.goto(app);
+    assert.equal(await page.title(), '小木箱 · 离线资料库');
+    assert.equal(await page.locator('.library-nav .logo').innerText(), '小木箱');
+    assert.equal(await page.locator('.library-nav .box-mark').evaluate(img => img.naturalWidth), 64);
     assert.equal(await page.locator('.doc-row').count(), 4);
     await page.locator('.home-search input').fill('预算');
     assert.equal(await page.locator('.doc-row').count(), 1);
@@ -86,9 +89,25 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     const downloaded = page.waitForEvent('download');
     await page.keyboard.press('Control+s');
     const file = path.join(dir, 'saved.html');
-    await (await downloaded).saveAs(file);
+    const download = await downloaded;
+    assert.equal(download.suggestedFilename(), '小木箱.html');
+    await download.saveAs(file);
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /FAKE_.*_TEST/);
     assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /FAKE_.*_TEST/);
+    // The single-file importer must keep data and version history without running any bundled script.
+    const compatibility = await page.evaluate(async () => {
+      const source = Zen.buildFileString();
+      const snapshot = Zen.serialize();
+      const saved = new File([source], '旧工作区.html');
+      const { workspace } = await Zen.parseFile(saved);
+      const row = await Zen.migration.inspect({ path: saved.name, file: saved });
+      const probe = '<script type="application/json" id="zenoffice-data">{"docs":[]}</script>' +
+        '<script>window.scriptRan=true</script><p>Should not be imported</p>';
+      const empty = await Zen.parseFile(new File([probe], '旧版.htm'));
+      return [workspace.docs.at(-1).blocks[0].text, workspace.versions[0].label, row.skip,
+        empty.workspace.docs.length, !window.scriptRan, snapshot === Zen.serialize()];
+    });
+    assert.deepEqual(compatibility, [text, '离线版本', '工作区 HTML 需单独导入，避免整库替换。', 0, true, true]);
     const other = await ctx.newPage();
     await other.goto(pathToFileURL(file).href);
     assert.deepEqual(await other.evaluate(() => [Zen.state.ws.docs.at(-1).blocks[0].text, Zen.state.ws.versions[0].label]), [text, '离线版本']);

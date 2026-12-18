@@ -35,11 +35,11 @@
     function start() {
       rows = [];
       title.textContent = '批量迁移';
-      summary.textContent = '从电脑或其他应用的导出目录迁入文件。所有处理都在本机完成。';
+      summary.textContent = '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。';
       const buttons = el('div', { class: 'pick-buttons' }, button('选择文件', () => choose(false), 'primary'));
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
       body.replaceChildren(el('div', { class: 'dropzone' },
-        Zen.icons.folder(), el('b', null, '拖放文件或文件夹到这里'),
+        Zen.icons.box(), el('b', null, '把文件或文件夹拖到这里'),
         el('span', null, 'Word、Excel、PowerPoint、PDF、Markdown、CSV、图片等'), buttons));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }

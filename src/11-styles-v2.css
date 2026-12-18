@@ -2,17 +2,13 @@
    Only the chrome themes — document content (slide backgrounds, doc pages,
    sheet cells) stays as authored so exports never change. */
 :root[data-theme="dark"] {
-  --bg: #0f1115; --panel: #171a21; --ink: #e7e9ee; --ink-2: #9aa1ae;
-  --line: #262b35; --accent: #7c8cff; --accent-ink: #0b0d11;
-  --hover: #1e222b; --sel: #232a44; --danger: #f87171;
-  --shadow: 0 1px 3px rgba(0,0,0,.5), 0 6px 22px rgba(0,0,0,.45);
   color-scheme: dark;
+  --bg: #241f1a; --panel: #2c2621; --nav: #231d19; --paper: #302923;
+  --ink: #fbf1e4; --ink-2: #cebbab; --muted: #bca996; --line: #4b4036;
+  --accent: #f0ad77; --accent-ink: #321f11; --hover: #3c3128; --sel: #553a29;
+  --success: #95d4b6; --danger: #ff9283; --brand: #f5c99a; --warning: #ffc473; --veil: #0e090775;
+  --shadow: 0 2px 6px #0004, 0 14px 44px #0006;
 }
-:root[data-theme="dark"] .doc-page { background: #1b1f27; }
-:root[data-theme="dark"] .dblock.k-code .txt,
-:root[data-theme="dark"] .dblock code { background: #11141a; }
-:root[data-theme="dark"] .grid th { background: #1b1f28; }
-:root[data-theme="dark"] .stage-wrap { background: #0b0d11; }
 :root[data-theme="dark"] .slide-thumb canvas { background: #fff; }
 
 /* ---------- command palette ---------- */
@@ -133,29 +129,22 @@
 .live-bar .live-label { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .live-bar .live-hint { color: var(--ink-2); font-size: 11.5px; }
 .live-bar .live-track { width: 120px; height: 5px; border-radius: 3px; background: var(--hover); overflow: hidden; flex: none; }
-.live-bar .live-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22d3ee, var(--accent)); transition: width .25s ease; }
-.live-bar .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #22d3ee; animation: zenPulse 1.1s ease-in-out infinite; }
+.live-bar .live-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent)); transition: width .25s ease; }
+.live-bar .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: zenPulse 1.1s ease-in-out infinite; }
 .live-bar.finished .live-dot { animation: none; background: #22c55e; }
 @keyframes zenPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
 
 /* a slide currently being written */
-.slide-thumb.ai-locked canvas { border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.25); }
-.stage.ai-locked { outline: 3px solid #22d3ee; outline-offset: 3px; }
+.slide-thumb.ai-locked canvas { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.stage.ai-locked { outline: 3px solid var(--accent); outline-offset: 3px; }
 .stage.ai-locked::after {
   content: attr(data-lock-label); position: absolute; top: 12px; right: 12px; z-index: 70;
-  background: #0e7490; color: #ecfeff; font-size: 15px; font-weight: 700;
+  background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 700;
   padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.35);
 }
 .stage.ai-locked .zel { pointer-events: none; }
 
 /* ---------- bolder chrome ---------- */
-:root {
-  --accent: #2563eb;
-  --sel: #e0e9ff;
-  --radius: 12px;
-}
-:root[data-theme="dark"] { --accent: #4d7cff; --sel: #1e2b52; }
-
 .tb { font-weight: 700; border-radius: 8px; }
 .tb.on { font-weight: 800; }
 .fmt-toolbar, .slides-toolbar { padding: 8px 14px; border-bottom: 2px solid var(--line); }
@@ -175,7 +164,7 @@
 .change-bar {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 12px; z-index: 400;
-  background: var(--panel); border: 2px solid #22d3ee; border-radius: 999px;
+  background: var(--panel); border: 2px solid var(--accent); border-radius: 999px;
   padding: 8px 10px 8px 16px; box-shadow: var(--shadow); font-size: 13px;
   transition: opacity .4s;
 }
@@ -184,14 +173,14 @@
 .change-bar b { font-weight: 800; }
 .change-bar .live-label { color: var(--ink-2); }
 .change-bar .live-hint { color: var(--ink-2); font-size: 11.5px; }
-.slide-thumb.changed canvas { border-color: #22d3ee; }
+.slide-thumb.changed canvas { border-color: var(--accent); }
 .slide-thumb.changed::after {
   content: ''; position: absolute; top: 5px; right: 5px; width: 10px; height: 10px;
-  border-radius: 50%; background: #22d3ee; box-shadow: 0 0 0 2px var(--panel);
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel);
 }
-.stage.changed { outline: 2px solid rgba(34,211,238,.55); outline-offset: 2px; }
-.doc-row.changed { border-color: #22d3ee; }
+.stage.changed { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.doc-row.changed { border-color: var(--accent); }
 .change-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  background: #22d3ee; margin-left: 8px; vertical-align: middle;
+  background: var(--accent); margin-left: 8px; vertical-align: middle;
 }

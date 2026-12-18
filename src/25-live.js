@@ -210,7 +210,7 @@
   async function chooseFile() {
     if (!window.showOpenFilePicker) throw new Error('此浏览器不支持持续读取，请使用单次检查。');
     [watched] = await window.showOpenFilePicker({
-      types: [{ description: 'Offline Office', accept: { 'text/html': ['.html'] } }],
+      types: [{ description: '小木箱工作区（HTML）', accept: { 'text/html': ['.html'] } }],
     });
     lastRead = null;
   }
