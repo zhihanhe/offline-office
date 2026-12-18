@@ -387,7 +387,7 @@
         rail.append(th);
         Zen.renderSlideToCanvas(sl, cv, 148 / STAGE_W);
       });
-      rail.append(Zen.el('button', { class: 'rail-add', onclick: () => addSlide() }, '+ New slide'));
+      rail.append(Zen.el('button', { class: 'rail-add', onclick: () => addSlide() }, '+ 新建幻灯片'));
     }
 
     function addSlide(layout) {
@@ -473,14 +473,14 @@
         });
       } else if (el.kind === 'shape') {
         if (el.shape === 'line' || el.shape === 'arrow') {
-          const sw = el.strokeWidth || 3, color = Zen.paintSolid(el.fill, '#111827');
+          const sw = Number(el.strokeWidth) || 3, color = Zen.esc(Zen.paintSolid(el.fill, '#111827'));
           const s = Zen.svg('');
           s.setAttribute('viewBox', '0 0 ' + el.w + ' ' + el.h);
           s.setAttribute('preserveAspectRatio', 'none');
           s.style.width = '100%'; s.style.height = '100%';
           const head = Math.max(8, sw * 3);
           s.innerHTML = '<line x1="0" y1="' + el.h / 2 + '" x2="' + (el.w - (el.shape === 'arrow' ? head : 0)) + '" y2="' + el.h / 2 + '" stroke="' + color + '" stroke-width="' + sw + '"/>' +
-            (el.shape === 'arrow' ? '<path d="M' + el.w + ' ' + el.h / 2 + ' L' + (el.w - head) + ' ' + (el.h / 2 - head / 1.8) + ' L' + (el.w - head) + ' ' + (el.h / 2 + head / 1.8) + ' Z" fill="' + color + '" stroke="none"/>' : '');
+            (el.shape === 'arrow' ? '<path d="M' + Number(el.w) + ' ' + el.h / 2 + ' L' + (el.w - head) + ' ' + (el.h / 2 - head / 1.8) + ' L' + (el.w - head) + ' ' + (el.h / 2 + head / 1.8) + ' Z" fill="' + color + '" stroke="none"/>' : '');
           d.append(s);
         } else if (el.shape === 'triangle' || el.shape === 'diamond' || el.shape === 'star' || el.shape === 'hexagon') {
           const s = Zen.svg('');
@@ -493,8 +493,8 @@
             hexagon: '25,5 75,5 98,50 75,95 25,95 2,50',
             star: '50,2 61,38 98,38 68,60 79,96 50,74 21,96 32,60 2,38 39,38',
           }[el.shape];
-          s.innerHTML = '<polygon points="' + pts + '" fill="' + Zen.paintSolid(el.fill, '#4f46e5') + '"' +
-            (el.strokeWidth ? ' stroke="' + (el.stroke || '#111827') + '" stroke-width="' + el.strokeWidth + '"' : '') + '/>';
+          s.innerHTML = '<polygon points="' + pts + '" fill="' + Zen.esc(Zen.paintSolid(el.fill, '#4f46e5')) + '"' +
+            (el.strokeWidth ? ' stroke="' + Zen.esc(el.stroke || '#111827') + '" stroke-width="' + Number(el.strokeWidth) + '"' : '') + '/>';
           d.append(s);
         } else {
           Object.assign(d.style, {
@@ -560,7 +560,7 @@
             hd.addEventListener('pointerdown', e => startDrag(e, el, h));
             d.append(hd);
           }
-          const rot = Zen.el('div', { class: 'handle', title: 'Rotate', style: { top: '-26px', left: 'calc(50% - 5px)', borderRadius: '50%', cursor: 'grab' } });
+          const rot = Zen.el('div', { class: 'handle', title: '旋转', style: { top: '-26px', left: 'calc(50% - 5px)', borderRadius: '50%', cursor: 'grab' } });
           rot.addEventListener('pointerdown', e => startRotate(e, el));
           d.append(rot);
         }
@@ -800,9 +800,9 @@
         const sel = Zen.el('select', { class: 'tb-sel' }, sheets.map(s => Zen.el('option', { value: s.id }, s.name)));
         const range = Zen.el('input', { placeholder: 'A1:D5', style: { padding: '6px 9px', border: '1px solid var(--line)', borderRadius: '7px', marginLeft: '8px' } });
         Zen.dialog({
-          title: 'Chart from spreadsheet range',
+          title: '从表格区域创建图表',
           body: Zen.el('div', null, Zen.el('p', { style: { marginBottom: '10px' } }, 'First row = series names, first column = category labels.'), sel, range),
-          actions: [{ label: 'Cancel' }, { label: 'Use range', primary: true, onclick: close => {
+          actions: [{ label: '取消' }, { label: '使用区域', primary: true, onclick: close => {
             try {
               const data = Zen.chartFromRange(sheets.find(s => s.id === sel.value), range.value);
               Object.assign(el, data);
@@ -810,13 +810,13 @@
             } catch (err) { Zen.toast(err.message); }
           } }],
         });
-      } }, 'From spreadsheet…');
+      } }, '来自表格…');
       Zen.dialog({
-        title: 'Chart data',
+        title: '图表数据',
         body: Zen.el('div', null, ta, Zen.el('div', { style: { marginTop: '8px' } }, fromSheet)),
         actions: [
-          { label: 'Cancel' },
-          { label: 'Apply', primary: true, onclick: close => {
+          { label: '取消' },
+          { label: '应用', primary: true, onclick: close => {
             try {
               const d = JSON.parse(ta.value);
               el.title = d.title; el.labels = d.labels || []; el.series = d.series || [];
@@ -832,9 +832,9 @@
       const ta = Zen.el('textarea', { placeholder: 'Speaker notes for slide ' + (S.cur + 1) + '…', style: { minHeight: '180px' } });
       ta.value = slide().notes || '';
       Zen.dialog({
-        title: 'Speaker notes — slide ' + (S.cur + 1),
+        title: '幻灯片备注 · ' + (S.cur + 1),
         body: ta,
-        actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onclick: close => {
+        actions: [{ label: '取消' }, { label: '保存', primary: true, onclick: close => {
           const v = ta.value.trim();
           if (v) slide().notes = v; else delete slide().notes;
           commit(); close();
@@ -857,19 +857,19 @@
           Zen.el('div', { style: { marginTop: '8px', height: '4px', width: '46px', background: t.accent, borderRadius: '2px' } }));
         grid.append(card);
       }
-      Zen.dialog({ title: 'Deck theme', body: grid });
+      Zen.dialog({ title: '演示主题', body: grid });
     }
 
     function layoutDialog() {
       const grid = Zen.el('div', { class: 'tmpl-grid' });
-      const labels = { title: 'Title slide', titleBody: 'Title + body', twoCol: 'Two columns', section: 'Section break', quote: 'Quote', chart: 'Chart', blank: 'Blank' };
+      const labels = { title: '封面', titleBody: '标题和正文', twoCol: '两栏', section: '章节', quote: '引用', chart: '图表', blank: '空白页' };
       for (const key of Object.keys(Zen.slideLayouts)) {
         grid.append(Zen.el('button', { class: 'tmpl-card', onclick: () => {
           document.querySelectorAll('.overlay').forEach(o => o.remove());
           addSlide(key);
         } }, Zen.el('b', null, labels[key] || key), Zen.el('span', null, 'Insert after slide ' + (S.cur + 1))));
       }
-      Zen.dialog({ title: 'Add slide', body: grid });
+      Zen.dialog({ title: '添加幻灯片', body: grid });
     }
 
     Zen.slidesApi = {
@@ -894,26 +894,26 @@
       toolbar.textContent = '';
       const t = themeOf();
       toolbar.append(grp(
-        tbBtn('+ Text', 'Add text box', () => addEl({ kind: 'text', x: 340, y: 300, w: 600, h: 80, text: 'New text', fontSize: 28, color: t.ink, align: 'left' })),
+        tbBtn('+ 文本', '添加文本框', () => addEl({ kind: 'text', x: 340, y: 300, w: 600, h: 80, text: '新文本', fontSize: 28, color: t.ink, align: 'left' })),
         (() => {
-          const b = Zen.el('button', { class: 'tb', title: 'Add shape', 'data-menu-btn': '1' }, '+ Shape');
+          const b = Zen.el('button', { class: 'tb', title: '添加形状', 'data-menu-btn': '1' }, '+ 形状');
           b.addEventListener('click', () => Zen.showMenu(b, [
-            { label: 'Rectangle', onclick: () => addEl({ kind: 'shape', shape: 'rect', x: 490, y: 260, w: 300, h: 200, fill: t.accent, radius: 8 }) },
-            { label: 'Ellipse', onclick: () => addEl({ kind: 'shape', shape: 'ellipse', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
-            { label: 'Triangle', onclick: () => addEl({ kind: 'shape', shape: 'triangle', x: 520, y: 240, w: 240, h: 220, fill: t.accent }) },
-            { label: 'Diamond', onclick: () => addEl({ kind: 'shape', shape: 'diamond', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
-            { label: 'Hexagon', onclick: () => addEl({ kind: 'shape', shape: 'hexagon', x: 500, y: 250, w: 280, h: 240, fill: t.accent }) },
-            { label: 'Star', onclick: () => addEl({ kind: 'shape', shape: 'star', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
-            { label: 'Line', onclick: () => addEl({ kind: 'shape', shape: 'line', x: 440, y: 350, w: 400, h: 20, fill: t.ink, strokeWidth: 3 }) },
-            { label: 'Arrow', onclick: () => addEl({ kind: 'shape', shape: 'arrow', x: 440, y: 350, w: 400, h: 24, fill: t.ink, strokeWidth: 3 }) },
+            { label: '矩形', onclick: () => addEl({ kind: 'shape', shape: 'rect', x: 490, y: 260, w: 300, h: 200, fill: t.accent, radius: 8 }) },
+            { label: '椭圆', onclick: () => addEl({ kind: 'shape', shape: 'ellipse', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
+            { label: '三角形', onclick: () => addEl({ kind: 'shape', shape: 'triangle', x: 520, y: 240, w: 240, h: 220, fill: t.accent }) },
+            { label: '菱形', onclick: () => addEl({ kind: 'shape', shape: 'diamond', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
+            { label: '六边形', onclick: () => addEl({ kind: 'shape', shape: 'hexagon', x: 500, y: 250, w: 280, h: 240, fill: t.accent }) },
+            { label: '星形', onclick: () => addEl({ kind: 'shape', shape: 'star', x: 520, y: 240, w: 240, h: 240, fill: t.accent }) },
+            { label: '直线', onclick: () => addEl({ kind: 'shape', shape: 'line', x: 440, y: 350, w: 400, h: 20, fill: t.ink, strokeWidth: 3 }) },
+            { label: '箭头', onclick: () => addEl({ kind: 'shape', shape: 'arrow', x: 440, y: 350, w: 400, h: 24, fill: t.ink, strokeWidth: 3 }) },
           ], { left: true }));
           return b;
         })(),
-        tbBtn('+ Image', 'Add image', () => insertImage()),
-        tbBtn('+ Table', 'Add table', () => addEl({ kind: 'table', x: 240, y: 220, w: 800, h: 280, header: true, fontSize: 20, color: t.ink,
-          rows: [['Column', 'Column', 'Column'], ['', '', ''], ['', '', '']] })),
-        tbBtn('+ Chart', 'Add chart', () => addEl({
-          kind: 'chart', chart: 'bar', x: 390, y: 180, w: 500, h: 360, title: 'Chart',
+        tbBtn('+ 图片', '添加图片', () => insertImage()),
+        tbBtn('+ 表格', '添加表格', () => addEl({ kind: 'table', x: 240, y: 220, w: 800, h: 280, header: true, fontSize: 20, color: t.ink,
+          rows: [['列', '列', '列'], ['', '', ''], ['', '', '']] })),
+        tbBtn('+ 图表', '添加图表', () => addEl({
+          kind: 'chart', chart: 'bar', x: 390, y: 180, w: 500, h: 360, title: '图表',
           labels: ['A', 'B', 'C'], series: [{ name: 'Series 1', color: t.accent, data: [4, 7, 5] }],
         })),
       ));
@@ -921,32 +921,32 @@
       const bgInp = Zen.el('input', { type: 'color', value: /^#([0-9a-f]{6})$/i.test(slide().background || '') ? slide().background : '#ffffff' });
       bgInp.addEventListener('input', () => { slide().background = bgInp.value; commit(); renderStage(); });
       toolbar.append(grp(
-        Zen.el('label', { class: 'tb', title: 'Slide background' }, 'Bg ', bgInp),
-        tbBtn('Layout…', 'Add a slide from a layout', layoutDialog),
-        tbBtn('Theme…', 'Apply a theme to the whole deck', themeDialog),
-        tbBtn('Notes' + (slide().notes ? ' •' : ''), 'Speaker notes', editNotes),
+        Zen.el('label', { class: 'tb', title: '幻灯片背景' }, '背景 ', bgInp),
+        tbBtn('版式…', 'Add a slide from a layout', layoutDialog),
+        tbBtn('主题…', 'Apply a theme to the whole deck', themeDialog),
+        tbBtn('备注' + (slide().notes ? ' •' : ''), '演讲者备注', editNotes),
         (() => {
-          const sel = Zen.el('select', { class: 'tb-sel', title: 'Slide transition' },
+          const sel = Zen.el('select', { class: 'tb-sel', title: '切换效果' },
             ['fade', 'slideL', 'slideR', 'zoom', 'none'].map(k =>
-              Zen.el('option', { value: k, selected: (slide().transition || 'fade') === k }, k)));
+              Zen.el('option', { value: k, selected: (slide().transition || 'fade') === k }, ({ fade: '淡入', slideL: '左移', slideR: '右移', zoom: '缩放', none: '无' })[k] || k)));
           sel.addEventListener('change', () => { slide().transition = sel.value; commit(); });
           return sel;
         })(),
-        tbBtn('▶ Anim', 'Preview this slide\u2019s animations', previewAnims),
+        tbBtn('▶ 动画', 'Preview this slide\u2019s animations', previewAnims),
         (() => {
-          const b = Zen.el('button', { class: 'tb', title: 'Slide actions', 'data-menu-btn': '1' }, 'Slide ▾');
+          const b = Zen.el('button', { class: 'tb', title: '幻灯片操作', 'data-menu-btn': '1' }, '幻灯片 ▾');
           b.addEventListener('click', () => Zen.showMenu(b, [
-            { label: 'Duplicate slide', onclick: () => {
+            { label: '复制幻灯片', onclick: () => {
               const copy = JSON.parse(JSON.stringify(slide()));
               copy.id = Zen.uid('s');
               copy.elements.forEach(el => el.id = Zen.uid('e'));
               doc.slides.splice(S.cur + 1, 0, copy);
               setCur(S.cur + 1); commit(); renderAll();
             } },
-            { label: 'Move slide up', onclick: () => { if (S.cur > 0) { const [m] = doc.slides.splice(S.cur, 1); setCur(S.cur - 1); doc.slides.splice(S.cur, 0, m); commit(); renderAll(); } } },
-            { label: 'Move slide down', onclick: () => { if (S.cur < doc.slides.length - 1) { const [m] = doc.slides.splice(S.cur, 1); setCur(S.cur + 1); doc.slides.splice(S.cur, 0, m); commit(); renderAll(); } } },
+            { label: '上移幻灯片', onclick: () => { if (S.cur > 0) { const [m] = doc.slides.splice(S.cur, 1); setCur(S.cur - 1); doc.slides.splice(S.cur, 0, m); commit(); renderAll(); } } },
+            { label: '下移幻灯片', onclick: () => { if (S.cur < doc.slides.length - 1) { const [m] = doc.slides.splice(S.cur, 1); setCur(S.cur + 1); doc.slides.splice(S.cur, 0, m); commit(); renderAll(); } } },
             'sep',
-            { label: 'Delete slide', danger: true, onclick: () => {
+            { label: '删除幻灯片', danger: true, onclick: () => {
               if (doc.slides.length <= 1) { Zen.toast('A deck needs at least one slide'); return; }
               doc.slides.splice(S.cur, 1);
               setCur(Math.min(S.cur, doc.slides.length - 1));
@@ -962,72 +962,72 @@
         const el = sel[0];
         const kids = [];
         if (el.kind === 'text' || el.kind === 'table') {
-          const size = Zen.el('input', { class: 'tb-num', type: 'number', min: 8, max: 300, value: el.fontSize || 28, title: 'Font size' });
+          const size = Zen.el('input', { class: 'tb-num', type: 'number', min: 8, max: 300, value: el.fontSize || 28, title: '字号' });
           size.addEventListener('change', () => { el.fontSize = Number(size.value) || 28; commit(); renderStage(); });
           kids.push(size);
         }
         if (el.kind === 'text') {
-          const fontSel = Zen.el('select', { class: 'tb-sel', title: 'Font' },
+          const fontSel = Zen.el('select', { class: 'tb-sel', title: '字体' },
             ['sans', 'serif', 'mono'].map(f => Zen.el('option', { value: f, selected: (el.font || 'sans') === f }, f)));
           fontSel.addEventListener('change', () => { el.font = fontSel.value; commit(); renderStage(); });
           kids.push(fontSel,
-            tbBtn('B', 'Bold', () => { el.bold = !el.bold; commit(); renderStage(); renderToolbar(); }, el.bold),
-            tbBtn('I', 'Italic', () => { el.italic = !el.italic; commit(); renderStage(); renderToolbar(); }, el.italic),
-            tbBtn('U', 'Underline', () => { el.underline = !el.underline; commit(); renderStage(); renderToolbar(); }, el.underline),
-            colorBtn('Text color', el.color, v => { el.color = v; commit(); renderStage(); }),
+            tbBtn('B', '粗体', () => { el.bold = !el.bold; commit(); renderStage(); renderToolbar(); }, el.bold),
+            tbBtn('I', '斜体', () => { el.italic = !el.italic; commit(); renderStage(); renderToolbar(); }, el.italic),
+            tbBtn('U', '下划线', () => { el.underline = !el.underline; commit(); renderStage(); renderToolbar(); }, el.underline),
+            colorBtn('文字颜色', el.color, v => { el.color = v; commit(); renderStage(); }),
             tbBtn('⇤', 'Align left', () => { el.align = 'left'; commit(); renderStage(); renderToolbar(); }, (el.align || 'left') === 'left'),
             tbBtn('↔', 'Align center', () => { el.align = 'center'; commit(); renderStage(); renderToolbar(); }, el.align === 'center'),
             tbBtn('⇥', 'Align right', () => { el.align = 'right'; commit(); renderStage(); renderToolbar(); }, el.align === 'right'));
         }
         if (el.kind === 'shape') {
-          kids.push(colorBtn('Fill', el.fill, v => { el.fill = v; commit(); renderStage(); }));
+          kids.push(colorBtn('填充', el.fill, v => { el.fill = v; commit(); renderStage(); }));
           if (el.shape === 'rect') {
             const rad = Zen.el('input', { class: 'tb-num', type: 'number', min: 0, max: 200, value: el.radius || 0, title: 'Corner radius' });
             rad.addEventListener('change', () => { el.radius = Number(rad.value) || 0; commit(); renderStage(); });
             kids.push(rad);
           }
           if (el.shape === 'line' || el.shape === 'arrow') {
-            const swInp = Zen.el('input', { class: 'tb-num', type: 'number', min: 1, max: 40, value: el.strokeWidth || 3, title: 'Thickness' });
+            const swInp = Zen.el('input', { class: 'tb-num', type: 'number', min: 1, max: 40, value: el.strokeWidth || 3, title: '线宽' });
             swInp.addEventListener('change', () => { el.strokeWidth = Number(swInp.value) || 3; commit(); renderStage(); });
             kids.push(swInp);
           }
         }
         if (el.kind === 'table') {
           kids.push(
-            tbBtn('+Row', 'Add row', () => { el.rows.push(el.rows[0].map(() => '')); commit(); renderStage(); }),
-            tbBtn('+Col', 'Add column', () => { el.rows.forEach(r => r.push('')); commit(); renderStage(); }),
-            tbBtn('−Row', 'Remove row', () => { if (el.rows.length > 1) { el.rows.pop(); commit(); renderStage(); } }),
-            tbBtn('−Col', 'Remove column', () => { if (el.rows[0].length > 1) { el.rows.forEach(r => r.pop()); commit(); renderStage(); } }),
-            tbBtn('Edit…', 'Edit table contents', () => {
+            tbBtn('+行', '插入行', () => { el.rows.push(el.rows[0].map(() => '')); commit(); renderStage(); }),
+            tbBtn('+列', '插入列', () => { el.rows.forEach(r => r.push('')); commit(); renderStage(); }),
+            tbBtn('−行', '删除行', () => { if (el.rows.length > 1) { el.rows.pop(); commit(); renderStage(); } }),
+            tbBtn('−列', '删除列', () => { if (el.rows[0].length > 1) { el.rows.forEach(r => r.pop()); commit(); renderStage(); } }),
+            tbBtn('编辑…', 'Edit table contents', () => {
               const ta = Zen.el('textarea', { spellcheck: 'false', style: { minHeight: '200px' } });
               ta.value = el.rows.map(r => r.join('\t')).join('\n');
               Zen.dialog({ title: 'Table contents (tab-separated)', body: ta, actions: [
-                { label: 'Cancel' },
-                { label: 'Apply', primary: true, onclick: close => {
+                { label: '取消' },
+                { label: '应用', primary: true, onclick: close => {
                   el.rows = ta.value.split('\n').map(l => l.split('\t'));
                   commit(); renderStage(); close();
                 } }] });
             }));
         }
         if (el.kind === 'chart') {
-          const typeSel = Zen.el('select', { class: 'tb-sel', title: 'Chart type' },
+          const typeSel = Zen.el('select', { class: 'tb-sel', title: '图表类型' },
             ['bar', 'line', 'pie', 'area', 'scatter'].map(x => Zen.el('option', { value: x, selected: el.chart === x }, x)));
           typeSel.addEventListener('change', () => { el.chart = typeSel.value; commit(); renderStage(); });
-          kids.push(typeSel, tbBtn('Edit data…', 'Edit chart data', () => chartDataDialog(el)));
+          kids.push(typeSel, tbBtn('编辑数据…', 'Edit chart data', () => chartDataDialog(el)));
         }
         if (el.kind === 'image') {
-          kids.push(tbBtn('Replace…', 'Replace image', async () => {
+          kids.push(tbBtn('替换…', 'Replace image', async () => {
             const f = await Zen.pickFile('image/*');
             if (!f) return;
             el.src = await Zen.readAsDataURL(f);
             commit(); renderStage();
-          }), tbBtn(el.fitMode === 'cover' ? 'Fit' : 'Fill', 'Toggle fit/fill', () => {
+          }), tbBtn(el.fitMode === 'cover' ? '适应' : '填充', 'Toggle fit/fill', () => {
             el.fitMode = el.fitMode === 'cover' ? 'contain' : 'cover';
             commit(); renderStage(); renderToolbar();
           }));
         }
         const animSel = Zen.el('select', { class: 'tb-sel', title: 'Entrance animation' },
-          Object.keys(Zen.animTypes).map(k => Zen.el('option', { value: k, selected: (el.anim && el.anim.type || 'none') === k }, k)));
+          Object.keys(Zen.animTypes).map(k => Zen.el('option', { value: k, selected: (el.anim && el.anim.type || 'none') === k }, ({ fade: '淡入', slideL: '左移', slideR: '右移', zoom: '缩放', none: '无' })[k] || k)));
         animSel.addEventListener('change', () => {
           if (animSel.value === 'none') delete el.anim;
           else el.anim = Object.assign({ delay: 0 }, el.anim, { type: animSel.value });
@@ -1072,7 +1072,7 @@
           tbBtn('⭳', 'Align bottom', () => doAlign('bottom')),
           tbBtn('⇹', 'Distribute horizontally', () => { Zen.slideGeom.distribute(sel, 'h'); commit(); renderStage(); }),
           tbBtn('⇳', 'Distribute vertically', () => { Zen.slideGeom.distribute(sel, 'v'); commit(); renderStage(); }),
-          tbBtn('⧉ Group', 'Group (' + Zen.keyLabel('mod+g') + ')', () => { const g = Zen.uid('g'); sel.forEach(el => el.group = g); commit(); renderToolbar(); }),
+          tbBtn('组合', 'Group (' + Zen.keyLabel('mod+g') + ')', () => { const g = Zen.uid('g'); sel.forEach(el => el.group = g); commit(); renderToolbar(); }),
         ));
       } else if (sel.length === 1) {
         toolbar.append(grp(
@@ -1082,8 +1082,8 @@
       }
 
       toolbar.append(Zen.el('span', { style: { flex: 1 } }));
-      toolbar.append(Zen.el('button', { class: 'btn subtle', title: 'Presenter view with notes and timer', onclick: () => Zen.slidesApi.presenter() }, 'Presenter'));
-      toolbar.append(Zen.el('button', { class: 'btn primary', onclick: present }, Zen.icons.play(), 'Present'));
+      toolbar.append(Zen.el('button', { class: 'btn subtle', title: 'Presenter view with notes and timer', onclick: () => Zen.slidesApi.presenter() }, '演讲者视图'));
+      toolbar.append(Zen.el('button', { class: 'btn primary', onclick: present }, Zen.icons.play(), '放映'));
     }
 
     function previewAnims() {

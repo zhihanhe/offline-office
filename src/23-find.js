@@ -59,8 +59,8 @@
     if (document.querySelector('.findbar')) { document.querySelector('.findbar input').select(); return; }
     const opts = { caseSensitive: false, whole: false, regex: false, allDocs: false };
     const bar = Zen.el('div', { class: 'findbar' });
-    const q = Zen.el('input', { placeholder: 'Find', spellcheck: 'false' });
-    const rep = Zen.el('input', { placeholder: 'Replace with', spellcheck: 'false' });
+    const q = Zen.el('input', { placeholder: '查找', spellcheck: 'false' });
+    const rep = Zen.el('input', { placeholder: '替换为', spellcheck: 'false' });
     const count = Zen.el('span', { class: 'count' }, '');
     const close = () => { bar.remove(); };
 
@@ -81,7 +81,7 @@
           if (re.test(s)) hits.push({ doc, t });
         }
       }
-      count.textContent = hits.length ? hits.length + ' match' + (hits.length === 1 ? '' : 'es') : 'no matches';
+      count.textContent = hits.length ? hits.length + ' match' + (hits.length === 1 ? '' : 'es') : '无匹配项';
       return hits;
     }
     let hits = [], cursor = -1;
@@ -97,7 +97,7 @@
       const text = q.value;
       if (!text) return;
       let re;
-      try { re = buildRe(text, opts); } catch (e) { Zen.toast('Invalid regular expression'); return; }
+      try { re = buildRe(text, opts); } catch (e) { Zen.toast('正则表达式无效'); return; }
       let n = 0;
       for (const doc of scope()) {
         for (const t of targets(doc)) {
@@ -110,7 +110,7 @@
         }
       }
       if (n) { Zen.markDirty(); Zen.render(); Zen.toast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's')); Zen.openFind(); }
-      else Zen.toast('Nothing to replace');
+      else Zen.toast('没有可替换的内容');
     }
 
     const chk = (label, key) => {
@@ -119,10 +119,10 @@
       return Zen.el('label', { class: 'findopt' }, c, label);
     };
     bar.append(q, rep, count,
-      Zen.el('button', { class: 'btn subtle', title: 'Previous', onclick: () => jump(-1) }, '↑'),
-      Zen.el('button', { class: 'btn subtle', title: 'Next', onclick: () => jump(1) }, '↓'),
-      Zen.el('button', { class: 'btn', onclick: replaceAll }, 'Replace all'),
-      chk('Aa', 'caseSensitive'), chk('Word', 'whole'), chk('.*', 'regex'), chk('All docs', 'allDocs'),
+      Zen.el('button', { class: 'btn subtle', title: '上一个', onclick: () => jump(-1) }, '↑'),
+      Zen.el('button', { class: 'btn subtle', title: '下一个', onclick: () => jump(1) }, '↓'),
+      Zen.el('button', { class: 'btn', onclick: replaceAll }, '全部替换'),
+      chk('Aa', 'caseSensitive'), chk('全词', 'whole'), chk('.*', 'regex'), chk('全部文件', 'allDocs'),
       Zen.el('button', { class: 'btn subtle', onclick: close }, '✕'));
     document.body.append(bar);
     q.addEventListener('input', findAll);

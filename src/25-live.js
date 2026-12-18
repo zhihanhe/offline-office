@@ -188,7 +188,7 @@
       Zen.el('b', null, Zen.live.by + ' is editing'),
       label,
       Zen.el('span', { class: 'live-track' }, fill),
-      Zen.el('button', { class: 'btn', 'data-live-stop': '1', onclick: () => Zen.stopLive('Stopped — you have control') }, 'Stop'),
+      Zen.el('button', { class: 'btn', 'data-live-stop': '1', onclick: () => Zen.stopLive('Stopped — you have control') }, '停止'),
       Zen.el('span', { class: 'live-hint' }, 'or just click anywhere to take over'));
     document.body.append(bar);
     return {
@@ -205,34 +205,43 @@
     };
   }
 
-  /* Watch the file on disk (file:// reload helper for coding agents).
-     Browsers cannot watch a local file, so this re-reads our own URL and tells
-     you when the JSON block on disk differs from what is open. */
+  /* Read a user-selected file handle only. Never fetch the page URL. */
+  let watched, lastRead, watchTimer;
+  async function chooseFile() {
+    if (!window.showOpenFilePicker) throw new Error('此浏览器不支持持续读取，请使用单次检查。');
+    [watched] = await window.showOpenFilePicker({
+      types: [{ description: 'Offline Office', accept: { 'text/html': ['.html'] } }],
+    });
+    lastRead = null;
+  }
   Zen.checkFileForChanges = async function (silent) {
     try {
-      const res = await fetch(location.href, { cache: 'no-store' });
-      const text = await res.text();
+      if (!silent && !watchTimer && window.showOpenFilePicker) await chooseFile();
+      const file = watched ? await watched.getFile() : await Zen.pickFile('.html');
+      if (!file || (silent && lastRead === file.lastModified)) return;
+      lastRead = file.lastModified;
+      const text = await file.text();
       const tag = '<scr' + 'ipt type="application/json" id="zenoffice-data">';
       const a = text.indexOf(tag);
       if (a < 0) throw new Error('no data block');
       const b = text.indexOf('<\/script>', a);
-      const onDisk = JSON.parse(text.slice(a + tag.length, b));
+      const onDisk = Zen.validateWorkspace(JSON.parse(text.slice(a + tag.length, b)));
       const here = clone(Zen.state.ws);
       delete here.__autosave; delete here.__loadError;
       if (same(onDisk.docs, here.docs)) {
-        if (!silent) Zen.toast('No changes on disk');
+        if (!silent) Zen.toast('文件没有变化');
         return false;
       }
       Zen.dialog({
-        title: 'The file changed on disk',
+        title: '本地文件有改动',
         body: Zen.el('div', null,
           Zen.el('p', { style: { marginBottom: '10px' } },
             'Something (probably an AI agent) edited this file while you had it open. Bring those changes in without losing your place?'),
           Zen.el('p', { style: { fontSize: '12.5px', color: 'var(--ink-2)' } },
             'Your current state stays in undo history, so you can always press ' + Zen.keyLabel('mod+z') + '.')),
         actions: [
-          { label: 'Ignore' },
-          { label: 'Merge in live', primary: true, onclick: close => { close(); Zen.applyDocsLive(onDisk.docs, { by: 'The file', pace: 320 }); } },
+          { label: '忽略' },
+          { label: '合并改动', primary: true, onclick: close => { close(); Zen.applyDocsLive(onDisk.docs, { by: 'The file', pace: 320 }); } },
         ],
       });
       return true;
@@ -242,20 +251,20 @@
     }
   };
 
-  let watchTimer = null;
-  Zen.toggleFileWatch = function () {
+  Zen.toggleFileWatch = async function () {
     if (watchTimer) {
       clearInterval(watchTimer);
       watchTimer = null;
       Zen.toast('Stopped watching the file');
       return false;
     }
+    try { await chooseFile(); } catch (err) { if (err.name !== 'AbortError') Zen.toast(err.message); return false; }
     watchTimer = setInterval(() => { if (!Zen.live.running && !Zen.state.dirty) Zen.checkFileForChanges(true); }, 3000);
     Zen.toast('Watching the file — agent edits will offer to merge in');
     return true;
   };
 
-  Zen.command({ id: 'live-check', title: 'Check the file on disk for agent edits', group: 'AI', run: () => Zen.checkFileForChanges() });
-  Zen.command({ id: 'live-watch', title: 'Watch the file for agent edits', group: 'AI', run: () => Zen.toggleFileWatch() });
-  Zen.command({ id: 'live-stop', title: 'Stop the AI and take over', group: 'AI', keys: 'escape', hidden: true, when: () => Zen.live.running, run: () => Zen.stopLive() });
+  Zen.command({ id: 'live-check', title: '检查本地 HTML 文件的改动', group: 'AI', run: () => Zen.checkFileForChanges() });
+  Zen.command({ id: 'live-watch', title: '开始或停止监听本地文件', group: 'AI', run: () => Zen.toggleFileWatch() });
+  Zen.command({ id: 'live-stop', title: '停止 AI 修改', group: 'AI', keys: 'escape', hidden: true, when: () => Zen.live.running, run: () => Zen.stopLive() });
 })();

@@ -90,24 +90,24 @@
 
   /* ---------- commands ---------- */
   const isDoc = () => { const d = Zen.currentDoc(); return !!d && d.type === 'doc'; };
-  Zen.command({ id: 'doc-toc', title: 'Insert table of contents', group: 'Doc', when: isDoc,
+  Zen.command({ id: 'doc-toc', title: '插入目录', group: '文档', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.insertToc() });
-  Zen.command({ id: 'doc-outline', title: 'Toggle outline sidebar', group: 'Doc', when: isDoc,
+  Zen.command({ id: 'doc-outline', title: '切换大纲侧栏', group: '文档', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.toggleOutline() });
-  Zen.command({ id: 'doc-comment', title: 'Comment on this block', group: 'Doc', keys: 'mod+shift+m', when: isDoc,
+  Zen.command({ id: 'doc-comment', title: '给本段添加批注', group: '文档', keys: 'mod+shift+m', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.commentOnActive() });
-  Zen.command({ id: 'doc-comments', title: 'Show comments', group: 'Doc', when: isDoc,
+  Zen.command({ id: 'doc-comments', title: '显示批注', group: '文档', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.toggleComments() });
-  Zen.command({ id: 'doc-stats', title: 'Word count', group: 'Doc', when: isDoc, run: () => {
+  Zen.command({ id: 'doc-stats', title: '字数统计', group: '文档', when: isDoc, run: () => {
     const s = Zen.docStats(Zen.currentDoc());
-    Zen.dialog({ title: 'Word count', body: Zen.el('div', { style: { lineHeight: '1.9' } },
+    Zen.dialog({ title: '字数统计', body: Zen.el('div', { style: { lineHeight: '1.9' } },
       Zen.el('div', null, Zen.el('b', null, s.words), ' words'),
       Zen.el('div', null, Zen.el('b', null, s.chars), ' characters'),
       Zen.el('div', null, Zen.el('b', null, s.blocks), ' blocks'),
       Zen.el('div', { style: { color: 'var(--ink-2)' } }, '≈ ' + s.minutes + ' min read')) });
   } });
-  Zen.command({ id: 'doc-pagebreak', title: 'Insert page break', group: 'Doc', when: isDoc,
+  Zen.command({ id: 'doc-pagebreak', title: '插入分页符', group: '文档', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.insertBlock({ kind: 'pagebreak' }) });
-  Zen.command({ id: 'doc-callout', title: 'Insert callout', group: 'Doc', when: isDoc,
+  Zen.command({ id: 'doc-callout', title: '插入提示块', group: '文档', when: isDoc,
     run: () => Zen.docsApi && Zen.docsApi.insertBlock({ kind: 'callout', text: 'Something worth noticing', icon: '💡' }) });
 })();

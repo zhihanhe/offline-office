@@ -23,7 +23,7 @@
     const parts = keys.toLowerCase().split('+');
     const key = parts[parts.length - 1];
     const needMod = parts.includes('mod'), needShift = parts.includes('shift'), needAlt = parts.includes('alt');
-    const mod = isMac ? e.metaKey : e.ctrlKey;
+    const mod = !!(isMac ? e.metaKey : e.ctrlKey);
     if (needMod !== mod) return false;
     if (needShift !== e.shiftKey) return false;
     if (needAlt !== e.altKey) return false;
@@ -37,6 +37,7 @@
   };
 
   document.addEventListener('keydown', e => {
+    if (document.querySelector('dialog[open]')) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
     if (document.querySelector('.palette')) return; // palette handles its own keys
     for (const c of CMDS) {
       if (!c.keys || !matches(c.keys, e)) continue;
@@ -64,9 +65,10 @@
   }
 
   Zen.openPalette = function (prefill) {
+    if (document.querySelector('dialog[open]')) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
     if (document.querySelector('.palette')) return;
     const overlay = Zen.el('div', { class: 'overlay palette-overlay' });
-    const input = Zen.el('input', { class: 'palette-input', placeholder: 'Type a command…', spellcheck: 'false' });
+    const input = Zen.el('input', { class: 'palette-input', placeholder: '搜索命令…', spellcheck: 'false' });
     const list = Zen.el('div', { class: 'palette-list' });
     const box = Zen.el('div', { class: 'palette' }, input, list);
     overlay.append(box);
@@ -87,7 +89,7 @@
     }
     function draw() {
       list.textContent = '';
-      if (!items.length) list.append(Zen.el('div', { class: 'palette-empty' }, 'No matching commands'));
+      if (!items.length) list.append(Zen.el('div', { class: 'palette-empty' }, '没有匹配命令'));
       items.forEach((c, i) => {
         const row = Zen.el('div', { class: 'palette-row' + (i === sel ? ' sel' : ''), onclick: () => choose(i) },
           Zen.el('span', { class: 'g' }, c.group || ''),
@@ -139,25 +141,25 @@
   const hasDoc = () => !!Zen.currentDoc();
   const isType = t => () => { const d = Zen.currentDoc(); return !!d && d.type === t; };
 
-  Zen.command({ id: 'palette', title: 'Command palette', group: 'App', keys: 'mod+k', hidden: true, run: () => Zen.openPalette() });
-  Zen.command({ id: 'save', title: 'Save file', group: 'File', keys: 'mod+s', run: () => Zen.saveFile() });
-  Zen.command({ id: 'undo', title: 'Undo', group: 'Edit', keys: 'mod+z', textSafe: false, run: () => Zen.undo() });
-  Zen.command({ id: 'redo', title: 'Redo', group: 'Edit', keys: 'mod+shift+z', textSafe: false, run: () => Zen.redo() });
-  Zen.command({ id: 'find', title: 'Find and replace', group: 'Edit', keys: 'mod+f', run: () => Zen.openFind() });
-  Zen.command({ id: 'home', title: 'Go to all documents', group: 'Go', keys: 'mod+shift+h', run: () => Zen.goHome() });
-  Zen.command({ id: 'theme', title: 'Toggle dark mode', group: 'App', keys: 'mod+shift+d', run: () => Zen.toggleTheme() });
-  Zen.command({ id: 'versions', title: 'Version history', group: 'File', run: () => Zen.showVersions() });
-  Zen.command({ id: 'saveversion', title: 'Save a version snapshot', group: 'File', run: () => Zen.saveVersion() });
-  Zen.command({ id: 'new-slides', title: 'New presentation', group: 'File', run: () => Zen.createDoc('slides') });
-  Zen.command({ id: 'new-doc', title: 'New document', group: 'File', run: () => Zen.createDoc('doc') });
-  Zen.command({ id: 'new-sheet', title: 'New spreadsheet', group: 'File', run: () => Zen.createDoc('sheet') });
-  Zen.command({ id: 'import', title: 'Import a file (pptx, docx, xlsx, pdf, csv, md, images)', group: 'File', keys: 'mod+o', run: () => Zen.importDialog() });
-  Zen.command({ id: 'copyjson', title: 'Copy workspace JSON (for AI)', group: 'AI', run: () => Zen.copyJson() });
-  Zen.command({ id: 'pastejson', title: 'Paste JSON from AI', group: 'AI', run: () => Zen.pasteJson() });
-  Zen.command({ id: 'aihelp', title: 'How to vibe-slide with AI', group: 'AI', run: () => Zen.showVibeGuide() });
-  Zen.command({ id: 'print', title: 'Print', group: 'File', keys: 'mod+p', when: hasDoc, run: () => window.print() });
-  Zen.command({ id: 'export-pptx', title: 'Export as PowerPoint (.pptx)', group: 'Export', when: isType('slides'), run: () => Zen.exportDoc(Zen.currentDoc(), 'pptx') });
-  Zen.command({ id: 'export-docx', title: 'Export as Word (.docx)', group: 'Export', when: isType('doc'), run: () => Zen.exportDoc(Zen.currentDoc(), 'docx') });
-  Zen.command({ id: 'export-xlsx', title: 'Export as Excel (.xlsx)', group: 'Export', when: isType('sheet'), run: () => Zen.exportDoc(Zen.currentDoc(), 'xlsx') });
-  Zen.command({ id: 'export-pdf', title: 'Export as PDF', group: 'Export', when: hasDoc, run: () => Zen.exportDoc(Zen.currentDoc(), Zen.currentDoc().type === 'pdf' ? 'pdf-file' : 'pdf') });
+  Zen.command({ id: 'palette', title: '命令面板', group: '应用', keys: 'mod+k', hidden: true, run: () => Zen.openPalette() });
+  Zen.command({ id: 'save', title: '保存文件', group: '文件', keys: 'mod+s', run: () => Zen.saveFile() });
+  Zen.command({ id: 'undo', title: '撤销', group: '编辑', keys: 'mod+z', textSafe: false, run: () => Zen.undo() });
+  Zen.command({ id: 'redo', title: '重做', group: '编辑', keys: 'mod+shift+z', textSafe: false, run: () => Zen.redo() });
+  Zen.command({ id: 'find', title: '查找和替换', group: '编辑', keys: 'mod+f', run: () => Zen.openFind() });
+  Zen.command({ id: 'home', title: '返回工作区', group: '前往', keys: 'mod+shift+h', run: () => Zen.goHome() });
+  Zen.command({ id: 'theme', title: '切换深色模式', group: '应用', keys: 'mod+shift+d', run: () => Zen.toggleTheme() });
+  Zen.command({ id: 'versions', title: '版本历史', group: '文件', run: () => Zen.showVersions() });
+  Zen.command({ id: 'saveversion', title: '保存版本快照', group: '文件', run: () => Zen.saveVersion() });
+  Zen.command({ id: 'new-slides', title: '新建演示', group: '文件', run: () => Zen.createDoc('slides') });
+  Zen.command({ id: 'new-doc', title: '新建文档', group: '文件', run: () => Zen.createDoc('doc') });
+  Zen.command({ id: 'new-sheet', title: '新建表格', group: '文件', run: () => Zen.createDoc('sheet') });
+  Zen.command({ id: 'import', title: '导入文件（PPTX、DOCX、XLSX、PDF、CSV、MD、图片）', group: '文件', keys: 'mod+o', run: () => Zen.importDialog() });
+  Zen.command({ id: 'copyjson', title: '复制工作区 JSON', group: 'AI', run: () => Zen.copyJson() });
+  Zen.command({ id: 'pastejson', title: '粘贴工作区 JSON', group: 'AI', run: () => Zen.pasteJson() });
+  Zen.command({ id: 'aihelp', title: '本地 AI 使用说明', group: 'AI', run: () => Zen.showVibeGuide() });
+  Zen.command({ id: 'print', title: '打印', group: '文件', keys: 'mod+p', when: hasDoc, run: () => window.print() });
+  Zen.command({ id: 'export-pptx', title: '导出 PowerPoint (.pptx)', group: '导出', when: isType('slides'), run: () => Zen.exportDoc(Zen.currentDoc(), 'pptx') });
+  Zen.command({ id: 'export-docx', title: '导出 Word (.docx)', group: '导出', when: isType('doc'), run: () => Zen.exportDoc(Zen.currentDoc(), 'docx') });
+  Zen.command({ id: 'export-xlsx', title: '导出 Excel (.xlsx)', group: '导出', when: isType('sheet'), run: () => Zen.exportDoc(Zen.currentDoc(), 'xlsx') });
+  Zen.command({ id: 'export-pdf', title: '导出 PDF', group: '导出', when: hasDoc, run: () => Zen.exportDoc(Zen.currentDoc(), Zen.currentDoc().type === 'pdf' ? 'pdf-file' : 'pdf') });
 })();

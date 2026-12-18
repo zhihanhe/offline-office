@@ -25,7 +25,7 @@
       { kind: 'text', x: 90, y: 190, w: 1100, h: 440, text: '• First point\n• Second point\n• Third point', fontSize: 26, color: t.muted },
     ],
     twoCol: t => [
-      { kind: 'text', x: 90, y: 70, w: 1100, h: 80, text: 'Two columns', fontSize: 46, bold: true, color: t.ink },
+      { kind: 'text', x: 90, y: 70, w: 1100, h: 80, text: '两栏', fontSize: 46, bold: true, color: t.ink },
       { kind: 'text', x: 90, y: 190, w: 520, h: 430, text: 'Left column', fontSize: 24, color: t.muted },
       { kind: 'text', x: 670, y: 190, w: 520, h: 430, text: 'Right column', fontSize: 24, color: t.muted },
     ],
@@ -145,7 +145,7 @@
     nowCv.style.maxWidth = '100%'; nowCv.style.maxHeight = '100%';
     nextCv.style.maxWidth = '100%'; nextCv.style.maxHeight = '100%';
     nowBox.append(nowCv, Zen.el('span', { class: 'hud' }, 'Current'));
-    nextBox.append(nextCv, Zen.el('span', { class: 'hud' }, 'Next'));
+    nextBox.append(nextCv, Zen.el('span', { class: 'hud' }, '下一个'));
 
     const counter = Zen.el('span');
     bar.append(timer,
@@ -202,16 +202,16 @@
 
   /* ---------- commands ---------- */
   const isSlides = () => { const d = Zen.currentDoc(); return !!d && d.type === 'slides'; };
-  Zen.command({ id: 'slides-present', title: 'Present', group: 'Slides', keys: 'mod+shift+p', when: isSlides,
+  Zen.command({ id: 'slides-present', title: '放映', group: '演示', keys: 'mod+shift+p', when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.present() });
-  Zen.command({ id: 'slides-presenter', title: 'Presenter view (notes + timer)', group: 'Slides', when: isSlides,
+  Zen.command({ id: 'slides-presenter', title: '演讲者视图（备注和计时器）', group: '演示', when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.presenter() });
-  Zen.command({ id: 'slides-notes', title: 'Edit speaker notes for this slide', group: 'Slides', when: isSlides,
+  Zen.command({ id: 'slides-notes', title: '编辑演讲者备注', group: '演示', when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.editNotes() });
-  Zen.command({ id: 'slides-theme', title: 'Change deck theme', group: 'Slides', when: isSlides,
+  Zen.command({ id: 'slides-theme', title: '更换演示主题', group: '演示', when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.themeDialog() });
-  Zen.command({ id: 'slides-layout', title: 'Add slide from layout', group: 'Slides', when: isSlides,
+  Zen.command({ id: 'slides-layout', title: '选择版式并添加幻灯片', group: '演示', when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.layoutDialog() });
-  Zen.command({ id: 'slides-selectall', title: 'Select all elements on slide', group: 'Slides', keys: 'mod+a', textSafe: false, when: isSlides,
+  Zen.command({ id: 'slides-selectall', title: '选择全部元素', group: '演示', keys: 'mod+a', textSafe: false, when: isSlides,
     run: () => Zen.slidesApi && Zen.slidesApi.selectAll() });
 })();

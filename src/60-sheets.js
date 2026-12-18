@@ -446,7 +446,7 @@
     const toolbar = Zen.el('div', { class: 'fmt-toolbar' });
     const fbar = Zen.el('div', { class: 'formula-bar' });
     const fref = Zen.el('span', { class: 'cellref' });
-    const finput = Zen.el('input', { spellcheck: 'false', placeholder: 'Enter a value or =formula' });
+    const finput = Zen.el('input', { spellcheck: 'false', placeholder: '输入值或 =公式' });
     const fhint = Zen.el('span', { style: { fontSize: '11.5px', color: 'var(--ink-2)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap', maxWidth: '40%', overflow: 'hidden' } });
     fbar.append(fref, finput, fhint);
     const area = Zen.el('div', { class: 'sheet-area' });
@@ -600,7 +600,7 @@
         Zen.drawChart(ctx, (ch.w || 420) - 12, (ch.h || 280) - 12, data);
         box.append(cv);
         const tools = Zen.el('div', { style: { position: 'absolute', top: '4px', right: '6px', display: 'flex', gap: '2px' } },
-          Zen.el('button', { class: 'tb', title: 'Chart type', onclick: e => {
+          Zen.el('button', { class: 'tb', title: '图表类型', onclick: e => {
             e.stopPropagation();
             const order = ['bar', 'line', 'pie', 'area', 'scatter'];
             ch.chart = order[(order.indexOf(ch.chart) + 1) % order.length];
@@ -942,24 +942,24 @@
     /* ----- row/col menus ----- */
     function rowMenu(anchor, r) {
       Zen.showMenu(anchor, [
-        { label: 'Insert row above', onclick: () => { Zen.insertRows(tab(), r, 1); recalc(); renderGrid(); } },
-        { label: 'Insert row below', onclick: () => { Zen.insertRows(tab(), r + 1, 1); recalc(); renderGrid(); } },
-        { label: 'Delete row', danger: true, onclick: () => { Zen.deleteRows(tab(), r, 1); recalc(); renderGrid(); } },
+        { label: '在上方插入行', onclick: () => { Zen.insertRows(tab(), r, 1); recalc(); renderGrid(); } },
+        { label: '在下方插入行', onclick: () => { Zen.insertRows(tab(), r + 1, 1); recalc(); renderGrid(); } },
+        { label: '删除行', danger: true, onclick: () => { Zen.deleteRows(tab(), r, 1); recalc(); renderGrid(); } },
         'sep',
-        { label: 'Hide row', onclick: () => { tab().hiddenRows = (tab().hiddenRows || []).concat(r); Zen.markDirty(); renderGrid(); } },
-        { label: 'Show all rows', onclick: () => { delete tab().hiddenRows; Zen.markDirty(); renderGrid(); } },
-        { label: 'Freeze up to this row', onclick: () => { tab().frozenRows = r + 1; Zen.markDirty(); renderGrid(); } },
+        { label: '隐藏行', onclick: () => { tab().hiddenRows = (tab().hiddenRows || []).concat(r); Zen.markDirty(); renderGrid(); } },
+        { label: '显示所有行', onclick: () => { delete tab().hiddenRows; Zen.markDirty(); renderGrid(); } },
+        { label: '冻结至此行', onclick: () => { tab().frozenRows = r + 1; Zen.markDirty(); renderGrid(); } },
       ], { left: true });
     }
     function colMenu(anchor, c) {
       Zen.showMenu(anchor, [
-        { label: 'Insert column left', onclick: () => { Zen.insertCols(tab(), c, 1); recalc(); renderGrid(); } },
-        { label: 'Insert column right', onclick: () => { Zen.insertCols(tab(), c + 1, 1); recalc(); renderGrid(); } },
-        { label: 'Delete column', danger: true, onclick: () => { Zen.deleteCols(tab(), c, 1); recalc(); renderGrid(); } },
+        { label: '在左侧插入列', onclick: () => { Zen.insertCols(tab(), c, 1); recalc(); renderGrid(); } },
+        { label: '在右侧插入列', onclick: () => { Zen.insertCols(tab(), c + 1, 1); recalc(); renderGrid(); } },
+        { label: '删除列', danger: true, onclick: () => { Zen.deleteCols(tab(), c, 1); recalc(); renderGrid(); } },
         'sep',
-        { label: 'Sort A→Z by this column', onclick: () => { Zen.sortRange(doc, S.ti, usedRangeRef(), c, false, true); recalc(); renderGrid(); } },
-        { label: 'Sort Z→A by this column', onclick: () => { Zen.sortRange(doc, S.ti, usedRangeRef(), c, true, true); recalc(); renderGrid(); } },
-        { label: 'Freeze up to this column', onclick: () => { tab().frozenCols = c + 1; Zen.markDirty(); renderGrid(); } },
+        { label: '按此列升序', onclick: () => { Zen.sortRange(doc, S.ti, usedRangeRef(), c, false, true); recalc(); renderGrid(); } },
+        { label: '按此列降序', onclick: () => { Zen.sortRange(doc, S.ti, usedRangeRef(), c, true, true); recalc(); renderGrid(); } },
+        { label: '冻结至此列', onclick: () => { tab().frozenCols = c + 1; Zen.markDirty(); renderGrid(); } },
       ], { left: true });
     }
     function usedRangeRef() {
@@ -992,11 +992,11 @@
         const hdr = Zen.el('input', { type: 'checkbox' });
         hdr.checked = true;
         Zen.dialog({
-          title: 'Sort range',
+          title: '区域排序',
           body: Zen.el('div', { style: { display: 'grid', gap: '10px' } },
-            field('Range', rangeInp), field('Sort by column', colInp),
-            Zen.el('label', null, desc, ' Descending'), Zen.el('label', null, hdr, ' First row is a header')),
-          actions: [{ label: 'Cancel' }, { label: 'Sort', primary: true, onclick: close => {
+            field('区域', rangeInp), field('排序列', colInp),
+            Zen.el('label', null, desc, ' 降序'), Zen.el('label', null, hdr, ' 首行为标题')),
+          actions: [{ label: '取消' }, { label: '排序', primary: true, onclick: close => {
             try {
               const c = Zen.parseRange(doc, colInp.value.trim() + '1', S.ti).c1;
               Zen.sortRange(doc, S.ti, rangeInp.value, c, desc.checked, hdr.checked);
@@ -1009,16 +1009,16 @@
         const rangeInp = Zen.el('input', { value: usedRangeRef(), style: inpStyle });
         const colInp = Zen.el('input', { value: colName(S.c), style: inpStyle });
         const opSel = Zen.el('select', { class: 'tb-sel' },
-          [['contains', 'contains'], ['eq', 'equals'], ['gt', 'greater than'], ['lt', 'less than'], ['notEmpty', 'is not empty']]
+          [['contains', '包含'], ['eq', '等于'], ['gt', '大于'], ['lt', '小于'], ['notEmpty', '非空']]
             .map(([v, l]) => Zen.el('option', { value: v }, l)));
         const valInp = Zen.el('input', { style: inpStyle, placeholder: 'value' });
         Zen.dialog({
-          title: 'Filter rows',
+          title: '筛选行',
           body: Zen.el('div', { style: { display: 'grid', gap: '10px' } },
-            field('Range', rangeInp), field('Column', colInp), field('Condition', opSel), field('Value', valInp)),
+            field('区域', rangeInp), field('列', colInp), field('条件', opSel), field('值', valInp)),
           actions: [
-            { label: 'Clear filter', onclick: close => { delete tab().hiddenRows; Zen.markDirty(); renderGrid(); close(); } },
-            { label: 'Apply', primary: true, onclick: close => {
+            { label: '清空筛选', onclick: close => { delete tab().hiddenRows; Zen.markDirty(); renderGrid(); close(); } },
+            { label: '应用', primary: true, onclick: close => {
               try {
                 const c = Zen.parseRange(doc, colInp.value.trim() + '1', S.ti).c1;
                 const want = valInp.value;
@@ -1055,20 +1055,20 @@
         draw();
         const rangeInp = Zen.el('input', { value: rangeRef(), style: inpStyle });
         const whenSel = Zen.el('select', { class: 'tb-sel' },
-          [['gt', 'greater than'], ['lt', 'less than'], ['eq', 'equal to'], ['between', 'between'], ['contains', 'contains'], ['empty', 'is empty'], ['notEmpty', 'is not empty']]
+          [['gt', '大于'], ['lt', '小于'], ['eq', '等于'], ['between', '介于'], ['contains', '包含'], ['empty', '为空'], ['notEmpty', '非空']]
             .map(([v, l]) => Zen.el('option', { value: v }, l)));
         const v1 = Zen.el('input', { style: inpStyle, placeholder: 'value' });
         const v2 = Zen.el('input', { style: inpStyle, placeholder: 'and' });
         const bg = Zen.el('input', { type: 'color', value: '#fef3c7' });
         const fg = Zen.el('input', { type: 'color', value: '#111827' });
         Zen.dialog({
-          title: 'Conditional formatting',
+          title: '条件格式',
           body: Zen.el('div', null, list,
             Zen.el('div', { style: { display: 'grid', gap: '10px' } },
-              field('Range', rangeInp), field('When cell is', whenSel), field('Value', v1), field('Upper bound', v2),
+              field('区域', rangeInp), field('单元格条件', whenSel), field('值', v1), field('上限', v2),
               Zen.el('div', { style: { display: 'flex', gap: '14px' } },
                 Zen.el('label', null, 'Fill ', bg), Zen.el('label', null, 'Text ', fg)))),
-          actions: [{ label: 'Close' }, { label: 'Add rule', primary: true, onclick: close => {
+          actions: [{ label: '关闭' }, { label: '添加规则', primary: true, onclick: close => {
             tab().rules = tab().rules || [];
             tab().rules.push({ range: rangeInp.value, when: whenSel.value, v1: v1.value, v2: v2.value, bg: bg.value, color: fg.value });
             Zen.markDirty(); renderGrid(); close();
@@ -1079,9 +1079,9 @@
         const r = Zen.el('input', { type: 'number', min: '0', value: String(tab().frozenRows || 0), style: inpStyle });
         const c = Zen.el('input', { type: 'number', min: '0', value: String(tab().frozenCols || 0), style: inpStyle });
         Zen.dialog({
-          title: 'Freeze panes',
-          body: Zen.el('div', { style: { display: 'grid', gap: '10px' } }, field('Frozen rows', r), field('Frozen columns', c)),
-          actions: [{ label: 'Cancel' }, { label: 'Apply', primary: true, onclick: close => {
+          title: '冻结窗格',
+          body: Zen.el('div', { style: { display: 'grid', gap: '10px' } }, field('冻结行', r), field('冻结列', c)),
+          actions: [{ label: '取消' }, { label: '应用', primary: true, onclick: close => {
             tab().frozenRows = Math.max(0, +r.value || 0);
             tab().frozenCols = Math.max(0, +c.value || 0);
             Zen.markDirty(); renderGrid(); close();
@@ -1104,18 +1104,18 @@
       const st = curStyle();
       const grp = (...kids) => Zen.el('span', { class: 'grp' }, ...kids);
       const tb = (label, title, onclick, on) => Zen.el('button', { class: 'tb' + (on ? ' on' : ''), title, onclick }, label);
-      const colorInp = Zen.el('input', { type: 'color', value: st.color || '#111827', title: 'Text color' });
+      const colorInp = Zen.el('input', { type: 'color', value: st.color || '#111827', title: '文字颜色' });
       colorInp.addEventListener('input', () => applyStyle({ color: colorInp.value }));
-      const bgInp = Zen.el('input', { type: 'color', value: st.bg || '#ffffff', title: 'Fill color' });
+      const bgInp = Zen.el('input', { type: 'color', value: st.bg || '#ffffff', title: '填充颜色' });
       bgInp.addEventListener('input', () => applyStyle({ bg: bgInp.value }));
-      const fmtSel = Zen.el('select', { class: 'tb-sel', title: 'Number format' },
-        [['auto', 'Auto'], ['number', 'Number'], ['percent', 'Percent'], ['currency', 'Currency'], ['date', 'Date']]
+      const fmtSel = Zen.el('select', { class: 'tb-sel', title: '数字格式' },
+        [['auto', '自动'], ['number', '数字'], ['percent', '百分比'], ['currency', '货币'], ['date', '日期']]
           .map(([v, l]) => Zen.el('option', { value: v, selected: (st.format || 'auto') === v }, l)));
       fmtSel.addEventListener('change', () => applyStyle({ format: fmtSel.value === 'auto' ? null : fmtSel.value }));
       toolbar.append(
         grp(
-          tb('B', 'Bold', () => applyStyle({ bold: !st.bold }), st.bold),
-          tb('I', 'Italic', () => applyStyle({ italic: !st.italic }), st.italic),
+          tb('B', '粗体', () => applyStyle({ bold: !st.bold }), st.bold),
+          tb('I', '斜体', () => applyStyle({ italic: !st.italic }), st.italic),
           Zen.el('label', { class: 'tb' }, colorInp),
           Zen.el('label', { class: 'tb' }, bgInp),
         ),
@@ -1132,17 +1132,17 @@
             setRaw(target[0], target[1], '=SUM(' + colName(b.c1) + (b.r1 + 1) + ':' + colName(b.c1) + (b.r2 + 1) + ')');
             Zen.markDirty(); recalc(); renderGrid();
           }),
-          tb('Chart', 'Chart from selection', () => Zen.sheetsApi.chartFromSelection()),
-          tb('Sort', 'Sort range', () => Zen.sheetsApi.sortDialog()),
-          tb('Filter', 'Filter rows', () => Zen.sheetsApi.filterDialog()),
-          tb('Rules', 'Conditional formatting', () => Zen.sheetsApi.condFormatDialog()),
-          tb('Freeze', 'Freeze panes', () => Zen.sheetsApi.freezeDialog()),
+          tb('图表', '根据选区创建图表', () => Zen.sheetsApi.chartFromSelection()),
+          tb('排序', '区域排序', () => Zen.sheetsApi.sortDialog()),
+          tb('筛选', '筛选行', () => Zen.sheetsApi.filterDialog()),
+          tb('条件格式', '条件格式', () => Zen.sheetsApi.condFormatDialog()),
+          tb('冻结', '冻结窗格', () => Zen.sheetsApi.freezeDialog()),
         ),
         grp(
-          tb('+Row', 'Insert row', () => Zen.sheetsApi.insertRow()),
-          tb('+Col', 'Insert column', () => Zen.sheetsApi.insertCol()),
-          tb('−Row', 'Delete row', () => Zen.sheetsApi.deleteRow()),
-          tb('−Col', 'Delete column', () => Zen.sheetsApi.deleteCol()),
+          tb('+行', '插入行', () => Zen.sheetsApi.insertRow()),
+          tb('+列', '插入列', () => Zen.sheetsApi.insertCol()),
+          tb('−行', '删除行', () => Zen.sheetsApi.deleteRow()),
+          tb('−列', '删除列', () => Zen.sheetsApi.deleteCol()),
         ));
     }
 
@@ -1154,10 +1154,10 @@
         tabBtn.addEventListener('click', () => { S.ti = i; S.r = S.c = S.r2 = S.c2 = 0; recalc(); renderGrid(); renderTabs(); refreshToolbar(); });
         tabBtn.addEventListener('dblclick', () => {
           const inp = Zen.el('input', { value: t.name, style: inpStyle });
-          Zen.dialog({ title: 'Rename sheet', body: inp, actions: [
-            { label: 'Cancel' },
-            { label: 'Rename', primary: true, onclick: close => { t.name = inp.value.trim() || t.name; Zen.markDirty(); recalc(); close(); renderTabs(); renderGrid(); } },
-            { label: 'Delete sheet', onclick: close => {
+          Zen.dialog({ title: '重命名工作表', body: inp, actions: [
+            { label: '取消' },
+            { label: '重命名', primary: true, onclick: close => { t.name = inp.value.trim() || t.name; Zen.markDirty(); recalc(); close(); renderTabs(); renderGrid(); } },
+            { label: '删除工作表', onclick: close => {
               if (doc.sheets.length <= 1) { Zen.toast('A workbook needs at least one sheet'); return; }
               close();
               Zen.confirmDlg('Delete', 'Delete sheet “' + t.name + '”?', () => {
@@ -1171,7 +1171,7 @@
         });
         tabsBar.append(tabBtn);
       });
-      tabsBar.append(Zen.el('button', { class: 'tab', title: 'Add sheet', onclick: () => {
+      tabsBar.append(Zen.el('button', { class: 'tab', title: '添加工作表', onclick: () => {
         doc.sheets.push({ id: Zen.uid('t'), name: 'Sheet' + (doc.sheets.length + 1), rows: 100, cols: 26, colWidths: {}, cells: {} });
         S.ti = doc.sheets.length - 1;
         Zen.markDirty(); recalc(); renderTabs(); renderGrid();

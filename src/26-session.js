@@ -151,7 +151,7 @@
 
     const bar = Zen.el('div', { class: 'change-bar' },
       Zen.el('span', { class: 'live-dot' }),
-      Zen.el('b', null, 'Changed while you were away'),
+      Zen.el('b', null, '检测到文件更新'),
       Zen.el('span', { class: 'live-label' }, parts.join(' · ')),
       jumped ? Zen.el('span', { class: 'live-hint' }, 'jumped to the first change') : null);
 
@@ -167,9 +167,9 @@
         i = (i + 1) % idxs.length;
         Zen.rememberUi(doc.id, { cur: idxs[i] });
         Zen.render();
-      } }, 'Next change'));
+      } }, '下一处变更'));
     }
-    bar.append(Zen.el('button', { class: 'btn primary', onclick: () => { bar.remove(); Zen.clearChangeMarks(); } }, 'Got it'));
+    bar.append(Zen.el('button', { class: 'btn primary', onclick: () => { bar.remove(); Zen.clearChangeMarks(); } }, '知道了'));
     document.body.append(bar);
     setTimeout(() => { if (bar.isConnected) bar.classList.add('dim'); }, 12000);
   };
@@ -190,5 +190,5 @@
   window.addEventListener('beforeunload', () => Zen.saveSession(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) Zen.saveSession(true); });
 
-  Zen.command({ id: 'clear-marks', title: 'Clear “changed” marks', group: 'AI', when: () => Zen.changedSlides.size > 0, run: () => Zen.clearChangeMarks() });
+  Zen.command({ id: 'clear-marks', title: '清除变更标记', group: 'AI', when: () => Zen.changedSlides.size > 0, run: () => Zen.clearChangeMarks() });
 })();

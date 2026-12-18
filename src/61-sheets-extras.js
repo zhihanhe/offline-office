@@ -222,22 +222,22 @@
 
   /* ---------- commands ---------- */
   const isSheet = () => { const d = Zen.currentDoc(); return !!d && d.type === 'sheet'; };
-  Zen.command({ id: 'sheet-chart', title: 'Create chart from selection', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-chart', title: '从选区创建图表', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.chartFromSelection() });
-  Zen.command({ id: 'sheet-sort', title: 'Sort range', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-sort', title: '区域排序', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.sortDialog() });
-  Zen.command({ id: 'sheet-filter', title: 'Filter rows', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-filter', title: '筛选行', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.filterDialog() });
-  Zen.command({ id: 'sheet-cf', title: 'Conditional formatting', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-cf', title: '条件格式', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.condFormatDialog() });
-  Zen.command({ id: 'sheet-freeze', title: 'Freeze rows/columns', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-freeze', title: '冻结行列', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.freezeDialog() });
-  Zen.command({ id: 'sheet-insert-row', title: 'Insert row', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-insert-row', title: '插入行', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.insertRow() });
-  Zen.command({ id: 'sheet-insert-col', title: 'Insert column', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-insert-col', title: '插入列', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.insertCol() });
-  Zen.command({ id: 'sheet-delete-row', title: 'Delete row', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-delete-row', title: '删除行', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.deleteRow() });
-  Zen.command({ id: 'sheet-delete-col', title: 'Delete column', group: 'Sheet', when: isSheet,
+  Zen.command({ id: 'sheet-delete-col', title: '删除列', group: '表格', when: isSheet,
     run: () => Zen.sheetsApi && Zen.sheetsApi.deleteCol() });
 })();

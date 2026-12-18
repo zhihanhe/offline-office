@@ -156,29 +156,9 @@
 }
 :root[data-theme="dark"] { --accent: #4d7cff; --sel: #1e2b52; }
 
-.topbar { padding: 10px 16px; border-bottom: 2px solid var(--line); gap: 10px; }
-.topbar .logo { font-size: 21px; font-weight: 900; letter-spacing: -.04em; }
-.topbar .logo span { font-weight: 900; }
-.topbar .doc-name { font-weight: 800; font-size: 15px; letter-spacing: -.01em; }
-.btn { font-weight: 800; font-size: 13.5px; padding: 7px 13px; border-radius: 10px; letter-spacing: -.01em; }
-.btn.primary { box-shadow: 0 2px 0 rgba(0,0,0,.14); }
-.btn.primary:hover { transform: translateY(-1px); }
 .tb { font-weight: 700; border-radius: 8px; }
 .tb.on { font-weight: 800; }
 .fmt-toolbar, .slides-toolbar { padding: 8px 14px; border-bottom: 2px solid var(--line); }
-
-.home h1 { font-size: 44px; font-weight: 900; letter-spacing: -.035em; margin-bottom: 6px; }
-.home .sub { font-size: 15.5px; font-weight: 500; margin-bottom: 32px; }
-.new-card { border-width: 2px; border-radius: 14px; padding: 18px; width: 168px; }
-.new-card:hover { border-color: var(--accent); transform: translateY(-3px); }
-.new-card .ic { width: 42px; height: 42px; border-radius: 12px; }
-.new-card .ic svg { width: 22px; height: 22px; stroke-width: 2.4; }
-.new-card b { font-size: 15px; font-weight: 800; letter-spacing: -.015em; }
-.doc-row { border-width: 2px; border-radius: 14px; padding: 14px 16px; }
-.doc-row:hover { border-color: var(--accent); }
-.doc-row .nm { font-size: 15.5px; font-weight: 800; letter-spacing: -.015em; }
-.doc-row .ic { width: 36px; height: 36px; border-radius: 11px; }
-.doc-row .ic svg { width: 19px; height: 19px; stroke-width: 2.4; }
 
 .dialog { border-radius: 18px; }
 .dialog header { font-size: 19px; font-weight: 900; letter-spacing: -.02em; padding: 20px 22px 0; }

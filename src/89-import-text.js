@@ -208,18 +208,8 @@
   Zen.importers.json = async function (bytes, fileName) {
     let data;
     try { data = JSON.parse(dec.decode(bytes)); } catch (e) { throw new Error('not valid JSON: ' + e.message); }
-    if (data && Array.isArray(data.docs)) {
-      const notes = [];
-      for (const d of data.docs) {
-        d.id = Zen.uid('d');
-        Zen.state.ws.docs.push(d);
-      }
-      notes.push('Merged ' + data.docs.length + ' document(s) from the workspace file.');
-      const first = data.docs[data.docs.length - 1];
-      Zen.state.ws.docs.pop(); // the caller pushes the returned doc; avoid duplicating the last one
-      return { doc: first, report: { ok: true, notes } };
-    }
-    if (data && data.type && (data.slides || data.blocks || data.sheets)) return { doc: data, report: { ok: true, notes: [] } };
+    if (data && Array.isArray(data.docs)) return { workspace: data };
+    if (data && data.type && (data.slides || data.blocks || data.sheets || data.type === "pdf")) return { doc: data, report: { ok: true, notes: [] } };
     // arbitrary JSON: show it as a sheet if it's an array of flat objects, else a code block
     if (Array.isArray(data) && data.length && typeof data[0] === 'object' && !Array.isArray(data[0])) {
       const cols = [...new Set(data.flatMap(o => Object.keys(o)))];

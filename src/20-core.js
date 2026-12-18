@@ -104,7 +104,7 @@ Zen.b64ToBytes = function (b64) {
 };
 
 /* ---------- workspace load / validate ---------- */
-Zen.defaultWs = () => ({ zenoffice: 1, id: Zen.uid('ws'), title: 'My Workspace', docs: [] });
+Zen.defaultWs = () => ({ zenoffice: 1, id: Zen.uid('ws'), title: '我的工作区', docs: [] });
 
 Zen.loadWorkspace = function () {
   const node = document.getElementById('zenoffice-data');
@@ -148,19 +148,23 @@ Zen.buildFileString = function () {
 };
 
 Zen.saveFile = async function () {
+  // A keyboard save must also commit the active slide textbox or document title.
+  if (document.activeElement?.isContentEditable) document.activeElement.blur();
+  Zen.history.flushPending();
   let html;
   try { html = Zen.buildFileString(); }
-  catch (e) { Zen.toast('Save failed: ' + e.message); return; }
+  catch (e) { Zen.toast('保存失败 · ' + e.message); return; }
   const setSaved = () => {
+    if (Zen.buildFileString() !== html) { Zen.setStatus("保存期间有新修改，请再次保存"); return; }
     Zen.state.dirty = false;
-    Zen.setStatus('Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    Zen.setStatus('已保存 ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   };
   if (window.showSaveFilePicker) {
     try {
       if (!Zen.state.fileHandle) {
         Zen.state.fileHandle = await window.showSaveFilePicker({
-          suggestedName: 'zenoffice.html',
-          types: [{ description: 'ZenOffice file', accept: { 'text/html': ['.html'] } }],
+          suggestedName: 'offline-office.html',
+          types: [{ description: 'Offline Office HTML', accept: { 'text/html': ['.html'] } }],
         });
       }
       const w = await Zen.state.fileHandle.createWritable();
@@ -174,7 +178,7 @@ Zen.saveFile = async function () {
       console.warn('FS Access save failed, falling back to download', e);
     }
   }
-  Zen.download('zenoffice.html', new Blob([html], { type: 'text/html' }));
+  Zen.download('offline-office.html', new Blob([html], { type: 'text/html' }));
   setSaved();
 };
 
@@ -184,14 +188,15 @@ Zen.autosaveNow = function () {
     const ws = JSON.parse(JSON.stringify(Zen.state.ws));
     delete ws.__autosave; delete ws.__loadError;
     localStorage.setItem('zenoffice-auto-' + ws.id, JSON.stringify({ t: Date.now(), ws }));
-    Zen.setStatus('Backed up in browser — ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' to save file');
+    Zen.setStatus('已备份到浏览器 · ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' 保存文件');
   } catch (e) { /* quota / private mode: file save still works */ }
 };
 Zen.markDirty = function () {
   Zen.state.dirty = true;
-  Zen.setStatus('Edited');
+  Zen.setStatus('已编辑');
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
+    autosaveTimer = null;
     if (Zen.history) Zen.history.commit();
     Zen.autosaveNow();
     if (Zen.sync && Zen.sync.active) Zen.sync.push();
@@ -205,6 +210,7 @@ Zen.history.flushPending = function () {
     autosaveTimer = null;
     if (Zen.history.commit) Zen.history.commit();
     Zen.autosaveNow();
+    if (Zen.sync && Zen.sync.active) Zen.sync.push();
   }
 };
 
@@ -215,18 +221,18 @@ Zen.setStatus = function (txt) {
 };
 
 /* ---------- document factory ---------- */
-Zen.docTypeLabel = { slides: 'Slides', doc: 'Doc', sheet: 'Sheet', pdf: 'PDF' };
+Zen.docTypeLabel = { slides: '演示', doc: '文档', sheet: '表格', pdf: 'PDF' };
 Zen.newDoc = function (type) {
   const id = Zen.uid('d');
   if (type === 'slides') return {
-    id, type, name: 'Untitled deck',
+    id, type, name: '未命名演示',
     slides: [{ id: Zen.uid('s'), background: '#ffffff', elements: [
-      { id: Zen.uid('e'), kind: 'text', x: 80, y: 260, w: 1120, h: 110, text: 'Click to add title', fontSize: 60, bold: true, color: '#111827', align: 'center' },
-      { id: Zen.uid('e'), kind: 'text', x: 240, y: 400, w: 800, h: 60, text: 'Click to add subtitle', fontSize: 26, color: '#6b7280', align: 'center' },
+      { id: Zen.uid('e'), kind: 'text', x: 80, y: 260, w: 1120, h: 110, text: '双击添加标题', fontSize: 60, bold: true, color: '#111827', align: 'center' },
+      { id: Zen.uid('e'), kind: 'text', x: 240, y: 400, w: 800, h: 60, text: '双击添加副标题', fontSize: 26, color: '#6b7280', align: 'center' },
     ] }],
   };
-  if (type === 'doc') return { id, type, name: 'Untitled doc', blocks: [{ id: Zen.uid('b'), kind: 'p', text: '' }] };
-  if (type === 'sheet') return { id, type, name: 'Untitled sheet', sheets: [{ id: Zen.uid('t'), name: 'Sheet1', rows: 100, cols: 26, colWidths: {}, cells: {} }] };
+  if (type === 'doc') return { id, type, name: '未命名文档', blocks: [{ id: Zen.uid('b'), kind: 'p', text: '' }] };
+  if (type === 'sheet') return { id, type, name: '未命名表格', sheets: [{ id: Zen.uid('t'), name: 'Sheet1', rows: 100, cols: 26, colWidths: {}, cells: {} }] };
   throw new Error('unknown type ' + type);
 };
 
@@ -274,7 +280,7 @@ Zen.dialog = function (cfg) {
   const dlg = Zen.el('div', { class: 'dialog' },
     Zen.el('header', null, cfg.title),
     Zen.el('div', { class: 'body' }, cfg.body),
-    Zen.el('footer', null, (cfg.actions || [{ label: 'Close' }]).map(a =>
+    Zen.el('footer', null, (cfg.actions || [{ label: '关闭' }]).map(a =>
       Zen.el('button', { class: 'btn' + (a.primary ? ' primary' : ''), onclick: () => a.onclick ? a.onclick(close) : close() }, a.label))));
   overlay.append(dlg);
   overlay.addEventListener('pointerdown', e => { if (e.target === overlay) close(); });
@@ -286,7 +292,7 @@ Zen.confirmDlg = function (title, msg, onYes) {
   Zen.dialog({
     title, body: Zen.el('p', null, msg),
     actions: [
-      { label: 'Cancel' },
+      { label: '取消' },
       { label: title, primary: true, onclick: close => { close(); onYes(); } },
     ],
   });
@@ -295,111 +301,58 @@ Zen.confirmDlg = function (title, msg, onYes) {
 /* ---------- AI round-trip ---------- */
 Zen.copyJson = async function () {
   const json = JSON.stringify((() => { const w = JSON.parse(JSON.stringify(Zen.state.ws)); delete w.__autosave; delete w.__loadError; return w; })(), null, 2);
-  try { await navigator.clipboard.writeText(json); Zen.toast('Workspace JSON copied — paste it to any AI assistant'); }
+  try { await navigator.clipboard.writeText(json); Zen.toast('工作区 JSON 已复制'); }
   catch (e) {
     const ta = Zen.el('textarea', null, json);
-    Zen.dialog({ title: 'Workspace JSON', body: ta, actions: [{ label: 'Close' }] });
+    Zen.dialog({ title: 'Workspace JSON', body: ta, actions: [{ label: '关闭' }] });
     ta.select();
   }
 };
 
 Zen.pasteJson = function () {
-  const ta = Zen.el('textarea', { placeholder: 'Paste the edited workspace JSON here…' });
+  const ta = Zen.el('textarea', { placeholder: '粘贴来自可信来源的工作区 JSON…' });
   Zen.dialog({
-    title: 'Paste JSON from AI',
-    body: Zen.el('div', null,
-      Zen.el('p', { style: { marginBottom: '8px', color: 'var(--ink-2)', fontSize: '13px' } },
-        'Replaces the whole workspace with the pasted JSON. A backup of the current state stays in this browser.'),
-      ta),
-    actions: [
-      { label: 'Cancel' },
-      { label: 'Apply', primary: true, onclick: close => {
-        try {
-          const ws = JSON.parse(ta.value);
-          if (!ws || !Array.isArray(ws.docs)) throw new Error('JSON has no "docs" array');
-          if (!ws.id) ws.id = Zen.state.ws.id;
-          for (const d of ws.docs) { if (!d.id) d.id = Zen.uid('d'); }
-          Zen.state.ws = ws;
-          Zen.state.view = { name: 'home' };
-          Zen.markDirty();
-          close();
-          Zen.render();
-          Zen.toast('Workspace replaced from pasted JSON');
-        } catch (e) { Zen.toast('Invalid JSON: ' + e.message, 4000); }
-      } },
-    ],
+    title: '粘贴工作区 JSON', body: ta,
+    actions: [{ label: '取消' }, { label: '下一步', primary: true, onclick: close => {
+      try {
+        const workspace = Zen.validateWorkspace(JSON.parse(ta.value));
+        close();
+        Zen.acceptImport({ workspace });
+      } catch (e) { Zen.toast(e.message, 4000); }
+    } }],
   });
+  ta.focus();
 };
 
 /* ---------- export plumbing ---------- */
 Zen.exportTargets = { slides: ['pptx', 'pdf'], doc: ['docx', 'pdf'], sheet: ['xlsx', 'pdf'], pdf: ['pdf-file'] };
 Zen.exportLabel = { pptx: 'PowerPoint (.pptx)', docx: 'Word (.docx)', xlsx: 'Excel (.xlsx)', pdf: 'PDF (.pdf)', 'pdf-file': 'PDF file (.pdf)' };
 
-Zen.exportDoc = async function (doc, target) {
-  try {
-    Zen.setStatus('Exporting…');
-    if (target === 'pdf-file') {
-      Zen.download(doc.name + '.pdf', new Blob([Zen.b64ToBytes(doc.data)], { type: 'application/pdf' }));
-    } else {
-      const fn = Zen.exporters[target];
-      if (!fn) throw new Error('exporter missing: ' + target);
-      const { name, blob } = await fn(doc);
-      Zen.download(name, blob);
-    }
-    Zen.setStatus('');
-    Zen.toast('Exported ' + Zen.exportLabel[target]);
-  } catch (e) {
-    console.error(e);
-    Zen.setStatus('');
-    Zen.toast('Export failed: ' + e.message, 5000);
+Zen.exportFile = async function (doc, target) {
+  if (target === 'pdf-file') {
+    const bytes = doc.annotations?.length ? await Zen.annotatedPdf(doc) : Zen.b64ToBytes(doc.data);
+    return { name: doc.name + '.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) };
   }
+  if (!Zen.exporters[target]) throw new Error('不支持的格式 ' + target);
+  const result = await Zen.exporters[target](doc);
+  const mime = {
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  }[target];
+  if (mime) result.blob = result.blob.slice(0, result.blob.size, mime);
+  return result;
 };
 
-/* ---------- topbar ---------- */
-Zen.renderTopbar = function (root) {
-  const doc = Zen.currentDoc();
-  const bar = Zen.el('div', { class: 'topbar' });
-  bar.append(Zen.el('span', { class: 'logo', onclick: Zen.goHome, title: 'Home' }, 'Zen', Zen.el('span', { style: { color: 'var(--ink)' } }, 'Office')));
-  if (doc) {
-    bar.append(Zen.el('button', { class: 'btn subtle', title: 'All documents', onclick: Zen.goHome }, Zen.icons.back()));
-    const nm = Zen.el('span', {
-      class: 'doc-name', contenteditable: 'plaintext-only', spellcheck: 'false',
-      onblur: () => { doc.name = nm.textContent.trim() || doc.name; nm.textContent = doc.name; Zen.markDirty(); },
-      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } },
-    }, doc.name);
-    bar.append(nm);
-  }
-  bar.append(Zen.el('span', { class: 'spacer' }));
-  bar.append(Zen.el('span', { class: 'status' }, Zen.state.saveStatus));
-  // per-view actions slot (editors may add buttons here)
-  bar.append(Zen.el('span', { class: 'view-actions', style: { display: 'flex', gap: '4px' } }));
-  if (doc) {
-    const wrap = Zen.el('span', { class: 'menu-wrap' });
-    const btn = Zen.el('button', { class: 'btn', 'data-menu-btn': '1' }, Zen.icons.export(), 'Export', Zen.icons.down());
-    btn.addEventListener('click', () => Zen.showMenu(btn, Zen.exportTargets[doc.type].map(t => ({
-      label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t),
-    }))));
-    wrap.append(btn);
-    bar.append(wrap);
-  }
-  const aiWrap = Zen.el('span', { class: 'menu-wrap' });
-  const aiBtn = Zen.el('button', { class: 'btn', 'data-menu-btn': '1' }, Zen.icons.spark(), 'AI', Zen.icons.down());
-  aiBtn.addEventListener('click', () => Zen.showMenu(aiBtn, [
-    { label: 'Copy workspace JSON', icon: 'copy', onclick: Zen.copyJson },
-    { label: 'Paste JSON from AI…', onclick: Zen.pasteJson },
-    'sep',
-    { label: 'How AI editing works', onclick: () => Zen.dialog({
-      title: 'AI editing',
-      body: Zen.el('div', null,
-        Zen.el('p', { style: { marginBottom: '10px' } }, 'This file carries its own data as plain JSON, so any AI assistant can create or edit documents:'),
-        Zen.el('p', { style: { marginBottom: '8px' } }, Zen.el('b', null, '1. File agents (Claude Code, Codex, Cursor): '), 'point the agent at this HTML file and ask for changes. It edits the JSON block near the top; reload the file to see them.'),
-        Zen.el('p', null, Zen.el('b', null, '2. Chatbots: '), 'use “Copy workspace JSON”, paste it into the chat, describe the changes, then apply the returned JSON with “Paste JSON from AI”.')),
-    }) },
-  ]));
-  aiWrap.append(aiBtn);
-  bar.append(aiWrap);
-  bar.append(Zen.el('button', { class: 'btn primary', onclick: () => Zen.saveFile() }, Zen.icons.save(), 'Save'));
-  root.append(bar);
+Zen.exportDoc = async function (doc, target) {
+  try {
+    Zen.setStatus('正在导出…');
+    const { name, blob } = await Zen.exportFile(doc, target);
+    Zen.download(name, blob);
+    Zen.toast('已导出 ' + Zen.exportLabel[target]);
+  } catch (e) {
+    Zen.toast('导出失败 · ' + e.message, 5000);
+  } finally { Zen.setStatus(''); }
 };
 
 /* ---------- render root ---------- */
@@ -416,10 +369,6 @@ Zen.render = function () {
   else Zen.renderHome(contentEl);
 };
 
-/* global shortcuts */
-document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); Zen.saveFile(); }
-});
 window.addEventListener('beforeunload', e => {
   if (Zen.state.dirty) { e.preventDefault(); e.returnValue = ''; }
 });

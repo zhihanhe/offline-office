@@ -15,7 +15,7 @@
       if (r.underline) t = '<u>' + t + '</u>';
       if (r.strike) t = '<s>' + t + '</s>';
       if (r.color) t = '<span style="color:' + Zen.esc(r.color) + '">' + t + '</span>';
-      if (r.link) t = '<a href="' + Zen.esc(r.link) + '" target="_blank" rel="noopener">' + t + '</a>';
+      if (/^(https?:\/\/|mailto:)/i.test(r.link || '')) t = '<a href="' + Zen.esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>';
       html += t;
     }
     return html;
@@ -159,7 +159,7 @@
           page.append(wrap); continue;
         }
         if (b.kind === 'image') {
-          const cap = Zen.el('div', { class: 'cap', contenteditable: 'plaintext-only', 'data-ph': 'Caption' }, b.caption || '');
+          const cap = Zen.el('div', { class: 'cap', contenteditable: 'plaintext-only', 'data-ph': '图片说明' }, b.caption || '');
           cap.addEventListener('input', () => { b.caption = cap.textContent; Zen.markDirty(); });
           wrap.append(Zen.el('img', { src: b.src || '' }), cap);
           page.append(wrap); continue;
@@ -170,13 +170,13 @@
         }
         if (b.kind === 'pagebreak') {
           wrap.append(Zen.el('div', { style: { borderTop: '2px dashed var(--line)', textAlign: 'center', margin: '22px 0', position: 'relative' } },
-            Zen.el('span', { style: { position: 'relative', top: '-11px', background: 'var(--panel)', padding: '0 10px', fontSize: '11px', color: 'var(--ink-2)' } }, 'Page break')));
+            Zen.el('span', { style: { position: 'relative', top: '-11px', background: 'var(--panel)', padding: '0 10px', fontSize: '11px', color: 'var(--ink-2)' } }, '分页符')));
           wrap.addEventListener('click', () => { activeId = b.id; refreshToolbar(); });
           page.append(wrap); continue;
         }
         if (b.kind === 'toc') {
           const list = Zen.el('div', { style: { border: '1px solid var(--line)', borderRadius: '10px', padding: '14px 18px', margin: '10px 0' } },
-            Zen.el('div', { style: { fontWeight: '700', marginBottom: '6px' } }, b.title || 'Contents'));
+            Zen.el('div', { style: { fontWeight: '700', marginBottom: '6px' } }, b.title || '目录'));
           for (const h of Zen.buildToc(doc)) {
             list.append(Zen.el('div', { style: { paddingLeft: ((h.level - 1) * 18) + 'px', fontSize: '14px', lineHeight: '1.8', cursor: 'pointer', color: 'var(--accent)' },
               onclick: () => {
@@ -213,7 +213,7 @@
           cb.addEventListener('change', () => { b.checked = cb.checked; wrap.classList.toggle('done', cb.checked); Zen.markDirty(); });
           wrap.append(Zen.el('span', { class: 'marker' }, cb));
         }
-        const txt = Zen.el('div', { class: 'txt', 'data-ph': b.kind === 'p' ? "Write, or press '# ' for a heading, '- ' for a list…" : '' });
+        const txt = Zen.el('div', { class: 'txt', 'data-ph': b.kind === 'p' ? "输入正文，或用 # 加空格创建标题、- 加空格创建列表…" : '' });
         if (b.kind === 'code') {
           txt.contentEditable = 'plaintext-only';
           txt.textContent = b.text || '';
@@ -380,8 +380,8 @@
     function refreshToolbar() {
       toolbar.textContent = '';
       const b = blocks().find(x => x.id === activeId) || blocks()[0];
-      const typeSel = Zen.el('select', { class: 'tb-sel', title: 'Block type' },
-        [['p', 'Text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['bullet', 'Bullet list'], ['number', 'Numbered list'], ['todo', 'To-do'], ['quote', 'Quote'], ['code', 'Code']]
+      const typeSel = Zen.el('select', { class: 'tb-sel', title: '段落类型' },
+        [['p', '正文'], ['h1', '标题 1'], ['h2', '标题 2'], ['h3', '标题 3'], ['bullet', '项目符号'], ['number', '编号列表'], ['todo', '待办事项'], ['quote', '引用'], ['code', '代码']]
           .map(([v, l]) => Zen.el('option', { value: v, selected: b && b.kind === v }, l)));
       typeSel.addEventListener('change', () => {
         if (!b) return;
@@ -391,7 +391,7 @@
         Zen.markDirty();
         renderAndFocus(b.id, 'end');
       });
-      const colorInp = Zen.el('input', { type: 'color', value: '#111827', title: 'Text color' });
+      const colorInp = Zen.el('input', { type: 'color', value: '#111827', title: '文字颜色' });
       colorInp.addEventListener('pointerdown', e => e.stopPropagation());
       colorInp.addEventListener('input', () => {
         document.execCommand('foreColor', false, colorInp.value);
@@ -404,19 +404,19 @@
           fmtBtn('B', 'Bold (Cmd/Ctrl+B)', 'bold'),
           fmtBtn('I', 'Italic (Cmd/Ctrl+I)', 'italic'),
           fmtBtn('U', 'Underline (Cmd/Ctrl+U)', 'underline'),
-          fmtBtn('S̶', 'Strikethrough', 'strikeThrough'),
+          fmtBtn('S̶', '删除线', 'strikeThrough'),
           Zen.el('label', { class: 'tb' }, colorInp),
           (() => {
-            const btn = Zen.el('button', { class: 'tb', title: 'Link' }, '🔗');
+            const btn = Zen.el('button', { class: 'tb', title: '链接' }, '🔗');
             btn.addEventListener('pointerdown', e => e.preventDefault());
             btn.addEventListener('click', () => {
               const sel = getSelection();
-              if (!sel.rangeCount || sel.isCollapsed) { Zen.toast('Select some text first'); return; }
+              if (!sel.rangeCount || sel.isCollapsed) { Zen.toast('请先选中文字'); return; }
               const range = sel.getRangeAt(0).cloneRange();
               const inp = Zen.el('input', { placeholder: 'https://…', style: { width: '100%', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: '8px' } });
-              Zen.dialog({ title: 'Add link', body: inp, actions: [
-                { label: 'Cancel' },
-                { label: 'Add link', primary: true, onclick: close => {
+              Zen.dialog({ title: '添加链接', body: inp, actions: [
+                { label: '取消' },
+                { label: '添加链接', primary: true, onclick: close => {
                   const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(range);
                   document.execCommand('createLink', false, inp.value);
                   const el = activeId && page.querySelector('[data-id="' + activeId + '"] .txt');
@@ -431,29 +431,29 @@
           })(),
         ),
         grp(
-          Zen.el('button', { class: 'tb', title: 'Insert table', onclick: () => {
-            insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'table', header: true, rows: [['Column', 'Column'], ['', '']] });
-          } }, '⊞ Table'),
-          Zen.el('button', { class: 'tb', title: 'Insert image', onclick: async () => {
+          Zen.el('button', { class: 'tb', title: '插入表格', onclick: () => {
+            insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'table', header: true, rows: [['列', '列'], ['', '']] });
+          } }, '⊞ 表格'),
+          Zen.el('button', { class: 'tb', title: '插入图片', onclick: async () => {
             const f = await Zen.pickFile('image/*');
             if (!f) return;
             insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'image', src: await Zen.readAsDataURL(f), caption: '' });
-          } }, '🖼 Image'),
-          Zen.el('button', { class: 'tb', title: 'Insert divider', onclick: () => {
+          } }, '图片'),
+          Zen.el('button', { class: 'tb', title: '插入分隔线', onclick: () => {
             insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'divider' });
-          } }, '— Divider'),
-          Zen.el('button', { class: 'tb', title: 'Insert callout', onclick: () => {
+          } }, '分隔线'),
+          Zen.el('button', { class: 'tb', title: '插入提示块', onclick: () => {
             insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'callout', icon: '💡', text: '' });
-          } }, '💡 Callout'),
-          Zen.el('button', { class: 'tb', title: 'Table of contents', onclick: () => Zen.docsApi.insertToc() }, '☰ Contents'),
+          } }, '提示块'),
+          Zen.el('button', { class: 'tb', title: '目录', onclick: () => Zen.docsApi.insertToc() }, '目录'),
           Zen.el('button', { class: 'tb', title: 'Page break (affects PDF/Word export)', onclick: () => {
             insertBlockAfter((b || blocks()[blocks().length - 1]).id, { kind: 'pagebreak' });
-          } }, '⤓ Break'),
+          } }, '分页'),
         ),
         grp(
-          Zen.el('button', { class: 'tb', title: 'Outline & word count', onclick: () => Zen.docsApi.toggleOutline() }, '☰ Outline'),
-          Zen.el('button', { class: 'tb', title: 'Comments', onclick: () => Zen.docsApi.toggleComments() }, '💬 Comments' + ((doc.comments || []).filter(c => !c.resolved).length ? ' (' + doc.comments.filter(c => !c.resolved).length + ')' : '')),
-          Zen.el('button', { class: 'tb', title: 'Comment on this block (' + Zen.keyLabel('mod+shift+m') + ')', onclick: () => Zen.docsApi.commentOnActive() }, '+ Comment'),
+          Zen.el('button', { class: 'tb', title: '大纲和字数', onclick: () => Zen.docsApi.toggleOutline() }, '大纲'),
+          Zen.el('button', { class: 'tb', title: '批注', onclick: () => Zen.docsApi.toggleComments() }, '批注' + ((doc.comments || []).filter(c => !c.resolved).length ? ' (' + doc.comments.filter(c => !c.resolved).length + ')' : '')),
+          Zen.el('button', { class: 'tb', title: 'Comment on this block (' + Zen.keyLabel('mod+shift+m') + ')', onclick: () => Zen.docsApi.commentOnActive() }, '+ 批注'),
         ));
       if (b && b.kind === 'table') {
         toolbar.append(grp(
@@ -464,7 +464,7 @@
         ));
       }
       if (b && !TEXT_KINDS.includes(b.kind)) {
-        toolbar.append(grp(Zen.el('button', { class: 'tb', title: 'Delete block', onclick: () => removeBlock(b.id, true) }, '✕ Block')));
+        toolbar.append(grp(Zen.el('button', { class: 'tb', title: '删除段落', onclick: () => removeBlock(b.id, true) }, '✕ 删除段落')));
       }
     }
 
@@ -486,7 +486,7 @@
       panelMode = mode;
       panel = Zen.el('div', { class: 'side-panel' });
       const body = Zen.el('div', { class: 'body' });
-      panel.append(Zen.el('header', null, mode === 'outline' ? 'Outline' : 'Comments',
+      panel.append(Zen.el('header', null, mode === 'outline' ? '大纲' : '批注',
         Zen.el('span', { style: { flex: 1 } }),
         Zen.el('button', { class: 'btn subtle', onclick: closePanel }, '✕')), body);
       root.parentElement.append(panel);
@@ -496,7 +496,7 @@
       body.textContent = '';
       if (panelMode === 'outline') {
         const toc = Zen.buildToc(doc);
-        if (!toc.length) body.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, 'No headings yet.'));
+        if (!toc.length) body.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, '暂无标题'));
         for (const h of toc) {
           body.append(Zen.el('div', {
             style: { paddingLeft: ((h.level - 1) * 14) + 'px', padding: '5px 0', cursor: 'pointer', fontSize: h.level === 1 ? '14px' : '13px', fontWeight: h.level === 1 ? '600' : '400' },
@@ -521,7 +521,7 @@
               onclick: () => { const n = page.querySelector('[data-id="' + cm.blockId + '"]'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
               '“' + (target.text || '').slice(0, 60) + '”') : null,
             Zen.el('div', { style: { display: 'flex', gap: '6px', marginTop: '8px' } },
-              Zen.el('button', { class: 'btn subtle', onclick: () => { cm.resolved = !cm.resolved; Zen.markDirty(); drawPanel(body); } }, cm.resolved ? 'Reopen' : 'Resolve'),
+              Zen.el('button', { class: 'btn subtle', onclick: () => { cm.resolved = !cm.resolved; Zen.markDirty(); drawPanel(body); } }, cm.resolved ? '重新打开' : '解决'),
               Zen.el('button', { class: 'btn subtle', onclick: () => { doc.comments = doc.comments.filter(x => x !== cm); Zen.markDirty(); drawPanel(body); } }, 'Delete')));
           body.append(card);
         }
@@ -531,7 +531,7 @@
     Zen.docsApi = {
       insertToc() {
         const at = blocks().findIndex(x => x.id === activeId);
-        const blk = { id: Zen.uid('b'), kind: 'toc', title: 'Contents' };
+        const blk = { id: Zen.uid('b'), kind: 'toc', title: '目录' };
         blocks().splice(at < 0 ? 0 : at + 1, 0, blk);
         Zen.markDirty(); renderPage();
       },
@@ -546,13 +546,13 @@
       commentOnActive() {
         const b = blocks().find(x => x.id === activeId) || blocks()[0];
         if (!b) return;
-        const ta = Zen.el('textarea', { placeholder: 'Comment…', style: { minHeight: '100px' } });
+        const ta = Zen.el('textarea', { placeholder: '输入批注…', style: { minHeight: '100px' } });
         Zen.dialog({
-          title: 'Comment',
+          title: '批注',
           body: Zen.el('div', null,
             Zen.el('p', { style: { color: 'var(--ink-2)', fontSize: '12.5px', marginBottom: '8px' } }, 'On: “' + (b.text || '').slice(0, 70) + '”'),
             ta),
-          actions: [{ label: 'Cancel' }, { label: 'Comment', primary: true, onclick: close => {
+          actions: [{ label: '取消' }, { label: '批注', primary: true, onclick: close => {
             if (ta.value.trim()) { Zen.addComment(doc, b.id, ta.value.trim()); openPanel('comments'); if (panelMode === 'comments') drawPanel(panel.querySelector('.body')); }
             close();
           } }],

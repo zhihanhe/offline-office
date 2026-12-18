@@ -8,29 +8,83 @@
   }
   const FKEY = f => f.mono ? 'F5' : f.bold && f.italic ? 'F4' : f.bold ? 'F2' : f.italic ? 'F3' : 'F1';
 
-  function pdfEscape(s) {
-    let out = '';
-    for (const ch of String(s)) {
-      let code = ch.codePointAt(0);
-      if (code === 0x2022) code = 0x95;       // bullet
-      else if (code === 0x2018 || code === 0x2019) code = 0x27;
-      else if (code === 0x201C || code === 0x201D) code = 0x22;
-      else if (code === 0x2013) code = 0x96;
-      else if (code === 0x2014) code = 0x97;
-      else if (code === 0x2026) code = 0x85;
-      if (code > 255) code = 63; // '?'
-      if (code === 40 || code === 41 || code === 92) out += '\\' + String.fromCharCode(code);
-      else if (code < 32) out += '\\' + code.toString(8).padStart(3, '0');
-      else out += String.fromCharCode(code);
-    }
-    return out;
-  }
   const rgb = hex6 => {
     const n = parseInt(hex6, 16);
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(v => Math.round(v * 1000) / 1000).join(' ');
   };
 
+  /* Embed only the non-ASCII glyphs used by this document. Type 3 masks
+     come from local canvas fonts. ToUnicode keeps the text searchable.
+     No system font files or external font service are required. */
+  function glyphFonts() {
+    const fonts = [], seen = new Map();
+    const hex = (n, width = 2) => n.toString(16).padStart(width, '0');
+    function glyph(ch, opt) {
+      const id = FKEY(opt) + ch;
+      if (seen.has(id)) return seen.get(id);
+      if (!fonts.length || fonts.at(-1).length === 100) fonts.push([]);
+      const font = fonts.at(-1);
+      const entry = { ch, opt, code: hex(font.length + 1), font: 'U' + fonts.length };
+      font.push(entry);
+      seen.set(id, entry);
+      return entry;
+    }
+    function commands(s, opt, size) {
+      const parts = [];
+      for (const ch of String(s)) {
+        const { code, font } = ch.charCodeAt(0) < 128 || !measureCtx.getImageData
+          ? { code: hex(ch.charCodeAt(0) & 255), font: FKEY(opt) } : glyph(ch, opt);
+        if (parts.at(-1)?.font === font) parts.at(-1).codes += code;
+        else parts.push({ font, codes: code });
+      }
+      return parts.map(p => '/' + p.font + ' ' + size + ' Tf <' + p.codes + '> Tj').join(' ');
+    }
+
+    function embed(alloc, numbers) {
+      if (!fonts.length) return;
+      const stream = text => {
+        const bytes = new TextEncoder().encode(text);
+        return alloc({ stream: { head: '<< /Length ' + bytes.length + ' >>', bytes } });
+      };
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 96;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      for (const font of fonts) {
+        const widths = [], names = [], procs = [], map = [];
+        for (const { ch, opt, code } of font) {
+          const width = Math.round(textW(ch, opt, 64) * 1000 / 64);
+          ctx.clearRect(0, 0, 96, 96);
+          ctx.font = measureCtx.font;
+          ctx.fillText(ch, 8, 64);
+          const data = ctx.getImageData(0, 0, 96, 96).data;
+          let mask = '';
+          for (let i = 3; i < data.length; i += 32) {
+            let byte = 0;
+            for (let k = 0; k < 8; k++) byte = byte * 2 + (data[i + 4 * k] >= 100 ? 1 : 0);
+            mask += hex(byte);
+          }
+          const proc = stream(width + ' 0 -125 -500 1375 1000 d1\nq 1500 0 0 1500 -125 -500 cm\n' +
+            'BI /W 96 /H 96 /IM true /BPC 1 /D [1 0] /F /AHx ID\n' + mask + '>\nEI Q');
+          widths.push(width);
+          names.push('/g' + code);
+          procs.push('/g' + code + ' ' + proc + ' 0 R');
+          map.push('<' + code + '> <' + ch.split('').map(c => hex(c.charCodeAt(0), 4)).join('') + '>');
+        }
+        const cmap = stream('/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n' +
+          '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n' +
+          '/CMapName /Offline-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n' +
+          map.length + ' beginbfchar\n' + map.join('\n') + '\nendbfchar\nendcmap\nCMapName currentdict /CMap defineresource pop\nend end');
+        numbers[font[0].font] = alloc('<< /Type /Font /Subtype /Type3 /FontBBox [-125 -500 1375 1000] ' +
+          '/FontMatrix [0.001 0 0 0.001 0 0] /Resources << >> /FirstChar 1 /LastChar ' + font.length +
+          ' /Widths [' + widths.join(' ') + '] /Encoding << /Type /Encoding /Differences [1 ' + names.join(' ') +
+          '] >> /CharProcs << ' + procs.join(' ') + ' >> /ToUnicode ' + cmap + ' 0 R >>');
+      }
+    }
+    return { commands, embed };
+  }
+
   function PdfWriter() {
+    const unicode = glyphFonts();
     const pages = []; // {w, h, ops: [], images: {name: objNum}}
     const imageObjs = []; // {bytes, w, h}
     return {
@@ -41,8 +95,8 @@
         return {
           text(x, y, s, opt) { // opt: {size, bold, italic, mono, color}
             const size = opt.size || 12;
-            pg.ops.push('BT /' + FKEY(opt) + ' ' + size + ' Tf ' + rgb(opt.color || '111827') + ' rg 1 0 0 1 ' +
-              (Math.round(x * 100) / 100) + ' ' + (Math.round((Y(y) - size * 0.8) * 100) / 100) + ' Tm (' + pdfEscape(s) + ') Tj ET');
+            pg.ops.push('BT ' + rgb(opt.color || '111827') + ' rg 1 0 0 1 ' +
+              (Math.round(x * 100) / 100) + ' ' + (Math.round((Y(y) - size * 0.8) * 100) / 100) + ' Tm ' + unicode.commands(s, opt, size) + ' ET');
           },
           rect(x, y, w2, h2, colorHex) {
             pg.ops.push(rgb(colorHex) + ' rg ' + x + ' ' + (Y(y) - h2) + ' ' + w2 + ' ' + h2 + ' re f');
@@ -64,6 +118,7 @@
         const fontNums = {};
         for (const [key, base] of [['F1', 'Helvetica'], ['F2', 'Helvetica-Bold'], ['F3', 'Helvetica-Oblique'], ['F4', 'Helvetica-BoldOblique'], ['F5', 'Courier']])
           fontNums[key] = alloc('<< /Type /Font /Subtype /Type1 /BaseFont /' + base + ' /Encoding /WinAnsiEncoding >>');
+        unicode.embed(alloc, fontNums);
         const imgNums = imageObjs.map(im => alloc({ stream: {
           head: '<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>',
           bytes: im.bytes,
@@ -230,10 +285,10 @@
       for (const r of runs) {
         const f = { size: st.size, bold: st.bold || r.bold, italic: st.italic || r.italic, mono: r.code,
           color: r.color ? Zen.hex6(r.color) : (st.color || '111827') };
-        const words = String(r.text || '').split(/(\s+)/);
+        const words = String(r.text || '').split(/(\s+|[\u3000-\u9fff\uff00-\uffef])/u);
         for (const wd of words) {
           if (!wd) continue;
-          const ww = textW(wd, f, st.size) * 0.75; // px->pt
+          const ww = textW(wd, f, st.size);
           if (x + ww > PAGE.m + maxW && x > PAGE.m + indent) {
             y += lineH; x = PAGE.m + indent;
             ensure(lineH);
@@ -297,9 +352,9 @@
                 let s = Zen.formatCellValue(v, cl.style);
                 const st = cl.style || {};
                 const f = { size: 9, bold: st.bold, italic: st.italic, color: st.color ? Zen.hex6(st.color) : '111827' };
-                while (s && textW(s, f, 9) * 0.75 > cw - 8) s = s.slice(0, -1);
+                while (s && textW(s, f, 9) > cw - 8) s = s.slice(0, -1);
                 const align = st.align || (typeof v === 'number' ? 'right' : 'left');
-                const tw = textW(s, f, 9) * 0.75;
+                const tw = textW(s, f, 9);
                 const tx = align === 'right' ? x + cw - 4 - tw : align === 'center' ? x + (cw - tw) / 2 : x + 4;
                 if (st.bg) pg.rect(x, y, cw, RH, Zen.hex6(st.bg));
                 pg.text(tx, y + 3, s, f);

@@ -5,14 +5,14 @@
 (function () {
   const Name = n => ({ name: n });
   const TOOLS = [
-    { id: 'select', label: '↖', title: 'Select & read' },
-    { id: 'highlight', label: '▨', title: 'Highlight text' },
-    { id: 'note', label: '📌', title: 'Sticky note' },
-    { id: 'text', label: 'T', title: 'Text box' },
-    { id: 'ink', label: '✎', title: 'Draw' },
-    { id: 'rect', label: '▭', title: 'Rectangle' },
-    { id: 'arrow', label: '↗', title: 'Arrow' },
-    { id: 'erase', label: '⌫', title: 'Delete annotations you click' },
+    { id: 'select', label: '↖', title: '选择和阅读' },
+    { id: 'highlight', label: '▨', title: '高亮文字' },
+    { id: 'note', label: '📌', title: '便笺' },
+    { id: 'text', label: 'T', title: '文本框' },
+    { id: 'ink', label: '✎', title: '画笔' },
+    { id: 'rect', label: '▭', title: '矩形' },
+    { id: 'arrow', label: '↗', title: '箭头' },
+    { id: 'erase', label: '⌫', title: '删除批注' },
   ];
 
   const enc = s => {
@@ -72,7 +72,12 @@
         .map(v => Math.round(v * 1000) / 1000);
     };
     const base = { Type: Name('Annot'), F: 4, C: rgb(a.color), M: { str: 'D:' + new Date(a.t || Date.now()).toISOString().replace(/[-:T]/g, '').slice(0, 14) } };
-    if (a.text) base.Contents = { str: a.text };
+    if (a.text) {
+      // PDF text strings use a BOM and UTF-16BE for non-ASCII content.
+      const text = String(a.text);
+      const wide = c => String.fromCharCode(c.charCodeAt(0) >> 8, c.charCodeAt(0) & 255);
+      base.Contents = { str: /[^\x00-\x7f]/.test(text) ? '\xfe\xff' + text.split('').map(wide).join('') : text };
+    }
     const col = rgb(a.color);
     const pack = (dict, rect) => ({ dict: Object.assign(base, dict, { Rect: rect }), ap: appearance(a, rect, col) });
 
@@ -130,14 +135,14 @@
 
     function refreshNote(extra) {
       note.textContent = '';
-      note.append((S.pages || 0) + ' pages');
+      note.append((S.pages || 0) + ' 页');
       if (extra) note.append(' — ' + extra);
       if (parsed && parsed.crypt) {
         const p = parsed.crypt.perms || {};
         const restricted = Object.keys(p).filter(k => p[k] === false);
         note.append(Zen.el('span', { class: 'chip', style: { marginLeft: '8px' } },
           '🔓 decrypted' + (restricted.length ? ' · was restricted: ' + restricted.join(', ') : '')));
-        note.append(Zen.el('button', { class: 'btn subtle', onclick: () => saveCopy(true) }, 'Save unrestricted copy'));
+        note.append(Zen.el('button', { class: 'btn subtle', onclick: () => saveCopy(true) }, '保存解锁副本'));
       }
     }
 
@@ -282,11 +287,11 @@
           return;
         }
         if (S.tool === 'note' || S.tool === 'text') {
-          const ta = Zen.el('textarea', { placeholder: S.tool === 'note' ? 'Note…' : 'Text to place on the page…', style: { minHeight: '110px' } });
+          const ta = Zen.el('textarea', { placeholder: S.tool === 'note' ? '输入便笺…' : '输入文字…', style: { minHeight: '110px' } });
           Zen.dialog({
-            title: S.tool === 'note' ? 'Sticky note' : 'Text box',
+            title: S.tool === 'note' ? '便笺' : '文本框',
             body: ta,
-            actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onclick: close => {
+            actions: [{ label: '取消' }, { label: '添加', primary: true, onclick: close => {
               if (ta.value.trim()) {
                 const a = { id: Zen.uid('an'), page: pe.index, kind: S.tool, x: start.x, y: start.y, color: S.color, text: ta.value.trim(), t: Date.now() };
                 if (S.tool === 'text') { a.w = 220; a.h = 24; a.size = 13; a.color = '#111827'; }
@@ -382,10 +387,10 @@
       if (!parsed) return;
       order.forEach((o, i) => {
         const card = Zen.el('div', { class: 'pdf-pgcard', draggable: 'true' },
-          Zen.el('b', null, 'Page ' + (i + 1)),
+          Zen.el('b', null, '页面 ' + (i + 1)),
           Zen.el('span', { class: 'ops' },
-            Zen.el('button', { title: 'Rotate 90°', onclick: () => { o.rotateDelta = (o.rotateDelta + 90) % 360; applyPageOps(); } }, '⟳'),
-            Zen.el('button', { title: 'Delete page', onclick: () => {
+            Zen.el('button', { title: '旋转 90°', onclick: () => { o.rotateDelta = (o.rotateDelta + 90) % 360; applyPageOps(); } }, '⟳'),
+            Zen.el('button', { title: '删除页面', onclick: () => {
               if (order.length <= 1) { Zen.toast('A PDF needs at least one page'); return; }
               order.splice(i, 1);
               applyPageOps();
@@ -417,7 +422,7 @@
         });
         pagesBar.append(card);
       });
-      pagesBar.append(Zen.el('button', { class: 'btn', onclick: mergePdf }, '+ Merge PDF…'));
+      pagesBar.append(Zen.el('button', { class: 'btn', onclick: mergePdf }, '+ 合并 PDF…'));
     }
 
     function buildSpecs(withAnnots) {
@@ -453,7 +458,7 @@
         const specs = buildSpecs(false).concat(other.pages.map(pg => ({ src: other, page: pg, rotateDelta: 0 })));
         doc.data = Zen.bytesToB64(Zen.PDF.build(specs));
         Zen.markDirty();
-        Zen.toast('Merged ' + other.pages.length + ' pages');
+        Zen.toast('Merged ' + other.pages.length + ' 页');
         load();
       } catch (e) { Zen.toast('Merge failed: ' + e.message, 5000); }
     }
@@ -462,10 +467,14 @@
       try {
         const bytes = Zen.PDF.build(buildSpecs(true));
         Zen.download(doc.name + (unprotected ? ' (unprotected)' : ' (annotated)') + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
-        Zen.toast('Saved');
+        Zen.toast('已保存');
       } catch (e) { Zen.toast('Could not write the file: ' + e.message, 5000); }
     }
-    doc.__exportAnnotated = () => saveCopy(false);
+    // Keep decrypted state out of JSON, version history and S3 workspaces.
+    currentPdf.set(doc, () => {
+      if (!parsed || !order.length) throw new Error('请先打开并解锁 PDF。');
+      return Zen.PDF.build(buildSpecs(true));
+    });
 
     /* ---------- toolbar ---------- */
     function renderToolbar() {
@@ -484,22 +493,22 @@
       const color = Zen.el('input', { type: 'color', value: S.color, title: 'Annotation colour' });
       color.addEventListener('input', () => { S.color = color.value; });
       toolbar.append(grp(Zen.el('label', { class: 'tb' }, color),
-        tb('Highlight selection', 'Highlight the text you selected', highlightSelection)));
+        tb('高亮选区', 'Highlight the text you selected', highlightSelection)));
       toolbar.append(grp(
-        tb('−', 'Zoom out', () => { S.zoom = Math.max(0.4, S.zoom - 0.2); renderAll().then(() => pageEls.forEach(bindPage)); }),
+        tb('−', '缩小', () => { S.zoom = Math.max(0.4, S.zoom - 0.2); renderAll().then(() => pageEls.forEach(bindPage)); }),
         Zen.el('span', { style: { fontSize: '12px', color: 'var(--ink-2)', padding: '0 4px' } }, Math.round(S.zoom * 100) + '%'),
-        tb('+', 'Zoom in', () => { S.zoom = Math.min(4, S.zoom + 0.2); renderAll().then(() => pageEls.forEach(bindPage)); })));
+        tb('+', '放大', () => { S.zoom = Math.min(4, S.zoom + 0.2); renderAll().then(() => pageEls.forEach(bindPage)); })));
       toolbar.append(grp(
-        tb('Save annotated PDF', 'Write annotations into a real PDF', () => saveCopy(false)),
-        tb('Extract text → Doc', 'Turn this PDF into an editable document', extractToDoc),
-        tb('Browser viewer', 'Open in the browser’s own PDF viewer', () => {
+        tb('保存批注版 PDF', 'Write annotations into a real PDF', () => saveCopy(false)),
+        tb('提取到文档', 'Turn this PDF into an editable document', extractToDoc),
+        tb('浏览器查看', 'Open in the browser’s own PDF viewer', () => {
           const url = URL.createObjectURL(new Blob([Zen.b64ToBytes(doc.data)], { type: 'application/pdf' }));
           window.open(url, '_blank');
           setTimeout(() => URL.revokeObjectURL(url), 20000);
         })));
       const count = doc.annotations.length;
-      if (count) toolbar.append(grp(Zen.el('span', { class: 'chip' }, count + ' annotation' + (count === 1 ? '' : 's')),
-        tb('Clear all', 'Remove every annotation', () => Zen.confirmDlg('Clear', 'Remove all ' + count + ' annotations?', () => {
+      if (count) toolbar.append(grp(Zen.el('span', { class: 'chip' }, count + ' 条批注'),
+        tb('清除全部', 'Remove every annotation', () => Zen.confirmDlg('清除', 'Remove all ' + count + ' annotations?', () => {
           doc.annotations = [];
           Zen.markDirty(); redraw(); renderToolbar();
         }))));
@@ -552,12 +561,12 @@
 
     /* ---------- load ---------- */
     async function load(password) {
-      note.textContent = 'Opening…';
+      note.textContent = '正在打开…';
       try {
         parsed = await Zen.PDF.parse(Zen.b64ToBytes(doc.data), password || '');
         S.pages = parsed.pages.length;
         order = parsed.pages.map((_, i) => ({ idx: i, rotateDelta: 0 }));
-        refreshNote('drag page cards to reorder · pick a tool to annotate · text is selectable');
+        refreshNote('拖动页面卡片排序 · 选择工具添加批注 · 可选择文字');
         renderPagesBar();
         renderToolbar();
         await renderAll();
@@ -570,11 +579,11 @@
         pagesBar.textContent = '';
         viewer.textContent = '';
         if (e.needsPassword) {
-          note.textContent = 'This PDF is password-protected. ';
-          const inp = Zen.el('input', { type: 'password', placeholder: 'Password', style: { padding: '6px 9px', border: '1px solid var(--line)', borderRadius: '7px', marginLeft: '6px' } });
+          note.textContent = 'PDF 受密码保护。';
+          const inp = Zen.el('input', { type: 'password', placeholder: '密码', style: { padding: '6px 9px', border: '1px solid var(--line)', borderRadius: '7px', marginLeft: '6px' } });
           const go = () => inp.value && load(inp.value);
           inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
-          note.append(inp, Zen.el('button', { class: 'btn', onclick: go }, 'Unlock'));
+          note.append(inp, Zen.el('button', { class: 'btn', onclick: go }, '解锁'));
           setTimeout(() => inp.focus(), 60);
         } else {
           note.textContent = 'Could not open this PDF (' + e.message + ').';
@@ -589,13 +598,13 @@
     load();
   };
 
-  /* Export menu entry for PDFs writes annotations into the file. */
-  const oldExport = Zen.exportDoc;
-  Zen.exportDoc = async function (doc, target) {
-    if (doc.type === 'pdf' && target === 'pdf-file' && doc.__exportAnnotated && doc.annotations && doc.annotations.length) {
-      doc.__exportAnnotated();
-      return;
-    }
-    return oldExport(doc, target);
+  const currentPdf = new WeakMap();
+  Zen.annotatedPdf = async function (doc) {
+    if (currentPdf.has(doc)) return currentPdf.get(doc)();
+    const parsed = await Zen.PDF.parse(Zen.b64ToBytes(doc.data), '');
+    return Zen.PDF.build(parsed.pages.map((page, i) => ({
+      src: parsed, page, rotateDelta: 0,
+      annots: doc.annotations.filter(a => a.page === i).map(toPdfAnnot).filter(Boolean),
+    })));
   };
 })();

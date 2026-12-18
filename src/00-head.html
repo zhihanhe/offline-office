@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZenOffice</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BUNDLE_HASH'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<title>Offline Office · 离线办公</title>
 <!--
 ============================================================================
-ZENOFFICE — AI GUIDE
+OFFLINE OFFICE — WORKSPACE FORMAT
 ============================================================================
 This single HTML file is a complete offline office suite: Slides, Docs,
 Sheets and PDF. All user content lives in ONE plain-JSON block directly
@@ -108,16 +111,16 @@ PDF     — { "id", "type": "pdf", "name", "data": "base64 of the .pdf bytes",
 WORKFLOWS FOR AI ASSISTANTS
   • File-based agents (Claude Code, Codex, Cursor): edit the JSON block in
     place and save. If the user already has the file open, they do NOT need to
-    reload: ZenOffice can re-read the file and merge your changes in live,
-    keeping their place (⌘K → "Watch the file for agent edits", or
-    "Check the file on disk for agent edits").
+    reload: Offline Office can re-read the file and merge your changes in live,
+    keeping their place (⌘K → "开始或停止监听本地文件", or
+    "检查本地 HTML 文件的改动").
   • Chat round-trip: ask the user to click "Copy JSON" in the app, paste it
     to you, return the edited JSON, and they click "Paste JSON" to apply it.
   • In-app AI panel (⌘J): changes are applied like a collaborator's — slide by
     slide, with the slide being written locked, and the user can click or press
     Stop at any moment to take over. Keep ids stable so only what you actually
     changed is touched.
-  • KEEP IDS STABLE. ZenOffice fingerprints every slide, so on the next reload it
+  • KEEP IDS STABLE. Offline Office fingerprints every slide, so on the next reload it
     marks exactly what you changed and jumps the user there. Rewriting ids for
     untouched slides makes everything look changed and destroys that signal.
 The app validates the JSON on load and reports problems instead of crashing.

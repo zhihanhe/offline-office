@@ -806,7 +806,7 @@
         const ch = decodeChar(font, code);
         const w0 = glyphWidth(font, code);
         const trm = mul(mul([gs.fontSize * gs.hscale, 0, 0, gs.fontSize, 0, gs.rise], tm), gs.ctm);
-        if (ch && ch !== ' ') {
+        if (ch && ch !== '\x00') {
           if (ctx && !invisible) {
             ctx.save();
             ctx.transform(trm[0], trm[1], trm[2], trm[3], trm[4], trm[5]);

@@ -55,6 +55,7 @@
       Zen.state.view = (v.name === 'doc' && !Zen.state.ws.docs.some(d => d.id === v.id)) ? { name: 'home' } : v;
       Zen.state.dirty = true;
       Zen.autosaveNow();
+      if (Zen.sync?.active) Zen.sync.push();
       Zen.render();
     } finally { H.applying = false; }
     Zen.updateHistoryButtons();
@@ -62,24 +63,24 @@
 
   Zen.undo = function () {
     Zen.history.flushPending();
-    if (!H.undo.length) { Zen.toast('Nothing to undo'); return; }
+    if (!H.undo.length) { Zen.toast('没有可撤销的操作'); return; }
     const prev = H.undo.pop();
     H.bytes -= sizeOf(prev);
     H.redo.push(H.base);
     H.base = prev;
     apply(prev);
-    Zen.toast('Undo');
+    Zen.toast('撤销');
   };
 
   Zen.redo = function () {
     Zen.history.flushPending();
-    if (!H.redo.length) { Zen.toast('Nothing to redo'); return; }
+    if (!H.redo.length) { Zen.toast('没有可重做的操作'); return; }
     const next = H.redo.pop();
     H.undo.push(H.base);
     H.bytes += sizeOf(H.base);
     H.base = next;
     apply(next);
-    Zen.toast('Redo');
+    Zen.toast('重做');
   };
 
   Zen.canUndo = () => H.undo.length > 0;
@@ -106,14 +107,14 @@
       ws.versions.shift();
     }
     Zen.markDirty();
-    Zen.toast('Version saved');
+    Zen.toast('已保存版本');
   };
 
   Zen.showVersions = function () {
     const ws = Zen.state.ws;
     const list = Zen.el('div');
     if (!ws.versions || !ws.versions.length) {
-      list.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, 'No versions saved yet. “Save version” keeps a restorable snapshot inside this file.'));
+      list.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, '尚无版本，保存快照后即可恢复。'));
     }
     for (const v of (ws.versions || []).slice().reverse()) {
       list.append(Zen.el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--line)' } },
@@ -121,16 +122,15 @@
           Zen.el('div', { style: { fontWeight: '600' } }, v.label),
           Zen.el('div', { style: { fontSize: '12px', color: 'var(--ink-2)' } }, new Date(v.t).toLocaleString() + ' · ' + Math.round(v.json.length / 1024) + ' KB')),
         Zen.el('button', { class: 'btn', onclick: () => {
-          Zen.confirmDlg('Restore', 'Replace the current workspace with “' + v.label + '”? The current state stays in undo history.', () => {
-            const restored = JSON.parse(v.json);
+          Zen.confirmDlg('恢复', '确定恢复版本「' + v.label + '」吗？此操作可撤销。', () => {
+            let restored;
+            try { restored = Zen.validateWorkspace(JSON.parse(v.json)); }
+            catch { Zen.toast('无法读取该版本'); return; }
             restored.versions = ws.versions;
-            Zen.state.ws = restored;
-            Zen.state.view = { name: 'home' };
-            Zen.markDirty();
-            Zen.render();
-            Zen.toast('Restored “' + v.label + '”');
+            list.closest('.overlay')?.remove();
+            Zen.replaceWorkspace(restored);
           });
-        } }, 'Restore'),
+        } }, '恢复'),
         Zen.el('button', { class: 'btn subtle', onclick: () => {
           ws.versions.splice(ws.versions.indexOf(v), 1);
           Zen.markDirty();
@@ -140,11 +140,11 @@
     Zen.closeMenus();
     document.querySelectorAll('.overlay').forEach(o => o.remove());
     Zen.dialog({
-      title: 'Version history',
+      title: '版本历史',
       body: list,
       actions: [
-        { label: 'Save version now', onclick: close => { close(); Zen.saveVersion(); } },
-        { label: 'Close', primary: true },
+        { label: '保存新版本', onclick: close => { close(); Zen.saveVersion(); } },
+        { label: '关闭', primary: true },
       ],
     });
   };
