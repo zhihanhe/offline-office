@@ -1,0 +1,203 @@
+/* An extension page with the complete local editor. No content script runs on
+   the public site and no account data crosses from the browser to that site. */
+(function () {
+  const el = Zen.el, N = Zen.notes;
+  const storeError = '收件箱写入失败，请立即用「保存」备份 HTML，检查浏览器空间后再试。';
+  const apple = location.protocol === 'safari-web-extension:';
+  const limitWarning = '临时扩展会在退出 Safari 或满 24 小时后移除。请及时点「保存」导出 HTML。';
+  const notionKey = url => 'p-' + (new URL(url).pathname.match(/([a-f0-9]{32})\/?$/i)?.[1].toLowerCase() || encodeURIComponent(url));
+
+  async function convert(clip) {
+    const provider = N.providers[clip.provider];
+    const title = clip.title || provider + ' 网页笔记';
+    const d = N.draft(clip.provider, provider + '/' + (N.filename(title) || '网页笔记') + '.html', clip.notebook || provider);
+    d.name = title;
+    d.note.tags = clip.tags;
+    d.note.sourceUrl = clip.url;
+    d.note.clip = { selection: clip.selection, missing: clip.missing };
+    if (clip.provider === 'notion') {
+      const key = notionKey(clip.url);
+      d.note.notion = { key, parents: clip.parents.map(p => ({ key: notionKey(p.url), name: p.name })).filter(p => p.key !== key) };
+    }
+    await N.html(d, clip.html);
+    d.note.clip.missing += d.warnings.size;
+    if (d.note.notion && d.blocks.length === 1 && d.blocks[0].kind === 'table') {
+      const { rows, header } = d.blocks[0];
+      const sheet = Zen.csv.rowsToSheet(rows, d.name).sheets[0];
+      for (const cell of Object.values(sheet.cells)) cell.literal = true;
+      sheet.frozenRows = header ? 1 : 0;
+      d.sheets = [sheet];
+      d.note.notion.rows = rows.length - sheet.frozenRows;
+      d.note.notion.columns = Math.max(...rows.map(row => row.length));
+    }
+    return N.finish(d, clip.html.length);
+  }
+
+  // Do not clear a dirty flag on behalf of changes made during an older write.
+  let revision = 0;
+  const mark = Zen.markDirty;
+  Zen.markDirty = () => { revision++; mark(); };
+  async function save(key) {
+    const at = ++revision;
+    await persistWorkspace(Zen.state.ws, key);
+    if (at === revision) {
+      Zen.state.dirty = false;
+      Zen.setStatus(apple ? '临时扩展 · 退出前请保存 HTML' : '已存入本机收件箱');
+    }
+  }
+  Zen.autosaveNow = () => save().catch(() => { Zen.setStatus(storeError); Zen.toast(storeError); });
+
+  async function accept(clip, key) {
+    let row;
+    if (!clip.error) {
+      try { row = await convert(clip); }
+      catch { clip.error = '没有可迁移的正文，请展开笔记后重试，或使用导出文件。'; }
+    }
+    if (clip.error) {
+      if (key != null) await save(key);
+      return { error: clip.error };
+    }
+    if (document.activeElement?.isContentEditable) document.activeElement.blur();
+    Zen.migration.plan([row], Zen.state.ws.docs, true);
+    const doc = Zen.migration.commit([row])[0];
+    const original = doc || Zen.state.ws.docs.find(d => d.importSource?.sha256 === row.doc.importSource.sha256);
+    if (key != null || doc) await save(key);
+    return { id: original?.id, duplicate: !doc, missing: row.doc.note.clip.missing };
+  }
+
+  let pending = Promise.resolve();
+  function drain() {
+    pending = pending.then(async () => {
+      let item;
+      while ((item = await nextNote())) {
+        const result = await accept(item.value, item.key);
+        if (result.error) {
+          if (!document.querySelector('dialog[open]')) Zen.openExtensions(result.error);
+          else Zen.toast(result.error);
+        } else {
+          if (result.id) Zen.open(result.id);
+          Zen.toast(result.duplicate ? '这篇笔记已经迁入，已打开原文档' :
+            '已迁入本机收件箱' + (result.missing ? ' · 部分附件需要核对' : ''));
+        }
+      }
+    }).catch(() => { Zen.setStatus(storeError); Zen.toast(storeError); });
+    return pending;
+  }
+
+  // Batch collection is optional. Request only the chosen provider's origins,
+  // release new grants in finally, and avoid the unrestricted tabs permission.
+  Zen.openExtensions = (hint = '') => {
+    if (document.querySelector('dialog[open]')) return;
+    const dlg = Zen.extensionPanel('从网页迁移', '当前窗口 · 只读取已打开的笔记');
+    const buttons = el('div', { class: 'extension-download' });
+    const status = el('p', { role: 'status', 'aria-live': 'polite' });
+    const failures = el('ol');
+    const previous = webext.permissions?.getAll?.().catch(() => null);
+    let busy = false;
+    const stop = el('button', { class: 'btn subtle', onclick: () => dlg.close(), 'aria-label': '停止采集' }, '停止');
+    stop.hidden = true;
+    async function collect(source) {
+      if (busy) return;
+      busy = true;
+      for (const b of buttons.children) b.disabled = true;
+      failures.replaceChildren();
+      status.textContent = '等待浏览器授权…';
+      const origins = noteHosts[source].map(h => 'https://*.' + h + '/*');
+      let grants = [], first;
+      try {
+        if (!await webext.permissions.request({ origins })) {
+          status.textContent = '未获授权。仍可在一篇笔记上直接点击工具栏图标。';
+          return;
+        }
+        const before = await previous;
+        grants = origins.filter(o => !before?.origins?.includes(o));
+        const tabs = (await webext.tabs.query({ currentWindow: true, url: origins }))
+          .filter(t => sourceOf(t.url) === source);
+        if (!tabs.length) {
+          status.textContent = '没找到当前窗口中的 ' + N.providers[source] + ' 笔记，请先打开笔记网页。';
+          return;
+        }
+        let added = 0, duplicates = 0, missing = 0;
+        stop.hidden = false;
+        for (const [i, tab] of tabs.entries()) {
+          if (!dlg.open) break;
+          status.textContent = '正在读取第 ' + (i + 1) + ' / ' + tabs.length + ' 个标签页…';
+          const note = await readNoteTab(tab);
+          if (!dlg.open) break;
+          const result = await accept(note);
+          if (result.error) failures.append(el('li', null, (tab.title || '标签页 ' + (i + 1)) + ' · ' + result.error));
+          else {
+            first ||= result.id;
+            if (result.duplicate) duplicates++;
+            else added++;
+            missing += result.missing;
+          }
+        }
+        status.textContent = '新增 ' + added + ' 篇 · 重复 ' + duplicates + ' 篇 · 未迁入 ' + failures.childElementCount +
+          ' 篇' + (missing ? ' · ' + missing + ' 项资源需核对' : '');
+      } catch {
+        status.textContent = '未能完成批量迁移。请检查储存空间和网站权限，或在单篇笔记上点击扩展图标。';
+      } finally {
+        if (grants.length) {
+          try { if (!await webext.permissions.remove({ origins: grants })) throw Error(); }
+          catch { status.textContent += '　请在扩展设置中检查并收回本次网站权限。'; }
+        }
+        if (first) Zen.open(first);
+        stop.hidden = true;
+        for (const b of buttons.children) b.disabled = false;
+        busy = false;
+      }
+    }
+    for (const [key, name] of Object.entries(N.providers)) {
+      buttons.append(el('button', { class: 'btn primary', onclick: () => collect(key) }, name));
+    }
+    dlg.append(el('p', { class: hint && hint !== openNoteHint ? 'extension-warning' : 'extension-lead' }, hint || openNoteHint),
+      el('p', { class: 'extension-lead' }, '一次搬多篇，先在本窗口分别打开，再选择平台。允许访问该平台后，扩展会读取匹配的标签页，结束时尝试收回本次新增的网站权限。'),
+      buttons, status, failures, stop,
+      el('footer', null, '只迁入已加载的内容。整本笔记、完整数据库和原始附件请用「批量迁移」导入导出包。',
+        el('p', { class: apple ? 'extension-warning' : '' }, apple ?
+          limitWarning :
+          '资料仅保存在当前浏览器的扩展中。卸载或换电脑前请点击「保存」备份 HTML。')));
+  };
+
+  async function start() {
+    Zen.inbox = true;
+    if (apple) {
+      const original = N.header;
+      N.header = doc => {
+        const header = original(doc);
+        header.prepend(el('p', { class: 'extension-warning' }, limitWarning));
+        return header;
+      };
+    }
+    Zen.setTheme(Zen.currentTheme());
+    const tab = await webext.tabs.getCurrent();
+    Zen.state.ws = Zen.validateWorkspace(await readWorkspace() || {
+      zenoffice: 1, id: Zen.uid('inbox'), title: '浏览器收件箱', docs: [],
+    });
+    Zen.history.reset();
+    Zen.restoreSession();
+    Zen.render();
+    webext.runtime.onMessage.addListener((msg, sender, respond) => {
+      if (msg?.type !== 'open-inbox' || sender.id !== webext.runtime.id) return;
+      respond(tab.id);
+      if (msg.error) Zen.toast(msg.error);
+      drain();
+    });
+    if (location.search === '?storage=failed') Zen.toast(storeError);
+    await drain();
+  }
+  const unavailable = message => document.getElementById('app').replaceChildren(
+    el('div', { class: 'empty-editor' }, el('h2', null, '浏览器收件箱'), el('p', null, message),
+      el('button', { class: 'btn primary', onclick: () => location.reload() }, '重新打开')));
+  // Avoid overwriting a workspace if the user duplicates the editor tab.
+  navigator.locks.request('woodbox-writer', { ifAvailable: true }, async lock => {
+    if (!lock) {
+      await webext.runtime.sendMessage({ type: 'open-inbox' }).catch(() => {});
+      unavailable('收件箱在另一个标签页中打开。请回到该标签页，或关闭它后重试。');
+      return;
+    }
+    await start();
+    await new Promise(resolve => addEventListener('pagehide', resolve, { once: true }));
+  }).catch(() => unavailable('无法打开本机收件箱，请检查浏览器存储设置。'));
+})();

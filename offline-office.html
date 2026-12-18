@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fZciTyiiadzARPyz7qYXxObiLIXnRg7OJyX9Yg0NsDs='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-elxg/zLv3RpA84R6fxgusBgiIWSDVa9qVivuiLUPO9g='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -203,6 +203,11 @@ SOFTWARE.
           "id": "b-6",
           "kind": "number",
           "text": "从左侧的 Notion 目录、笔记本或标签找资料。想逐份核对，可以下载迁移报告。"
+        },
+        {
+          "id": "b-clip",
+          "kind": "p",
+          "text": "还在用网页版笔记？点左侧「浏览器扩展」安装搬家助手。打开一篇笔记，点工具栏的小木箱就能迁入本机收件箱。"
         },
         {
           "id": "b-7",
@@ -1465,6 +1470,46 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .notion-db { padding: 8px 12px; }
   .notion-db-count { margin-left: 0; }
 }
+.library-nav .move-in { margin-bottom: 4px; }
+.library-nav .move-in + .nav-item { flex: none; margin-bottom: 9px; }
+.extensions {
+  margin: auto; width: min(570px, 94vw); padding: 25px 27px; max-height: 92dvh; overflow-y: auto;
+  color: var(--ink); background: var(--paper); border-radius: 18px; border: 1px solid var(--line);
+  font-size: 14px; box-shadow: var(--shadow); line-height: 1.65; scrollbar-width: thin;
+}
+.extensions::backdrop { background: var(--veil); }
+.extensions header, .extension-download, .extension-tabs, .extension-address { display: flex; align-items: center; gap: 12px; }
+.extensions header .btn { margin-left: auto; align-self: start; }
+.extensions h2 { font-size: 21px; color: var(--brand); }
+.extensions header p, .extensions small, .extensions footer, .extension-address .btn { color: var(--ink-2); font-size: 13px; }
+.extensions a, .note-clip-info a { color: var(--accent); text-underline-offset: 3px; }
+.extension-lead { margin: 14px 0; }
+.extension-tabs { padding: 4px; gap: 4px; background: var(--nav); border-radius: 10px; }
+.extension-tabs button { flex: 1; border-radius: 7px; padding: 5px 0; font-weight: 600; color: var(--ink-2); }
+.extension-tabs button:hover { background: var(--hover); }
+.extension-tabs button[aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 4px #46251924; }
+.extension-download { flex-wrap: wrap; margin: 18px 0 14px; }
+.extension-download .btn { text-decoration: none; padding: 9px 15px; font-size: 14px; }
+.extension-address { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 3px 4px 3px 12px; margin-top: 7px; justify-content: space-between; flex-wrap: wrap; gap: 3px; }
+.extension-address code { font: 13px var(--mono); user-select: all; }
+.extensions ol { padding-left: 21px; }
+.extensions li + li { margin-top: 9px; }
+.extensions li::marker { color: var(--accent); font-weight: 700; }
+.extensions footer { padding-top: 14px; margin-top: 18px; border-top: 1px solid var(--line); }
+.extensions footer p { margin-top: 6px; }
+.extension-warning { color: var(--warning); background: var(--nav); border-radius: 9px; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
+.note-clip-info { font-size: 12px; color: var(--ink-2); margin-top: 7px; }
+.note-clip-info.warning { color: var(--warning); }
+@media (max-width: 520px) {
+  .extensions { padding: 18px 15px; }
+  .extensions header { gap: 8px; }
+  .extensions header .btn { padding: 3px 7px; }
+  .extensions h2 { font-size: 18px; }
+  .extension-download { gap: 5px; }
+  .extension-download .btn { width: 100%; justify-content: center; }
+}
+
+.extensions [hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -3194,7 +3239,8 @@ window.addEventListener('beforeunload', e => {
         el('span', null, hint), buttons));
       if (mode === 'notion') body.append(el('p', { class: 'notion-tip' }, '导出的公式和关联按现有值保留。若有多个分卷，请一起选择。'));
       else if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
-      foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
+      foot.replaceChildren(el('small', null, '确认后才写入工作区，原文件不变。'),
+        button(Zen.inbox ? '从网页迁移' : '安装浏览器扩展', () => { close(); Zen.openExtensions(); }));
     }
     async function scan(items) {
       if (scanning) return;
@@ -3413,6 +3459,7 @@ window.addEventListener('beforeunload', e => {
   icons.book = () => svg('M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 1 0 0 4h12v-4M9 3v14');
   icons.tag = () => Zen.svg('<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>');
   icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
+  icons.extension = () => svg('M3 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 1 0 6v5h-5a3 3 0 1 0-6 0H3v-5a3 3 0 1 0 0-6Z');
   icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
   icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
@@ -3603,7 +3650,7 @@ window.addEventListener('beforeunload', e => {
     const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
     migrate.classList.add('move-in');
     migrate.append(svg('m9 6 6 6-6 6'));
-    nav.append(migrate);
+    nav.append(migrate, item(Zen.inbox ? '从网页迁移' : '浏览器扩展', 'extension', () => Zen.openExtensions()));
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
@@ -3644,7 +3691,7 @@ window.addEventListener('beforeunload', e => {
     nav.append(tree, el('div', { class: 'nav-foot' },
       item('版本历史', 'history', Zen.showVersions),
       el('div', { class: 'profile' }, el('span', { class: 'profile-icon' }, icons.local()),
-        el('div', null, title, el('small', null, '本地工作区')), theme)));
+        el('div', null, title, el('small', null, Zen.inbox ? '扩展本地收件箱' : '本地工作区')), theme)));
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
@@ -4466,6 +4513,14 @@ window.addEventListener('beforeunload', e => {
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (n.clip && typeof n.clip === 'object') {
+      const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
+      header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
+        n.clip.selection ? '网页迁移 · 仅所选文字' : '网页迁移 · 仅含已加载内容',
+        missing ? ' · ' + missing + ' 项资源未保存，请回原页面核对' : '',
+        n.notion && typeof n.sourceUrl === 'string' && /^https:\/\//i.test(n.sourceUrl) ?
+          el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, '　原文 ↗') : null));
+    }
     if (n.tags.length) header.append(el('div', { class: 'note-tags' }, n.tags.map(tag =>
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {
@@ -5055,6 +5110,75 @@ window.addEventListener('beforeunload', e => {
       if (file) action('下载 ' + file.name, Zen.svg('<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'), () => Zen.notes.download(file));
     }
     if (cell.notionPage) action('打开详情 ' + cell.v, Zen.svg('<path d="M9 5h10v10m0-10L6 18"/>'), () => T.open(cell.notionPage));
+  };
+})();
+
+/* ==== src/39-extensions.js ==== */
+/* Public installation guide. No remote request until the visitor follows a link. */
+(function () {
+  const el = Zen.el;
+  const version = '1.0.0';
+  const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
+  const link = (href, label, cls) => el('a', {
+    href, class: cls, target: '_blank', rel: 'noopener noreferrer',
+  }, label);
+  Zen.extensionPanel = (title, subtitle) => {
+    const dlg = el('dialog', { class: 'extensions', 'aria-labelledby': 'extension-heading' });
+    const close = el('button', { class: 'btn subtle', 'aria-label': '关闭', onclick: () => dlg.close() }, '✕');
+    dlg.append(el('header', null, Zen.icons.box(), el('div', null,
+      el('h2', { id: 'extension-heading' }, title), el('p', null, subtitle)), close));
+    dlg.onclose = () => dlg.remove();
+    dlg.onkeydown = e => e.stopPropagation();
+    document.body.append(dlg);
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    return dlg;
+  };
+
+  Zen.openExtensions = () => {
+    if (document.querySelector('dialog[open]')) return;
+    const dlg = Zen.extensionPanel('小木箱搬家助手', '单篇一键搬入，也可以一次收下多个标签页。');
+    const ua = navigator.userAgent;
+    const tabs = el('div', { class: 'extension-tabs', role: 'group', 'aria-label': '选择浏览器' });
+    const guide = el('section', { class: 'extension-guide' });
+    function show(browser) {
+      for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.textContent === browser));
+      const apple = browser === 'Safari';
+      const file = 'xiaomuxiang-' + (apple ? 'safari' : 'chromium') + '-' + version + '.zip';
+      const download = link(downloads + file, [Zen.icons.export(), '下载 ' + browser + ' 扩展'], 'btn primary');
+      download.download = file;
+      const row = el('div', { class: 'extension-download' }, download,
+        el('small', null, 'v' + version + ' · ZIP · ' + (apple ? 'macOS 临时安装' : '桌面版手动安装')));
+      const steps = el('ol');
+      guide.replaceChildren(row, steps);
+      if (apple) {
+        steps.append(el('li', null, '在 Mac 上打开 Safari 设置，在「高级」里开启「显示网页开发者功能」。'),
+          el('li', null, '在「开发者」里选「添加临时扩展」，选择下载的 ZIP 或解压后的文件夹，按提示确认。'),
+          el('li', null, '在「扩展」中启用小木箱。打开笔记，点击工具栏图标并允许访问当前页面。'));
+        guide.append(el('p', { class: 'extension-warning' },
+          '退出 Safari 或满 24 小时后，临时扩展会移除。请先点「保存」备份 HTML。长期安装和 iPhone、iPad 需要签名应用，当前未上架。 ',
+          link('https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension', 'Apple 说明 ↗')));
+      } else {
+        const url = browser.toLowerCase() + '://extensions';
+        const copy = el('button', { class: 'btn subtle', onclick: async () => {
+          try { await navigator.clipboard.writeText(url); copy.textContent = '已复制'; }
+          catch { copy.textContent = '请手动复制'; }
+        } }, '复制地址');
+        steps.append(el('li', null, '解压 ZIP，保留整个文件夹。复制下方地址，在 ' + browser + ' 地址栏打开。',
+          el('div', { class: 'extension-address' }, el('code', null, url), copy)),
+        el('li', null, '开启「开发者模式」，点「加载已解压的扩展程序」，选择含 manifest.json 的文件夹。'),
+        el('li', null, '在工具栏的扩展菜单里固定小木箱。打开笔记，点击小木箱图标。'));
+      }
+    }
+    for (const name of ['Chrome', 'Edge', 'Safari']) {
+      tabs.append(el('button', { onclick: () => show(name) }, name));
+    }
+    show(/Edg\//.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrome|Chromium|CriOS/.test(ua) ? 'Safari' : 'Chrome');
+    dlg.append(el('p', { class: 'extension-lead' }, '支持 Evernote、Notion 和有道云笔记。笔记在扩展的本地收件箱打开，无需上传到本站。'),
+      tabs, guide,
+      el('footer', null, el('b', null, '搬迁范围'), '　仅限已加载的正文和可读取的附件。多篇可在扩展里点「从网页迁移」。整本笔记、未展开的子页面和完整数据库请用「批量迁移」。',
+        el('p', null, '收件箱与本站分开保存。要合并资料，先在扩展中「保存」，再在原工作区「导入文件 → 追加文档」。 ',
+          link('https://github.com/zhihanhe/offline-office/blob/main/docs/extensions.md', '使用说明与源码 ↗'))));
   };
 })();
 
@@ -15567,6 +15691,7 @@ const __changes = Zen.restoreSession();
 Zen.render();
 Zen.setStatus('');
 Zen.announceChanges(__changes);
+if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();
 </script>
 </body>
 </html>

@@ -10,6 +10,7 @@
   icons.book = () => svg('M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 1 0 0 4h12v-4M9 3v14');
   icons.tag = () => Zen.svg('<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>');
   icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
+  icons.extension = () => svg('M3 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 1 0 6v5h-5a3 3 0 1 0-6 0H3v-5a3 3 0 1 0 0-6Z');
   icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
   icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
@@ -200,7 +201,7 @@
     const migrate = item('批量迁移', 'migrate', () => Zen.openMigration());
     migrate.classList.add('move-in');
     migrate.append(svg('m9 6 6 6-6 6'));
-    nav.append(migrate);
+    nav.append(migrate, item(Zen.inbox ? '从网页迁移' : '浏览器扩展', 'extension', () => Zen.openExtensions()));
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
       item('模板库', 'grid', Zen.templateGallery));
     const notionDocs = ws.docs.filter(d => d.note?.notion);
@@ -241,7 +242,7 @@
     nav.append(tree, el('div', { class: 'nav-foot' },
       item('版本历史', 'history', Zen.showVersions),
       el('div', { class: 'profile' }, el('span', { class: 'profile-icon' }, icons.local()),
-        el('div', null, title, el('small', null, '本地工作区')), theme)));
+        el('div', null, title, el('small', null, Zen.inbox ? '扩展本地收件箱' : '本地工作区')), theme)));
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });

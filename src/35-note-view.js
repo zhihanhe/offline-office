@@ -28,6 +28,14 @@
       el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
     if (n.notion) Zen.notion.header(header, doc);
     else header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (n.clip && typeof n.clip === 'object') {
+      const missing = Number.isSafeInteger(n.clip.missing) && n.clip.missing > 0 ? n.clip.missing : 0;
+      header.append(el('div', { class: 'note-clip-info' + (missing ? ' warning' : '') },
+        n.clip.selection ? '网页迁移 · 仅所选文字' : '网页迁移 · 仅含已加载内容',
+        missing ? ' · ' + missing + ' 项资源未保存，请回原页面核对' : '',
+        n.notion && typeof n.sourceUrl === 'string' && /^https:\/\//i.test(n.sourceUrl) ?
+          el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, '　原文 ↗') : null));
+    }
     if (n.tags.length) header.append(el('div', { class: 'note-tags' }, n.tags.map(tag =>
       el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
     if (n.attachments.length) {

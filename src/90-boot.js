@@ -7,3 +7,4 @@ const __changes = Zen.restoreSession();
 Zen.render();
 Zen.setStatus('');
 Zen.announceChanges(__changes);
+if (new URLSearchParams(location.search).get('extensions') === '1') Zen.openExtensions();

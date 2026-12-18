@@ -2,7 +2,7 @@
 
 把散落各处的资料收在一起，装进一个能随身带走的 HTML 文件。
 
-**[直接打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)** · [下载离线版](https://xiaomuxiang.zhihanhe007.chatgpt.site/download) · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [迁移笔记](#迁移笔记) · [迁移 Notion](#迁移-notion) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
+**[直接打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)** · [安装浏览器扩展](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [下载离线版](https://xiaomuxiang.zhihanhe007.chatgpt.site/download) · [从旧版升级](#从旧版升级) · [批量迁移](#从本地迁移资料) · [迁移笔记](#迁移笔记) · [迁移 Notion](#迁移-notion) · [配置 S3](docs/s3.md) · [MIT 许可证](LICENSE)
 
 ![小木箱的三栏工作区和使用指南](docs/screenshots/home.png)
 
@@ -53,6 +53,14 @@
 来源文件夹是保存下来的相对路径，按完整目录分组。工作区会记录来源文件名和可用的指纹，普通文件按原始字节的 SHA-256 查重，笔记则按每篇的标题、正文、元数据和附件计算指纹。编辑导入结果不会改变这个指纹。浏览器没有 Web Crypto 时请手动核对。报告和工作区可能透露文件名与目录结构，请谨慎分享。
 
 迁移时只读入选中的本地文件，不连接原平台账号。批量迁移会跳过完整的 HTML 和 JSON 工作区，需要按上面的升级步骤单独导入。建议把大批含图片或 PDF 的资料分成几批处理并及时保存。
+
+## 在网页上一键迁移
+
+[安装小木箱搬家助手](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) 后，在 Evernote、Notion 或有道云笔记网页版打开一篇笔记，点击工具栏的小木箱，笔记就会在扩展内的本机收件箱打开。一次搬多篇时，在同一个窗口分别打开笔记，再在收件箱点「从网页迁移」并选平台。
+
+支持桌面版 Chrome、Edge 和 Mac 上的 Safari 临时安装。扩展按网页已经加载的内容迁移，可保留识别出的笔记本、标签、页面路径、表格和部分附件。需要整个资料库和完整附件时请用下方的导出包迁移。
+
+**重要资料请点「保存」备份 HTML。** 公开站点与扩展的本机收件箱各自存储。退出 Safari 或满 24 小时后临时扩展会移除。详见[下载、安装和隐私说明](docs/extensions.md)。
 
 ## 迁移笔记
 
@@ -143,6 +151,10 @@ node tests/test-migration.cjs
 # 笔记测试用 Python 3 标准库生成本地导出包和附件
 node tests/test-notes.cjs
 node tests/test-notion.cjs
+# 构建两套浏览器扩展，再在 Chrome for Testing 中验证工具栏
+python3 extension/build.py
+node tests/test-extension.cjs
+node tests/test-extension.cjs --batch
 # 另需 Python 3 生成外部 XLSX 样例，并指定本机 Chrome 或 Chromium 的可执行路径
 CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ```

@@ -60,7 +60,8 @@
         el('span', null, hint), buttons));
       if (mode === 'notion') body.append(el('p', { class: 'notion-tip' }, '导出的公式和关联按现有值保留。若有多个分卷，请一起选择。'));
       else if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
-      foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
+      foot.replaceChildren(el('small', null, '确认后才写入工作区，原文件不变。'),
+        button(Zen.inbox ? '从网页迁移' : '安装浏览器扩展', () => { close(); Zen.openExtensions(); }));
     }
     async function scan(items) {
       if (scanning) return;

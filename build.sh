@@ -27,6 +27,7 @@ src/35-note-view.js
 src/36-notion.js
 src/37-notion-content.js
 src/38-notion-view.js
+src/39-extensions.js
 src/40-slides.js
 src/41-slides-extras.js
 src/42-slides-paint.js
@@ -71,6 +72,7 @@ src/90-boot.js
   cat src/13-library.css
   cat src/14-notes.css
   cat src/15-notion.css
+  cat src/16-extensions.css
   printf '</style>\n'
   printf '</head>\n<body>\n<div id="app"></div>\n<script>\n'
   for f in $JS_FILES; do

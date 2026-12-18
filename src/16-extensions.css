@@ -1,0 +1,40 @@
+.library-nav .move-in { margin-bottom: 4px; }
+.library-nav .move-in + .nav-item { flex: none; margin-bottom: 9px; }
+.extensions {
+  margin: auto; width: min(570px, 94vw); padding: 25px 27px; max-height: 92dvh; overflow-y: auto;
+  color: var(--ink); background: var(--paper); border-radius: 18px; border: 1px solid var(--line);
+  font-size: 14px; box-shadow: var(--shadow); line-height: 1.65; scrollbar-width: thin;
+}
+.extensions::backdrop { background: var(--veil); }
+.extensions header, .extension-download, .extension-tabs, .extension-address { display: flex; align-items: center; gap: 12px; }
+.extensions header .btn { margin-left: auto; align-self: start; }
+.extensions h2 { font-size: 21px; color: var(--brand); }
+.extensions header p, .extensions small, .extensions footer, .extension-address .btn { color: var(--ink-2); font-size: 13px; }
+.extensions a, .note-clip-info a { color: var(--accent); text-underline-offset: 3px; }
+.extension-lead { margin: 14px 0; }
+.extension-tabs { padding: 4px; gap: 4px; background: var(--nav); border-radius: 10px; }
+.extension-tabs button { flex: 1; border-radius: 7px; padding: 5px 0; font-weight: 600; color: var(--ink-2); }
+.extension-tabs button:hover { background: var(--hover); }
+.extension-tabs button[aria-pressed=true] { color: var(--accent); background: var(--panel); box-shadow: 0 1px 4px #46251924; }
+.extension-download { flex-wrap: wrap; margin: 18px 0 14px; }
+.extension-download .btn { text-decoration: none; padding: 9px 15px; font-size: 14px; }
+.extension-address { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 3px 4px 3px 12px; margin-top: 7px; justify-content: space-between; flex-wrap: wrap; gap: 3px; }
+.extension-address code { font: 13px var(--mono); user-select: all; }
+.extensions ol { padding-left: 21px; }
+.extensions li + li { margin-top: 9px; }
+.extensions li::marker { color: var(--accent); font-weight: 700; }
+.extensions footer { padding-top: 14px; margin-top: 18px; border-top: 1px solid var(--line); }
+.extensions footer p { margin-top: 6px; }
+.extension-warning { color: var(--warning); background: var(--nav); border-radius: 9px; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
+.note-clip-info { font-size: 12px; color: var(--ink-2); margin-top: 7px; }
+.note-clip-info.warning { color: var(--warning); }
+@media (max-width: 520px) {
+  .extensions { padding: 18px 15px; }
+  .extensions header { gap: 8px; }
+  .extensions header .btn { padding: 3px 7px; }
+  .extensions h2 { font-size: 18px; }
+  .extension-download { gap: 5px; }
+  .extension-download .btn { width: 100%; justify-content: center; }
+}
+
+.extensions [hidden] { display: none; }
