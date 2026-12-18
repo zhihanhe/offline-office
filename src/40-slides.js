@@ -348,7 +348,12 @@
       S.scale = Math.max(0.05, Math.min((r.width - 48) / STAGE_W, (r.height - 48) / STAGE_H));
       stage.style.transform = 'scale(' + S.scale + ')';
     }
-    new ResizeObserver(fit).observe(stageWrap);
+    const observer = new ResizeObserver(fit);
+    observer.observe(stageWrap);
+    Zen.editorCleanup = () => {
+      observer.disconnect();
+      document.removeEventListener('keydown', onKey);
+    };
 
     /* ----- rail ----- */
     function renderRail() {
@@ -691,7 +696,7 @@
     /* ----- clipboard + keyboard ----- */
     let clipboard = null;
     function onKey(e) {
-      if (Zen.currentDoc() !== doc) return;
+      if (Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.target.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (document.querySelector('.palette') || document.querySelector('.overlay')) return;
@@ -744,8 +749,6 @@
       } else if (e.key === 'PageDown' && S.cur < doc.slides.length - 1) { S.cur++; S.sel.clear(); renderAll(); e.preventDefault(); }
       else if (e.key === 'PageUp' && S.cur > 0) { S.cur--; S.sel.clear(); renderAll(); e.preventDefault(); }
     }
-    if (Zen.__slidesKey) document.removeEventListener('keydown', Zen.__slidesKey);
-    Zen.__slidesKey = onKey;
     document.addEventListener('keydown', onKey);
 
     function duplicateSel() {

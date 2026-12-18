@@ -11,6 +11,9 @@
 
   const EXT_ACCEPT = '.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
+  const blockValid = b => record(b) &&
+    (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&
+    (b.kind !== 'table' || (Array.isArray(b.rows) && b.rows.every(Array.isArray)));
   Zen.validateWorkspace = function (ws) {
     if (!record(ws) || !Array.isArray(ws.docs)) throw new Error('工作区缺少 docs 数组。');
     if (ws.title != null && typeof ws.title !== 'string') throw new Error('工作区标题无效。');
@@ -22,13 +25,13 @@
     const ids = new Set();
     for (const d of ws.docs) {
       if (!record(d) || !(
-        (d.type === 'doc' && Array.isArray(d.blocks) && d.blocks.every(record)) ||
+        (d.type === 'doc' && Array.isArray(d.blocks) && d.blocks.every(blockValid)) ||
         (d.type === 'slides' && Array.isArray(d.slides) && d.slides.length &&
           d.slides.every(s => record(s) && Array.isArray(s.elements) && s.elements.every(record))) ||
         (d.type === 'sheet' && Array.isArray(d.sheets) && d.sheets.length &&
           d.sheets.every(t => record(t) && record(t.cells))) ||
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
-          (!d.annotations || Array.isArray(d.annotations)))
+          (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
@@ -38,7 +41,7 @@
     return ws;
   };
 
-  Zen.parseFile = async function (file) {
+  Zen.parseFile = async function (file, sourcePath = file.name) {
     const ext = file.name.split('.').pop().toLowerCase();
     const bytes = new Uint8Array(await file.arrayBuffer());
     const name = file.name.replace(/\.[^.]+$/, '');
@@ -63,6 +66,10 @@
     } else throw new Error('暂不支持 .' + ext + ' 文件。');
     Zen.validateWorkspace({ docs: [doc] });
     doc.id = Zen.uid('d');
+    const sha256 = globalThis.crypto?.subtle
+      ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
+      : null;
+    doc.importSource = { path: sourcePath, sha256 };
     return { doc, report };
   };
 
@@ -105,7 +112,7 @@
     if (report?.notes?.length) {
       Zen.dialog({ title: '已导入「' + doc.name + '」', body: el('div', null,
         el('p', null, '以下内容可能与原文件有差异：'),
-        el('ul', { style: { paddingLeft: '20px', lineHeight: '1.7' } }, report.notes.map(n => el('li', null, n)))) });
+        el('ul', { style: { paddingLeft: '20px', lineHeight: '1.7' } }, report.notes.map(n => el('li', null, Zen.importNote(n))))) });
     } else Zen.toast('已导入 ' + doc.name);
   };
 
@@ -120,29 +127,30 @@
     } finally { Zen.setStatus(''); }
   };
   Zen.importDialog = async function (accept = EXT_ACCEPT) {
-    const file = await Zen.pickFile(accept);
-    if (file) await Zen.importFile(file);
+    const files = await Zen.pickFiles({ accept, multiple: accept === EXT_ACCEPT });
+    if (files.length === 1) await Zen.importFile(files[0]);
+    if (files.length > 1) Zen.openMigration(files);
   };
-  window.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-  window.addEventListener('drop', async e => {
-    if (!e.dataTransfer?.files.length) return;
-    e.preventDefault();
-    if (document.querySelector('dialog[open]')) return;
-    for (const file of [...e.dataTransfer.files]) await Zen.importFile(file);
-  });
 
   Zen.icons.cloud = () => Zen.svg('<path d="M7 19h10a5 5 0 0 0 .5-10A7 7 0 0 0 4 10a4.5 4.5 0 0 0 3 9Z"/>');
   Zen.icons.history = () => Zen.svg('<path d="M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5M12 7v5l3 2"/>');
   Zen.icons.local = () => Zen.svg('<path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z"/><path d="m8.6 11.5 2.2 2.3 4.9-5"/>');
-  const logo = () => Zen.svg('<g stroke="none"><path fill="#12389c" d="M0 7 12 0l12 7v10l-12 7L0 17z"/><path fill="#3867f7" d="M0 7 12 0l6 3.5L6 10.6v10L0 17z"/><path fill="#7caaff" d="M6 10.6 18 3.5 24 7l-12 7z"/><path fill="#2554e6" d="M12 14 24 7v10l-12 7z"/></g>');
-
   Zen.renderTopbar = function (root) {
     const doc = Zen.currentDoc();
     const bar = el('div', { class: 'topbar' + (doc ? ' editing' : '') });
     const btn = (title, fn, ...children) => el('button', { class: 'btn subtle', title, 'aria-label': title, onclick: fn }, ...children);
-    bar.append(el('button', { class: 'logo', onclick: Zen.goHome, title: '全部文件' }, logo(), el('span', null, 'Offline Office')));
+    const focus = btn('专注编辑', Zen.library.toggleFocus, Zen.svg('<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>'));
+    focus.classList.add('focus-toggle');
+    const focused = document.getElementById('app').classList.contains('focused');
+    focus.setAttribute('aria-pressed', focused);
+    if (focused) {
+      focus.title = '展开文件列表';
+      focus.setAttribute('aria-label', focus.title);
+    }
+    const back = btn('返回列表', Zen.library.showList, Zen.icons.back());
+    back.classList.add('back-list');
+    bar.append(back, focus);
     if (doc) {
-      bar.append(btn('全部文件', Zen.goHome, Zen.icons.back()));
       const nm = el('span', {
         class: 'doc-name', contenteditable: 'plaintext-only', spellcheck: 'false',
         onblur: () => {
@@ -152,7 +160,10 @@
         },
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } },
       }, doc.name);
-      bar.append(nm);
+      const favorite = btn(doc.favorite ? '取消收藏' : '加入收藏', () => Zen.library.toggleStar(doc), Zen.icons.star());
+      favorite.classList.add('favorite');
+      favorite.setAttribute('aria-pressed', !!doc.favorite);
+      bar.append(nm, favorite);
     } else {
       bar.append(el('span', { class: 'local-label', title: '编辑和保存只在本机完成' }, Zen.icons.local(), '本地工作区'));
     }
@@ -161,12 +172,9 @@
     const redo = btn('重做', Zen.redo, Zen.svg('<path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/>'));
     undo.dataset.act = 'undo'; redo.dataset.act = 'redo';
     undo.disabled = !Zen.canUndo(); redo.disabled = !Zen.canRedo();
-    bar.append(el('span', { class: 'spacer' }), el('span', { class: 'status' }, Zen.state.saveStatus),
+    bar.append(el('span', { class: 'spacer' }), el('span', { class: 'status', title: Zen.state.saveStatus }, Zen.state.saveStatus),
       el('span', { class: 'view-actions' }), undo, redo,
       btn('命令面板 (' + Zen.keyLabel('mod+k') + ')', () => Zen.openPalette(), Zen.svg('<path d="m4 5 7 7-7 7m9-1h7"/>')));
-    const theme = btn('切换外观', Zen.toggleTheme, Zen.currentTheme() === 'dark' ? '☀' : '☾');
-    theme.dataset.act = 'theme';
-    bar.append(theme);
     const menu = (label, items) => {
       const anchor = el('button', { class: 'btn', 'data-menu-btn': '1' }, label, Zen.icons.down());
       anchor.onclick = () => Zen.showMenu(anchor, items);
@@ -174,6 +182,7 @@
     };
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
     menu('工具', [
+      { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
       { label: '版本历史', icon: 'history', onclick: Zen.showVersions },
       { label: '保存版本快照', onclick: () => Zen.saveVersion() },

@@ -1,33 +1,101 @@
-/* Local workspace. All drawings are inline so this view also works on file://. */
+/* Persistent library, search results and an editable document pane. */
 (function () {
   const el = Zen.el;
   const icons = Zen.icons;
-  icons.import = () => Zen.svg('<path d="M12 15V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>');
+  const svg = path => Zen.svg('<path d="' + path + '"/>');
+  icons.import = () => svg('M12 15V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5');
   icons.grid = () => Zen.svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>');
   icons.search = () => Zen.svg('<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>');
-  const types = [
-    ['doc', '新建文档', 'DOCX'], ['sheet', '新建表格', 'XLSX'],
-    ['slides', '新建演示', 'PPTX'], ['pdf', '打开 PDF', 'PDF'],
-  ];
-  function art(type) {
-    const graphic = {
-      doc: '<path d="M42 32h17" stroke-width="6"/><path d="M41 45h32M41 54h32M41 63h22" stroke-width="3"/>',
-      sheet: '<rect x="40" y="30" width="35" height="36" rx="2" stroke-width="2.5"/><path d="M41 35h33" stroke-width="9"/><path d="M40 48h35M40 57h35M51 40v26M63 40v26"/>',
-      slides: '<path d="M59 31a17 17 0 1 0 17 17H59z" fill="currentColor" stroke="none"/><path d="M64 27a17 17 0 0 1 17 17H64z" fill="currentColor" opacity=".55" stroke="none"/>',
-      pdf: '<path d="M49 72c6-7 13-24 13-34 0-13-11-10-6 4 5 13 16 22 22 19 7-4-3-9-17-6-14 3-24 11-21 15 2 3 6 5 9 2Z" stroke-width="3.5"/>',
-    };
-    const svg = Zen.svg('<g stroke="none" fill="currentColor">' +
-      '<rect x="13" y="23" width="57" height="71" rx="8" opacity=".23" transform="rotate(-14 42 58)"/>' +
-      '<rect x="21" y="16" width="57" height="71" rx="8" opacity=".5" transform="rotate(-5 49 51)"/></g>' +
-      '<g transform="rotate(9 58 45)"><path fill="white" stroke="none" d="M30 78V16q0-7 7-7h32l17 17v52q0 7-7 7H37q-7 0-7-7Z"/>' +
-      '<path d="M69 9v12q0 5 5 5h12z" stroke="none" fill="currentColor" opacity=".32"/>' + graphic[type] + '</g>');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('aria-hidden', 'true');
-    return svg;
+  icons.folder = () => svg('M3 5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18');
+  icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
+  icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
+  icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
+  icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
+  icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
+  const logo = () => Zen.svg('<g stroke="none"><path fill="#167747" d="M3 4Q3 2 5 2h15v16H3z"/><path fill="#65c282" d="M6 6 21 2v17L6 23z"/><path fill="#00a456" d="M3 4 16 8v15L3 19z"/><path fill="#fff" d="m6 9 7 2v1.6l-7-2zm0 4 5 1.4V16l-5-1.4z"/></g>');
+  const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
+  const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
+  const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
+  const folderOf = doc => pathOf(doc).split('/').slice(0, -1).join('/');
+  const isStar = doc => doc.favorite === true;
+  const state = { filter: 'all', query: '', sort: 'default', reading: false, focus: false };
+  const byName = new Intl.Collator('zh-CN', { numeric: true });
+  function matches(doc) {
+    const f = state.filter;
+    if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
+    return (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(state.query.trim().toLowerCase());
   }
-
+  function filtered() {
+    const docs = Zen.state.ws.docs.filter(matches);
+    if (state.sort === 'name') docs.sort((a, b) => byName.compare(a.name, b.name));
+    if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
+    return docs;
+  }
+  function select(filter) {
+    state.filter = filter;
+    state.query = '';
+    state.focus = state.reading = false;
+    Zen.state.view = { name: 'home' };
+    Zen.render();
+    Zen.saveSession();
+  }
+  function snippet(doc) {
+    const folder = folderOf(doc);
+    if (folder) return folder;
+    switch (doc.type) {
+      case 'doc': return doc.blocks.find(b => b.kind === 'p' && b.text)?.text || doc.blocks.find(b => b.text)?.text || '空白文档';
+      case 'sheet': {
+        const sample = [], sheet = doc.sheets[0];
+        for (const key in sheet.cells) {
+          sample.push(sheet.cells[key]?.v);
+          if (sample.length === 6) break;
+        }
+        return sample.join(' · ') || sheet.name;
+      }
+      case 'slides': return doc.slides[0].elements.filter(e => e.kind === 'text').map(e => e.text).join(' · ') || '空白幻灯片';
+      default: return pathOf(doc) || 'PDF 阅读与批注';
+    }
+  }
+  function meta(doc) {
+    if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
+    if (doc.type === 'sheet') return doc.sheets.length + ' 个工作表';
+    if (doc.type === 'slides') return doc.slides.length + ' 张幻灯片';
+    return Math.ceil(doc.data.length * 3 / 4096) + ' KB';
+  }
+  function toggleStar(doc) {
+    if (isStar(doc)) delete doc.favorite;
+    else doc.favorite = true;
+    Zen.markDirty();
+    Zen.render();
+  }
+  Zen.library = {
+    refresh() {},
+    scroll() { return {}; },
+    reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
+    reveal(id) {
+      const doc = Zen.state.ws.docs.find(d => d.id === id);
+      if (doc && !matches(doc)) this.reset();
+      state.reading = true;
+    },
+    toggleFocus() {
+      state.focus = !state.focus;
+      document.getElementById('app').classList.toggle('focused', state.focus);
+      const btn = document.querySelector('.focus-toggle');
+      btn.title = state.focus ? '展开文件列表' : '专注编辑';
+      btn.setAttribute('aria-pressed', state.focus);
+      btn.setAttribute('aria-label', btn.title);
+    },
+    toggleStar,
+    showList() {
+      if (state.focus) Zen.library.toggleFocus();
+      state.reading = false;
+      document.getElementById('app').classList.remove('reading', 'nav-open');
+    },
+  };
   function actions(ws, doc, button) {
     Zen.showMenu(button, [
+      { label: isStar(doc) ? '取消收藏' : '加入收藏', icon: 'star', onclick: () => toggleStar(doc) },
       { label: '重命名', onclick: () => {
         const inp = el('input', { class: 'rename', value: doc.name });
         Zen.dialog({ title: '重命名', body: inp, actions: [
@@ -62,12 +130,93 @@
       Object.assign(menu.style, { top: 'auto', bottom: '100%' });
   }
 
-  Zen.renderHome = function (root) {
+
+  function chooseNew(anchor) {
+    Zen.showMenu(anchor, [
+      { icon: 'doc', label: '新建文档', onclick: () => Zen.createDoc('doc') },
+      { icon: 'sheet', label: '新建表格', onclick: () => Zen.createDoc('sheet') },
+      { icon: 'slides', label: '新建演示', onclick: () => Zen.createDoc('slides') },
+      { icon: 'pdf', label: '打开 PDF', onclick: () => Zen.importDialog('.pdf') }, 'sep',
+      { icon: 'grid', label: '从模板新建', onclick: Zen.templateGallery },
+    ], { left: true });
+  }
+  const newButton = () => el('button', { class: 'btn primary create', 'data-menu-btn': '1', onclick: e => chooseNew(e.currentTarget) },
+    icons.plus(), '新建', icons.down());
+
+  Zen.renderLibrary = function (app, previous) {
     const ws = Zen.state.ws;
-    const home = el('div', { class: 'home' });
-    if (ws.__loadError) home.append(el('p', { class: 'notice' }, '无法读取内嵌数据，已打开空工作区。请勿覆盖原文件。', ws.__loadError));
-    if (ws.__autosave) home.append(el('div', { class: 'notice' },
-      el('span', null, '发现不同的浏览器备份 · ' + new Date(ws.__autosave.t).toLocaleString()),
+    const docs = filtered();
+    let current = Zen.currentDoc();
+    if (!current || !matches(current)) current = docs[0];
+    Zen.state.view = current ? { name: 'doc', id: current.id } : { name: 'home' };
+    if (!current) state.reading = state.focus = false;
+    app.className = 'workspace' + (state.reading ? ' reading' : '') + (state.focus ? ' focused' : '');
+    const nav = el('nav', { class: 'library-nav', 'aria-label': '工作区' });
+    const library = el('section', { class: 'library-list', 'aria-label': '文件列表' });
+    const editor = el('section', { class: 'editor-pane' });
+    const dismiss = () => app.classList.remove('nav-open');
+    app.append(nav, el('button', { class: 'nav-dim', 'aria-label': '收起导航', onclick: dismiss }), library, editor);
+    const title = el('div', {
+      class: 'workspace-name', contenteditable: 'plaintext-only', title: '点击修改工作区名称',
+      onblur: () => {
+        const name = title.textContent.trim() || ws.title;
+        if (name !== ws.title) { ws.title = name; Zen.markDirty(); }
+        title.textContent = name;
+      },
+      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
+    }, ws.title || '我的工作区');
+    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, logo(), 'Offline Office'),
+      el('div', { class: 'create-row' },
+        el('span', { class: 'menu-wrap' }, newButton()),
+        el('button', { class: 'btn quick-import', title: '导入文件', 'aria-label': '导入文件',
+          onclick: () => { dismiss(); Zen.importDialog(); } }, icons.import())));
+    const tree = el('div', { class: 'nav-tree' });
+    const item = (label, icon, onclick, active = false, count) => el('button', {
+      class: 'nav-item' + (active ? ' selected' : ''), title: label,
+      onclick: () => { dismiss(); onclick(); },
+    }, icons[icon](), el('span', null, label), count == null ? null : el('small', null, count));
+    const view = (filter, icon, count, label = labels[filter]) => item(label, icon, () => select(filter), state.filter === filter, count);
+    const count = fn => ws.docs.filter(fn).length;
+    tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
+      item('模板库', 'grid', Zen.templateGallery),
+      el('h3', null, '文件类型'));
+    for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
+    tree.append(el('h3', null, '迁移与存储'),
+      item('批量迁移', 'migrate', () => Zen.openMigration()), view('migrate', 'folder', count(pathOf)),
+      item('S3 对象存储', 'cloud', Zen.openS3));
+    const folders = new Map();
+    for (const d of ws.docs) {
+      const folder = folderOf(d);
+      if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
+    }
+    if (folders.size) {
+      tree.append(el('h3', null, '来源文件夹'));
+      for (const [path, n] of folders) tree.append(view('folder:' + path, 'folder', n, path));
+    }
+    const theme = el('button', { class: 'btn subtle', title: '切换外观', 'aria-label': '切换外观', 'data-act': 'theme',
+      onclick: Zen.toggleTheme }, Zen.currentTheme() === 'dark' ? '☀' : '☾');
+    nav.append(tree, el('div', { class: 'nav-foot' },
+      item('版本历史', 'history', Zen.showVersions),
+      el('div', { class: 'profile' }, el('span', { class: 'profile-icon' }, icons.local()),
+        el('div', null, title, el('small', null, '本地工作区')), theme)));
+
+    const countLabel = el('span', { class: 'file-count' });
+    const list = el('div', { class: 'doc-list' });
+    const query = el('input', { type: 'search', placeholder: '搜索文件名或路径', value: state.query, 'aria-label': '搜索文件名或路径',
+      oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
+    const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
+    sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
+      label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
+    })));
+    const heading = labels[state.filter] || state.filter.slice(7);
+    library.append(el('header', null,
+      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.panel()),
+      el('h1', { title: heading }, heading), countLabel,
+      el('span', { class: 'menu-wrap' }, sort), el('span', { class: 'mobile-new menu-wrap' }, newButton())),
+      el('label', { class: 'home-search' }, icons.search(), query));
+    if (ws.__loadError) library.append(el('p', { class: 'notice' }, '内嵌数据读取失败，请勿覆盖原文件。', ws.__loadError));
+    if (ws.__autosave) library.append(el('div', { class: 'notice' },
+      el('p', null, '浏览器备份与文件不同 · ' + new Date(ws.__autosave.t).toLocaleString()),
       el('button', { class: 'btn primary', onclick: () => {
         const auto = ws.__autosave.ws;
         delete ws.__autosave;
@@ -78,59 +227,48 @@
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));
-    const title = el('span', {
-      contenteditable: 'plaintext-only', spellcheck: 'false', title: '点击修改工作区名称',
-      onblur: () => {
-        const name = title.textContent.trim() || ws.title;
-        if (name !== ws.title) { ws.title = name; Zen.markDirty(); }
-        title.textContent = name;
-      },
-      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
-    }, ws.title || '我的工作区');
-    home.append(el('div', { class: 'home-title' },
-      el('h1', null, title),
-      el('button', { class: 'btn bordered', onclick: Zen.templateGallery }, icons.grid(), '模板库'),
-      el('button', { class: 'btn primary', onclick: () => Zen.importDialog() }, icons.import(), '导入文件')));
-    home.append(el('div', { class: 'new-row' }, types.map(([type, label, ext]) =>
-      el('button', { class: 'new-card ' + type, onclick: () => type === 'pdf' ? Zen.importDialog('.pdf') : Zen.createDoc(type) },
-        el('b', null, label), el('span', null, ext), art(type), el('i', null, type === 'pdf' ? icons.import() : icons.plus())))));
-
-    const list = el('div', { class: 'doc-list' });
-    const query = el('input', { type: 'search', placeholder: '搜索文件名', 'aria-label': '搜索文件名', oninput: draw });
-    const filter = el('select', { 'aria-label': '文件类型', onchange: draw },
-      el('option', { value: '' }, '全部类型'), types.map(([type]) => el('option', { value: type }, Zen.docTypeLabel[type])));
-    const count = el('span', { class: 'file-count' });
-    home.append(el('div', { class: 'home-tools' }, el('h2', null, '我的文件', count),
-      el('label', { class: 'home-search' }, icons.search(), query), filter));
+    library.append(list);
     function draw() {
-      const docs = ws.docs.filter(d => (!filter.value || d.type === filter.value) &&
-        d.name.toLowerCase().includes(query.value.trim().toLowerCase()));
-      count.textContent = docs.length;
-      list.replaceChildren(el('div', { class: 'list-head' }, el('span', null, '文件名'), el('span', null, '类型'), el('span', null, '内容')));
-      if (!docs.length) list.append(el('div', { class: 'empty-note' }, ws.docs.length ? '没有匹配的文件' : '新建文件，或将本地文件拖到这里'));
-      for (const doc of docs) {
-        const meta = doc.type === 'slides' ? doc.slides.length + ' 张幻灯片' :
-          doc.type === 'doc' ? doc.blocks.length + ' 个段落' :
-          doc.type === 'sheet' ? doc.sheets.length + ' 个工作表' :
-          Math.ceil(doc.data.length * 3 / 4096) + ' KB';
-        const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', onclick: e => {
-          e.stopPropagation();
-          actions(ws, doc, more);
-        } }, icons.more());
-        const open = () => Zen.open(doc.id);
-        list.append(el('div', { class: 'doc-row', onclick: open },
-          el('button', { class: 'file-name', title: doc.name },
-            el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
-            el('span', { class: 'nm' }, doc.name),
-            Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
-          el('span', { class: 'kind' }, Zen.docTypeLabel[doc.type]), el('span', { class: 'meta' }, meta),
-          el('span', { class: 'menu-wrap', onclick: e => e.stopPropagation() }, more)));
+      const results = filtered();
+      countLabel.textContent = results.length;
+      const scroll = list.scrollTop;
+      list.replaceChildren();
+      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : '这里还没有文件'));
+      for (const doc of results) {
+        const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', 'aria-label': doc.name + ' 更多操作',
+          onclick: () => actions(ws, doc, more) }, icons.more());
+        list.append(el('div', { class: 'doc-row' + (doc === current ? ' current' : '') },
+          el('button', { class: 'file-name', title: pathOf(doc) || doc.name, onclick: () => Zen.open(doc.id) },
+            el('span', { class: 'file-title' }, el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
+              el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
+              Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
+            el('span', { class: 'snippet' }, snippet(doc)),
+            el('span', { class: 'meta' }, types[doc.type] + ' · ' + meta(doc))),
+          el('span', { class: 'menu-wrap' }, more)));
       }
+      list.scrollTop = scroll;
     }
     draw();
-    home.append(list, el('div', { class: 'home-foot' },
-      icons.local(), '文件保存在本机，使用 ' + Zen.keyLabel('mod+s') + ' 保存整个工作区。',
-      el('button', { onclick: Zen.showVersions }, icons.history(), '版本历史')));
-    root.append(home);
+    const filter = state.filter;
+    tree.scrollTop = previous.nav || 0;
+    if (previous.filter === filter && previous.query === state.query) list.scrollTop = previous.top;
+    list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop, top: list.scrollTop });
+    // Autosave often follows a single keystroke. Leave other rows and keyboard focus intact.
+    Zen.library.refresh = () => {
+      const row = list.querySelector('.current');
+      if (!current || list.querySelector('.menu')) return;
+      if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
+      if (!row) { if (matches(current)) draw(); return; }
+      row.querySelector('.snippet').textContent = snippet(current);
+      row.querySelector('.meta').textContent = types[current.type] + ' · ' + meta(current);
+    };
+    return editor;
+  };
+
+  Zen.emptyLibrary = function (root) {
+    root.append(el('div', { class: 'empty-editor' }, icons.folder(),
+      el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
+      el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
   };
 })();

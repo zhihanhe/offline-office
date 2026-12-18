@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-32UmUsSgnylho724BGRNbOerIs7R0nfR00/J4xuVj/8='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mlMlI19Hh/cFIEc51bx3I/nF5yDqkReRG4vAWCAO97w='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <title>Offline Office · 离线办公</title>
@@ -25,6 +25,9 @@ WORKSPACE SCHEMA
   { "zenoffice": 1, "id": "ws-…", "title": "Workspace name", "docs": [ … ] }
 
 Each entry in "docs" is one document. Give every object a unique "id".
+Optional document fields: "favorite" (boolean), "importSource" ({ path, sha256 }).
+Path is the source filename or relative path. sha256 identifies the original
+source bytes, never the current edited representation, and may be null.
 
 SLIDES  — { "id", "type": "slides", "name", "slides": [Slide] }
   Slide  — { "id", "background": "#rrggbb", "theme"?, "notes"?: "speaker notes",
@@ -169,57 +172,63 @@ SOFTWARE.
         {
           "id": "b-1",
           "kind": "p",
-          "text": "把这个 HTML 文件存到电脑上，用浏览器打开就能工作。这里的每份示例都可以编辑、复制或删除。"
+          "text": "把已有资料搬到这里。打开这一个文件，断网也能查阅、整理和编辑。"
         },
         {
           "id": "b-2",
-          "kind": "h2",
-          "text": "保存一份能继续编辑的副本"
+          "kind": "image",
+          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIwIiBoZWlnaHQ9IjI0NiIgdmlld0JveD0iMCAwIDExMjAgMjQ2Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic2t5IiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2NjZThkZSIvPjxzdG9wIG9mZnNldD0iLjc4IiBzdG9wLWNvbG9yPSIjZmZmMGQyIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ3YXRlciIgeDI9IjAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNkMGVhZDciLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3M2JkYjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoaW1tZXIiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjZmZmMWMyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlN2FjIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8ZyBpZD0icGluZSI+CiAgICAgIDxwYXRoIGQ9Ik0tMSAwaDJWLTIySC0xek0wLTg3bC05IDI2IDUtMi05IDIwIDctMy0xMCAyMyA5LTMtMTIgMjBMMC0xMGwxOSA0TDctMjZsOSAzTDYtNDZsNyAzLTktMjAgNSAyeiIvPgogICAgPC9nPgogICAgPGcgaWQ9Imdyb3ZlIj4KICAgICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJzY2FsZSguNSkiLz48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMykgc2NhbGUoLjczKSIvPgogICAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMSkgc2NhbGUoLjQpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIpIHNjYWxlKC42KSIvPgogICAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0OSkgc2NhbGUoLjkyKSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYxKSBzY2FsZSguNTcpIi8+CiAgICAgIDx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcyKSBzY2FsZSguNjkpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODMpIHNjYWxlKC40NCkiLz4KICAgIDwvZz4KICAgIDxnIGlkPSJpc2xldCI+CiAgICAgIDxwYXRoIGQ9Ik0wIDE3MVE0MCAxMDYgMTA0IDEyOFQyNTUgMTU0UTI4NSAxNTQgMzIyIDE3MloiLz4KICAgICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE1IDE0NSkgc2NhbGUoLjggMS4zKSIvPgogICAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzIgMTUzKSBzY2FsZSgxLjEgLjg2KSIvPgogICAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYwIDE2MCkgc2NhbGUoLjg1IC42MikiLz4KICAgICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyNyAxNjcpIHNjYWxlKC43IC40OCkiLz4KICAgICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzAxIDE2OSkgc2NhbGUoLjI1KSIvPgogICAgPC9nPgogICAgPHBhdGggaWQ9ImJpcmQiIGQ9Ik0tMTMtNlEtNC01IDAgMVEzLTQgMTMtNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmU2NjViIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9InVybCgjc2t5KSIgZD0iTTAgMGgxMTIwdjI0NkgweiIvPgogIDxjaXJjbGUgZmlsbD0iI2ZmZjZjYiIgb3BhY2l0eT0iLjQ4IiBjeD0iNzIwIiBjeT0iODAiIHI9IjYzIi8+CiAgPGNpcmNsZSBmaWxsPSIjZmZiZTY0IiBjeD0iNzIwIiBjeT0iODAiIHI9IjQ1Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZmNlOSIgb3BhY2l0eT0iLjc1IiBkPSJNNTIwIDc1cTIyLTggMzgtOCA5LTExIDM2LTYgMTAtNyAzMyAwbDM5IDZxNjggMiA3NyA4ek0xMzIgMzVxMzYtOSA3MS04IDI0LTE5IDY5IDAgNDAtMyA4NyA4ek04NzMgNTRxMTYtNiA0Mi02IDEwLTEzIDMzLTdsNDMgMTN6Ii8+CiAgPHBhdGggZmlsbD0iI2E5Y2ViYiIgZD0iTTI1NyAxMTUgNDI1IDc3IDQ3NSA5MyA1MjMgODAgNjU0IDExNiA3NDIgMTA5IDc4MyA5MSA4MDYgOTYgODgxIDYyIDkyNyA4MiA5ODIgNTQgMTEyMCA5NlYxODNIMTAweiIvPgogIDxwYXRoIGZpbGw9IiM4MWI1YTQiIGQ9Ik0wIDY2IDkwIDc5IDE5MiAzOCAyMjkgNTIgMjkwIDI0IDMxOSA0OSAzMzEgNDcgMzg5IDc4IDQyNSA4NiA0ODUgMTEzIDU1NyAxMjIgNjIxIDE1NSA2NTAgMTcxSDB6Ii8+CiAgPHBhdGggZmlsbD0iI2YwZjZlNyIgZD0ibTI0MiA0NSA0OC0yMSAyOSAyNSAxMi0yIDI4IDE1LTI3LTgtOCA2LTI5LTE3LTExIDctNC0xMnoiLz4KICA8cGF0aCBmaWxsPSIjNzVhZTk4IiBkPSJNNDk2IDE1N3E1Ny05IDEwMy0yOGw0My05IDI5LTEwIDYxIDE1IDcxLTE2IDY0LTEwIDYwLTI0IDMyIDEzIDU4LTM3IDEwMyAxM3YxMTBINDkweiIvPgogIDxwYXRoIGZpbGw9IiM0Yjk4ODEiIGQ9Ik0wIDg3UTkwIDQ0IDE4MSA5Mmw2MyA3IDM2IDEyIDg1LTYgNTcgMTIgNjUgNSA5NiA0M0wwIDE4MHptNjExIDcyIDEzMS0yNCA0MCAyIDc2LTIzIDUyLTMgMzItNCAxMDctMzggNzEgM3Y5Nkg2MTFaIi8+CiAgPHBhdGggZmlsbD0iIzMzN2Y2ZCIgZD0iTTAgOThxMTY3LTM0IDI4NiAyMGw1MSAyIDUwIDE0IDE0MyAyMiAzMyAxMEgwek03NDggMTYxbDg5LTE2IDM5LTQgMzktMTIgNTEtOCA2Ny0zMCA4Ny00djgxSDc0OFoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3dhdGVyKSIgZD0iTTAgMTYxaDExMjB2ODVIMHoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3NoaW1tZXIpIiBkPSJNNjg4IDE2MWg2NGw0MiA4NUg2MzV6Ii8+CiAgPHBhdGggZmlsbD0iIzQ3OGU3ZCIgb3BhY2l0eT0iLjM0IiBkPSJNMCAxNjFoNTMxbC0xMDcgMTEtMTc4IDlMMCAyMTJ6bTExMjAgMEg3ODBsNzYgMTAgOTUgMTEgMTY5IDI1eiIvPgogIDxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZjZkNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjIuOCIgb3BhY2l0eT0iLjg1IiBkPSJNNjM0IDE2N2gxNThtLTE0MiA3aDY3bTUgNmgzNW0tOTcgN2g5MG0tMzQgMTBoODBtLTEwNCAxMmg0N20tMzI1LTMxaDY1bS0xNjkgMjZoMTM2bS0zMCAxNGg3Nm0zNjQtMzZoODNtLTEzMyAzOWg1NG0tMzU2LTQ1aDIxbTQ2IDU0aDUzbS0xMi0zNWgyNCIvPgogIDxnIGZpbGw9IiMxZDY4NTYiPgogICAgPHVzZSBocmVmPSIjaXNsZXQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTQpIHNjYWxlKDEuMzIgMSkiLz4KICAgIDx1c2UgaHJlZj0iI2lzbGV0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTIwIC03KSBzY2FsZSgtMS4xIDEuMDgpIi8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU5MSAxOTcpIj4KICAgIDxwYXRoIGZpbGw9IiMzOTdjNzIiIG9wYWNpdHk9Ii41NSIgZD0ibS0yMiA3IDUxLTMtMjggMTItMjMtNXoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmZkZjAiIGQ9Ik0wLTUxVi02aC0yOXpNNC00MWwyMSAzNUg0eiIvPgogICAgPHBhdGggZmlsbD0iI2U3OWU0NiIgZD0iTTQtNDF2MzVIOXpNMC01MGwtMTYgNSAxNiAzeiIvPgogICAgPHBhdGggc3Ryb2tlPSIjMzM1ZTUwIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yLTU0VjEiLz4KICAgIDxwYXRoIGZpbGw9IiMxNzNmM2MiIGQ9Im0tMzUtMyA2OS0xLTEwIDhoLTQ3eiIvPgogIDwvZz4KICA8ZyBmaWxsPSIjMTA0ZDQzIj4KICAgIDxwYXRoIGQ9Ik0wIDEzMnE4MiA3IDEzMCA0NnQxMTAgMzdxOTIgMCAxMzggMzFIMHptMTEyMCA4cS02NyAwLTEzMCAzOXQtMTAwIDQ1bC05NCAyMmgzMjR6Ii8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxODUpIHNjYWxlKDEuNjcgMS45OCkiLz4KICAgIDx1c2UgaHJlZj0iI2dyb3ZlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTIgMjA1KSBzY2FsZSguOTggMS4xKSIvPgogICAgPHVzZSBocmVmPSIjZ3JvdmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4NiAyMjEpIHNjYWxlKC44NyAuNzIpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNzIgMjI3KSBzY2FsZSguNDUpIi8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEyMCAxOTApIHNjYWxlKC0xLjY1IDEuODgpIi8+CiAgICA8dXNlIGhyZWY9IiNncm92ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTk5IDIxMCkgc2NhbGUoLTEuMDIgLjkyKSIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODg5IDIzMCkgc2NhbGUoLjU5KSIvPgogIDwvZz4KICA8ZyBmaWxsPSIjMDgzZDM0Ij4KICAgIDxwYXRoIGQ9Ik0wIDE4OHE3NS02IDE0NyAzNGwxMDkgMjRIMHptMTEyMC0xMnEtNTIgNS04OCAzMXQtOTQgMzloMTgyeiIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTkgMjEyKSBzY2FsZSgyLjQpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTEgMjMwKSBzY2FsZSgxLjUpIi8+CiAgICA8dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDk1IDIxNSkgc2NhbGUoMi4yKSIvPgogICAgPHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAxNSAyMzMpIHNjYWxlKDEuNCkiLz4KICA8L2c+CiAgPHVzZSBocmVmPSIjYmlyZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDA5IDQzKSByb3RhdGUoMTApIHNjYWxlKC44MikiLz4KICA8dXNlIGhyZWY9IiNiaXJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NDIgNTgpIHJvdGF0ZSgtMTQpIHNjYWxlKC41NSkiLz4KICA8dXNlIGhyZWY9IiNiaXJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0NjYgMzYpIHJvdGF0ZSgtMykgc2NhbGUoLjY5KSIvPgo8L3N2Zz4K",
+          "caption": ""
         },
         {
           "id": "b-3",
-          "kind": "bullet",
-          "text": "按 Ctrl+S（Mac 用 ⌘S）保存整个工作区。下次打开刚保存的 HTML，文档和版本记录都在里面。"
+          "kind": "h2",
+          "text": "迁入你的第一批资料"
         },
         {
           "id": "b-4",
-          "kind": "bullet",
-          "text": "浏览器备份只用于恢复意外中断的编辑。清理浏览器数据前，请先保存文件。"
+          "kind": "number",
+          "text": "在左侧点「批量迁移」，选择文件或整个文件夹，也可以直接拖进窗口。"
         },
         {
           "id": "b-5",
-          "kind": "bullet",
-          "text": "打开文档后，点「导出」可单独分享 Word、Excel、PowerPoint 或 PDF 等格式的文件。"
+          "kind": "number",
+          "text": "核对清单。内容重复的文件默认跳过，同名文件会自动编号。"
         },
         {
           "id": "b-6",
-          "kind": "h2",
-          "text": "从已有文件开始"
+          "kind": "number",
+          "text": "确认迁移，按来源文件夹查找资料。需要逐份对照时，可以下载迁移报告。"
         },
         {
           "id": "b-7",
-          "kind": "p",
-          "text": "拖入本地文件，或点击首页的「导入文件」。你也可以从模板库开始，使用 Ctrl+K 快速查找命令。"
+          "kind": "h2",
+          "text": "保存和分享"
         },
         {
           "id": "b-8",
+          "kind": "p",
+          "text": "按 Ctrl+S（Mac 用 ⌘S）保存整个工作区。下次打开刚保存的 HTML，就能接着编辑。"
+        },
+        {
+          "id": "b-9",
+          "kind": "quote",
+          "text": "只分享一份文件时，请点「导出」。整个工作区包含其他资料和历史版本。"
+        },
+        {
+          "id": "b-10",
           "kind": "h2",
           "text": "按需连接 S3"
         },
         {
-          "id": "b-9",
-          "kind": "p",
-          "text": "点击右上角的 S3，填写服务地址、区域、存储桶和凭据。下载时填写完整对象键，或输入前缀后点「浏览」。"
-        },
-        {
-          "id": "b-10",
-          "kind": "p",
-          "text": "上传时可以选择单个文件，或将整个工作区连同历史版本保存为 JSON。请确认目标桶及访问权限，关闭窗口会清除凭据。"
-        },
-        {
           "id": "b-11",
-          "kind": "quote",
-          "text": "只分享单份文件时，请使用「导出」。整个工作区可能包含其他文档和历史版本。"
+          "kind": "p",
+          "text": "点击右上角的 S3，填写服务地址、区域、存储桶和凭据。只有手动浏览或传输时才连接，关闭窗口会清除凭据。"
+        },
+        {
+          "id": "b-12",
+          "kind": "p",
+          "text": "这里的示例都可以编辑、复制或删除。用 Ctrl+K 搜索命令，试一试「保存版本快照」。"
         }
       ]
     },
@@ -1149,74 +1158,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .btn.bordered, .home-search, .home-tools select { border: 1px solid var(--line); background: var(--panel); }
 .btn.bordered:hover { color: var(--accent); border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
-.topbar { min-height: 62px; padding: 10px 2.4%; gap: 8px; }
-.topbar .logo, .topbar .view-actions, .local-label, .home-title, .home-tools, .home-tools h2, .home-search, .home-foot, .home-foot button, .notice {
-  display: flex; align-items: center; gap: 10px;
-}
-.topbar .logo { color: var(--ink); letter-spacing: -.65px; font: 750 20px var(--sans); white-space: nowrap; }
-.logo svg { width: 30px; height: 30px; }
-.topbar .btn { height: 35px; }
-.topbar .btn.subtle { padding: 7px; }
-.topbar .btn svg, .home .btn svg { width: 17px; height: 17px; }
-.topbar [data-act=theme] { font-size: 21px; width: 32px; justify-content: center; }
-.topbar .doc-name, .topbar .status, .file-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topbar .doc-name { max-width: 36vw; }
-.topbar .doc-name:focus { text-overflow: clip; }
-.topbar .status { min-width: 0; }
-.local-label { margin-left: 10px; padding: 5px 10px; border-radius: 20px; background: #0daf8412; color: #10825f; font-size: 12px; gap: 5px; }
-:root[data-theme=dark] .local-label { color: #62d9b2; }
-.local-label svg, .home-foot svg { width: 15px; height: 15px; }
-.home { overflow: auto; flex: 1; padding: clamp(28px, 6.2vh, 72px) max(24px, calc(50% - 533px)) 64px; }
-.home-title h1 { font-size: 28px; flex: 1; overflow-wrap: anywhere; }
-.home-title h1 span { border-radius: 6px; }
-.home-title h1 span:hover { background: var(--hover); }
-.home-title .btn { height: 38px; padding: 0 16px; font-size: 14px; gap: 8px; }
-.notice { flex-wrap: wrap; background: var(--sel); padding: 12px 18px; font-size: 14px; border-radius: 10px; margin-bottom: 20px; }
-.notice span { flex: 1; }
-.new-row { margin: 24px 0 42px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
-.doc { --tone: #3169ea; }
-.sheet { --tone: #109467; }
-.slides { --tone: #e67b24; }
-.pdf { --tone: #e04c57; }
-.new-card {
-  position: relative; text-align: left; padding: 22px; min-height: 140px; overflow: hidden; border-radius: 15px;
-  background: linear-gradient(110deg, color-mix(in srgb,var(--tone) 7%,var(--panel)),color-mix(in srgb,var(--tone) 15%,var(--panel)));
-  border: 1px solid color-mix(in srgb,var(--tone) 18%,var(--panel));
-  transition: transform .16s, border-color .16s;
-}
-.new-card:hover { transform: translateY(-3px); border-color: var(--tone); }
-.new-card b { display: block; font-size: 17px; }
-.new-card span { display: block; font-size: 12px; color: var(--ink-2); letter-spacing: .07em; margin-top: 6px; }
-.new-card i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; margin-top: 24px; background: #ffffffde; color: var(--tone); }
-.new-card i svg { width: 16px; height: 16px; }
-.new-card > svg { width: 42%; position: absolute; right: 6%; top: 50%; transform: translateY(-45%); color: var(--tone); filter: drop-shadow(0 5px 5px #152e6b10); }
-.home-tools { margin-bottom: 16px; }
-.home-tools h2 { flex: 1; font-size: 19px; }
-.file-count { color: var(--ink-2); background: var(--line); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 14px; }
-.home-search, .home-tools select { height: 35px; border-radius: 8px; padding: 0 10px; font-size: 13px; }
-.home-search svg { width: 16px; height: 16px; color: var(--ink-2); }
-.home-search input { border: 0; background: transparent; outline: 0; width: 164px; }
-.home-search:focus-within { border-color: var(--accent); }
-.doc-list { border-radius: 14px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 3px 12px #1f355404; }
-.list-head, .doc-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) 18% 20% 32px; align-items: center;
-  font-size: 13px; color: var(--ink-2); padding: 0 22px; gap: 10px;
-}
-.list-head { height: 42px; background: color-mix(in srgb,var(--panel) 52%,var(--bg)); border-radius: 14px 14px 0 0; font-size: 12px; }
-.doc-row { height: 70px; border-top: 1px solid var(--line); cursor: pointer; }
-.doc-row:last-child { border-radius: 0 0 14px 14px; }
-.doc-row:hover { background: var(--hover); }
-.doc-row .file-name { display: flex; gap: 13px; align-items: center; text-align: left; min-width: 0; }
-.doc-row .nm { color: var(--ink); font-size: 14px; font-weight: 600; }
-.ic { display: grid; place-items: center; width: 35px; height: 37px; border-radius: 9px; flex: none; color: var(--tone); background: color-mix(in srgb,var(--tone) 11%,var(--panel)); }
-.ic svg { width: 20px; height: 20px; }
-.doc-row .btn { padding: 7px; }
-.doc-row .btn:hover { background: var(--line); }
-.home-foot { font-size: 12px; color: var(--ink-2); margin-top: 19px; gap: 6px; }
-.home-foot button { margin-left: auto; gap: 5px; white-space: nowrap; }
-.home-foot button:hover { color: var(--accent); }
-.empty-note { color: var(--ink-2); font-size: 14px; padding: 36px 0; text-align: center; }
-
 .s3-dialog { margin: auto; width: min(570px,94vw); max-height: 94dvh; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--panel); padding: 22px 25px 0; box-shadow: var(--shadow); font-size: 13px; }
 .s3-dialog::backdrop { background: #101a3459; }
 .s3-dialog header, .s3-path, .s3-check, .s3-dialog footer { display: flex; align-items: center; gap: 10px; }
@@ -1241,50 +1182,200 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .s3-dialog [role=status] { color: var(--accent); overflow-wrap: anywhere; margin-bottom: 12px; }
 .s3-dialog [role=status].error { color: var(--danger); }
 .s3-dialog footer { position: sticky; bottom: 0; padding: 14px 0 18px; border-top: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-@media (max-width: 950px) {
-  .new-card { padding: 16px; min-height: 126px; }
-  .new-card > svg { right: 3%; width: 41%; }
-  .topbar .status, .topbar.editing .logo span { display: none; }
-  .topbar { gap: 4px; }
-}
-@media (max-width: 740px) {
-  .home { padding: 26px 16px 50px; }
-  .new-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 18px 0 28px; }
-  .new-card > svg { max-width: 92px; }
-  .topbar .local-label, .topbar .btn[data-act=undo], .topbar .btn[data-act=redo], .topbar .view-actions { display: none; }
-  .topbar { flex-wrap: wrap; min-height: 52px; padding: 8px 10px; }
-  .topbar .btn { padding: 5px 8px; font-size: 12px; }
-  .topbar .logo { font-size: 16px; gap: 5px; }
-  .logo svg { width: 24px; height: 24px; }
-  .home-title h1 { font-size: 21px; }
-  .home-title .btn { padding: 0 9px; font-size: 12px; height: 33px; }
-  .home-tools h2 { font-size: 16px; gap: 6px; }
-  .home-search input { width: 20vw; }
-  .home-tools { gap: 6px; }
-  .home-tools select { max-width: 28vw; }
-  .list-head, .doc-row { grid-template-columns: minmax(0, 1fr) 27% 30px; padding: 0 12px; gap: 4px; font-size: 12px; }
-  .doc-row .kind, .list-head :nth-child(2) { display: none; }
-  .doc-row .file-name { gap: 8px; }
-  .doc-row .nm { font-size: 13px; }
+
+@media (max-width: 620px) {
   .s3-dialog { padding: 16px 14px 0; }
   .s3-grid { grid-template-columns: 1fr; }
-  .doc-page { padding: 28px 24px; margin: 14px auto; }
-  .fmt-toolbar, .slides-toolbar { max-height: 23vh; overflow-y: auto; }
-  .slide-rail { width: 92px; }
 }
+/* Three-pane library */
+:root {
+  --bg: #f6f7f6; --ink: #222825; --ink-2: #69736f; --line: #e4e7e4;
+  --nav: #f3f5f3; --hover: #e9eeeb; --accent: #008c4b; --sel: #e0f3e7; --muted: #707c76;
+  --lib-width: clamp(275px,22vw,355px); --nav-width: clamp(210px,16.5vw,255px);
+}
+:root[data-theme=dark] {
+  --nav: #191e1c; --panel: #202623; --bg: #181d1b; --hover: #2b322e; --ink: #edf3ef;
+  --ink-2: #a0afa8; --line: #343d37; --accent: #61d99b; --sel: #213e30; --accent-ink: #122b1f; --muted: #a1ada6;
+}
+#app.workspace { flex-direction: row; height: 100dvh; }
+.library-nav svg, .library-list svg, .topbar svg, .migration svg { width: 18px; height: 18px; stroke-width: 1.8; flex: none; }
+.library-nav, .library-list, .editor-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
+.library-nav { width: var(--nav-width); background: var(--nav); padding: 0 13px 12px; border-right: 1px solid var(--line); flex: none; z-index: 32; }
+.library-nav .logo { display: flex; align-items: center; height: 74px; padding: 0 6px; font-size: 20px; font-weight: 750; letter-spacing: -.7px; gap: 9px; flex: none; }
+.library-nav .logo svg { width: 32px; height: 32px; }
+.create-row, .profile, .nav-item, .file-title, .library-list header, .home-search, .review-tools, .migration-row, .migration header, .migration footer, .pick-buttons { display: flex; align-items: center; gap: 9px; }
+.create-row { margin: 3px 2px 19px; }
+.create-row .menu-wrap { flex: 1; }
+.create-row .menu { min-width: 168px; }
+.create-row .btn { height: 39px; }
+.create-row .quick-import { padding: 0 10px; background: var(--panel); border: 1px solid var(--line); }
+.create-row .quick-import:hover { color: var(--accent); }
+.btn.create { width: 100%; border-radius: 9px; font-size: 14px; }
+.btn.create svg:last-child { margin-left: auto; width: 15px; }
+.nav-tree { overflow-y: auto; flex: 1; scrollbar-width: thin; }
+.nav-item { border-radius: 7px; padding: 0 12px; gap: 12px; height: 38px; font-size: 14px; width: 100%; text-align: left; margin-bottom: 2px; }
+.nav-item:hover { background: var(--hover); }
+.nav-item svg { color: var(--ink-2); }
+.nav-item.selected { color: var(--accent); background: var(--sel); font-weight: 650; }
+.nav-item.selected svg, .nav-item.selected small { color: inherit; }
+.nav-item span, .workspace-name, .library-list h1, .snippet, .file-title b, .topbar .doc-name, .status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-item small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.nav-tree h3 { font-size: 12px; font-weight: 550; margin: 24px 12px 8px; color: var(--muted); letter-spacing: .05em; }
+.nav-foot { flex: none; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 6px; }
+.profile { padding: 8px 6px 2px; }
+.profile-icon { border-radius: 50%; background: var(--sel); color: var(--accent); padding: 8px; }
+.profile > div { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+.profile small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.profile button { font-size: 21px; padding: 2px 5px; }
+.library-list { flex: none; width: var(--lib-width); border-right: 1px solid var(--line); }
+.library-list header { min-height: 72px; margin: 0 18px; }
+.library-list h1 { font-size: 21px; font-weight: 680; }
+.library-list header .menu-wrap:first-of-type, .library-list header .file-count + .menu-wrap { margin-left: auto; }
+.library-list .menu-wrap > .btn.subtle { padding: 6px; }
+.file-count { color: var(--ink-2); font-size: 13px; }
+.home-search { border-radius: 8px; background: var(--bg); margin: 4px 17px 17px; height: 38px; padding: 0 11px; flex: none; }
+.home-search svg { color: var(--muted); width: 16px; }
+.home-search:focus-within { background: var(--panel); border-color: var(--accent); }
+.home-search input { width: 100%; min-width: 0; outline: none; border: none; background: transparent; font-size: 13px; }
+.notice { padding: 10px; margin: 0 14px 12px; background: var(--sel); font-size: 12px; border-radius: 8px; }
+.notice p { margin-bottom: 5px; }
+.doc-list { overflow: auto; scrollbar-width: thin; flex: 1; padding: 0 10px 120px; }
+.doc-row { position: relative; border-radius: 9px; margin: 0 0 4px; background: var(--panel); }
+.doc-row:not(.current):hover { background: var(--bg); }
+.doc-row.current { background: color-mix(in srgb, var(--sel) 58%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent) 37%,transparent); }
+.file-name { width: 100%; display: flex; flex-direction: column; text-align: left; padding: 15px 14px; font-size: 13px; gap: 8px; }
+.file-title { width: 100%; padding-right: 19px; gap: 7px; font-size: 14px; }
+.file-title b { font-weight: 650; }
+.file-title > svg { width: 13px; fill: #edac2c; color: #edac2c; }
+.file-name .ic { height: 22px; width: 19px; flex: none; display: grid; place-items: center; }
+.file-name .ic svg { width: 19px; height: 19px; }
+.ic.doc { color: #3677cf; }
+.ic.sheet { color: #129265; }
+.ic.slides { color: #d57b22; }
+.ic.pdf { color: #d64c46; }
+.doc-row .menu-wrap { position: absolute; top: 10px; right: 7px; }
+.doc-row .menu-wrap > .btn svg { width: 15px; }
+.doc-row .menu-wrap > .btn { opacity: .62; }
+.doc-row .menu { min-width: min(215px,90vw); }
+.snippet { color: var(--ink-2); width: 100%; line-height: 1.6; }
+.file-name .meta { font-size: 11.5px; color: var(--muted); }
+.doc-row:not(.current) + .doc-row:not(.current)::before { content: ""; position: absolute; top: -3px; left: 14px; right: 14px; height: 1px; background: var(--line); }
+.empty-note { color: var(--muted); text-align: center; padding-top: 24px; font-size: 14px; }
+.empty-editor { margin: auto; text-align: center; color: var(--ink-2); font-size: 14px; padding: 24px; }
+.empty-editor > svg { height: 42px; width: 42px; margin: 0 auto 20px; color: var(--accent); }
+.empty-editor h2 { font-size: 20px; color: var(--ink); }
+.empty-editor p { margin: 8px 0 20px; }
+.editor-pane { flex: 1; }
+.topbar { height: 60px; padding: 8px 17px; gap: 6px; border-color: var(--line); }
+.topbar .btn { height: 33px; padding: 0 10px; gap: 5px; font-size: 13px; font-weight: 500; }
+.topbar .btn svg { width: 16px; height: 16px; }
+.topbar .btn.subtle { padding: 0 6px; }
+.topbar .status { min-width: 0; max-width: 180px; flex-shrink: 4; }
+.topbar .doc-name { font-weight: 580; font-size: 14px; min-width: 55px; padding-left: 4px; }
+.topbar .doc-name:focus { text-overflow: clip; }
+.topbar .favorite[aria-pressed=true] svg { fill: #edac2c; color: #edac2c; }
+.topbar .menu-wrap > button svg { width: 13px; }
+.topbar .save { padding: 0 13px; }
+.topbar .view-actions { display: flex; align-items: center; }
+.topbar .view-actions:empty { display: none; }
+.editor-pane .content { container-type: inline-size; }
+.editor-pane .fmt-toolbar, .editor-pane .slides-toolbar { border-bottom: 1px solid var(--line); padding: 7px 12px; gap: 2px; }
+.editor-pane .fmt-toolbar .grp { padding: 0 4px; }
+.editor-pane .tb { font-weight: 500; font-size: 12px; padding: 0 5px; border-radius: 5px; }
+.editor-pane .tb-sel { background: var(--panel); font-size: 12px; }
+.editor-pane .doc-page { width: min(100%,880px); border: 0; margin: 0 auto; padding: 38px clamp(26px,6cqw,72px) 140px; box-shadow: none; background: var(--panel); }
+.editor-pane .dblock .txt { line-height: 1.8; font-size: 15px; }
+.editor-pane .dblock.k-h1 .txt { font-size: 30px; line-height: 1.35; margin: 0 0 16px; font-weight: 700; }
+.editor-pane .dblock.k-h2 .txt { font-size: 20px; margin: 24px 0 8px; font-weight: 660; }
+.editor-pane .dblock.k-h3 .txt { font-size: 17px; margin: 15px 0 6px; }
+.editor-pane .dblock.k-image img { display: block; margin: 16px auto 10px; border-radius: 9px; }
+.editor-pane .dblock.k-code .txt { font-size: 14px; }
+.editor-pane .dblock.k-quote { border-left-color: var(--accent); }
+.editor-pane .dblock.k-bullet .marker, .editor-pane .dblock.k-number .marker { color: var(--accent); }
+.editor-pane .dblock.k-number { margin: 8px 0; gap: 6px; }
+.editor-pane .dblock.k-number .marker { font-weight: 600; }
+.editor-pane .dblock.k-bullet { gap: 2px; margin: 4px 0; }
+.editor-pane .sheet-area, .editor-pane .stage-wrap { background: var(--bg); }
+.editor-pane .slide-rail { width: 130px; }
+.editor-pane .tb.on { color: var(--accent); background: var(--sel); }
+@container (max-width: 750px) {
+  .editor-pane .doc-page { padding-top: 28px; }
+  .editor-pane .fmt-toolbar, .editor-pane .slides-toolbar { max-height: 26vh; overflow: auto; }
+  .editor-pane .slide-rail { width: 95px; }
+}
+#app.focused .library-list, #app.focused .library-nav, .nav-dim, .library-list .nav-toggle, .mobile-new, .topbar .back-list { display: none; }
+@media (max-width: 1190px) {
+  .topbar .status, .topbar .btn[aria-label^="命令"] { display: none; }
+  .topbar { padding: 8px; gap: 2px; }
+  .topbar .btn { padding: 0 6px; }
+}
+@media (max-width: 1030px) {
+  .library-nav { display: none; position: fixed; inset: 0 auto 0 0; width: 242px; box-shadow: var(--shadow); }
+  .library-list .nav-toggle { display: inline-flex; padding: 5px; }
+  .nav-open .library-nav { display: flex; z-index: 150; }
+  .nav-open .nav-dim { display: block; position: fixed; inset: 0; z-index: 140; background: #10221d50; }
+}
+@media (max-width: 810px) {
+  #app .library-list, #app.focused:not(.reading) .library-list { width: 100%; display: flex; }
+  #app.nav-open .library-nav { display: flex; }
+  #app .editor-pane, #app.reading .library-list, .topbar .focus-toggle, .topbar .status, .topbar .btn[data-act=redo], .topbar .save svg { display: none; }
+  #app.reading .editor-pane { display: flex; }
+  .topbar .back-list, .mobile-new { display: inline-flex; }
+  .mobile-new .menu { left: auto; right: 0; }
+  .mobile-new .create { padding: 6px 9px; }
+  .topbar .btn { font-size: 12px; padding: 0 5px; }
+  .topbar .btn.subtle { padding: 0 4px; }
+  .editor-pane .doc-page { padding: 25px 18px 100px; }
+  .editor-pane .dblock.k-h1 .txt { font-size: 25px; }
+  .editor-pane .side-panel { position: absolute; inset: 60px 0 0 auto; width: min(330px,96vw); z-index: 18; box-shadow: var(--shadow); }
+  .editor-pane .fmt-toolbar { overflow: auto; flex-wrap: nowrap; }
+  .editor-pane .fmt-toolbar .grp { flex: none; }
+  .doc-row.current { box-shadow: none; background: var(--panel); }
+}
+@media (max-width: 430px) {
+  .topbar .btn[data-act=undo], .topbar .btn.bordered svg, .topbar .menu-wrap > .btn svg { display: none; }
+}
+
+/* Migration review */
+.migration { width: min(675px,94vw); margin: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; font-size: 14px; box-shadow: var(--shadow); max-height: 92dvh; }
+.migration::backdrop { background: #0a1b145c; }
+.migration header, .review-tools, .migration footer { justify-content: space-between; }
+.migration h2 { font-size: 21px; }
+.migration [role=status] { margin: 6px 0 19px; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+.migration small { font-size: 12px; color: var(--ink-2); }
+.migration .dropzone { display: grid; justify-items: center; gap: 9px; padding: 36px 16px; border-radius: 12px; border: 1px dashed color-mix(in srgb,var(--accent) 44%,var(--line)); background: color-mix(in srgb,var(--sel) 32%,var(--panel)); text-align: center; }
+.migration .dropzone > svg { width: 44px; height: 44px; margin-bottom: 6px; stroke-width: 1.4; color: var(--accent); }
+.migration .dropzone b { font-size: 17px; }
+.migration .dropzone span { font-size: 13px; color: var(--ink-2); max-width: 100%; overflow-wrap: anywhere; }
+.pick-buttons { margin-top: 12px; }
+.migration input, .migration progress { accent-color: var(--accent); }
+.migration progress { height: 12px; }
+.migration select { font: inherit; padding: 5px; color: var(--ink); border: 1px solid var(--line); background: var(--panel); border-radius: 6px; }
+.empty-review { padding: 28px; text-align: center; color: var(--ink-2); }
+.migration-list { max-height: max(140px, min(56dvh,calc(90dvh - 228px))); overflow: auto; }
+.review-tools { background: var(--bg); color: var(--ink-2); padding: 6px 12px; border-radius: 7px; font-size: 12px; flex-wrap: wrap; min-height: 40px; }
+.review-tools .btn { font-size: 12px; padding: 6px; }
+.migration-row { gap: 13px; padding: 13px 12px; border-bottom: 1px solid var(--line); }
+.migration-row:has(input:enabled) { cursor: pointer; }
+.migration-row:has(input:enabled):hover { background: var(--bg); }
+.migration-file { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.migration-file b { font-weight: 550; }
+.migration-file small { display: block; margin-top: 4px; }
+.migration-flag { flex: none; font-size: 12px; color: var(--accent); }
+.migration-flag.bad { color: var(--danger); }
+.migration-flag.skip { color: var(--muted); }
+.migration-flag.warn { color: #bb7915; }
+.migration footer { flex-wrap: wrap; margin-top: 20px; }
+.migration .spacer { flex: 1; }
 @media (max-width: 520px) {
-  .topbar .btn[aria-label^="命令"], .topbar .save svg, .topbar.editing .logo { display: none; }
-  .topbar.editing .doc-name { max-width: none; flex: 1 0 65%; }
-  .home-title { flex-wrap: wrap; gap: 7px; }
-  .home-title h1 { min-width: 6em; }
-  .new-card b { font-size: 15px; }
-  .new-card { padding: 12px; min-height: 116px; }
-  .new-card > svg { top: 61%; width: 47%; }
-  .home-foot { font-size: 11px; }
-  .home-foot > svg { display: none; }
+  .migration { padding: 14px; }
+  .review-tools { gap: 4px; }
+  .migration .btn { padding: 7px 8px; font-size: 12px; }
+  .migration-row { padding: 12px 2px; gap: 7px; }
 }
-@media (max-width: 390px) {
-  .topbar:not(.editing) .logo span, .file-count { display: none; }
+@media print {
+  #app.workspace .library-list, #app.workspace .library-nav, .nav-dim { display: none; }
+  #app.workspace .editor-pane { display: block; }
 }
 </style>
 </head>
@@ -1368,15 +1459,16 @@ Zen.download = function (name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 
-Zen.pickFile = function (accept) {
+Zen.pickFiles = function ({ accept, multiple = false, folder = false } = {}) {
   return new Promise(resolve => {
-    const inp = Zen.el('input', { type: 'file', accept, style: { display: 'none' } });
-    inp.addEventListener('change', () => resolve(inp.files[0] || null));
-    document.body.append(inp);
-    inp.click();
-    setTimeout(() => inp.remove(), 60000);
+    const input = Zen.el('input', { type: 'file', accept, multiple, webkitdirectory: folder, hidden: true });
+    const done = () => { resolve(Array.from(input.files)); input.remove(); };
+    input.onchange = input.oncancel = done;
+    document.body.append(input);
+    input.click();
   });
 };
+Zen.pickFile = async accept => (await Zen.pickFiles({ accept }))[0] || null;
 
 Zen.readAsDataURL = file => new Promise((res, rej) => {
   const r = new FileReader();
@@ -1484,7 +1576,7 @@ Zen.autosaveNow = function () {
     delete ws.__autosave; delete ws.__loadError;
     localStorage.setItem('zenoffice-auto-' + ws.id, JSON.stringify({ t: Date.now(), ws }));
     Zen.setStatus('已备份到浏览器 · ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' 保存文件');
-  } catch (e) { /* quota / private mode: file save still works */ }
+  } catch (e) { Zen.setStatus("浏览器备份失败，请保存 HTML"); }
 };
 Zen.markDirty = function () {
   Zen.state.dirty = true;
@@ -1494,6 +1586,7 @@ Zen.markDirty = function () {
     autosaveTimer = null;
     if (Zen.history) Zen.history.commit();
     Zen.autosaveNow();
+    Zen.library?.refresh();
     if (Zen.sync && Zen.sync.active) Zen.sync.push();
   }, 500);
 };
@@ -1505,6 +1598,7 @@ Zen.history.flushPending = function () {
     autosaveTimer = null;
     if (Zen.history.commit) Zen.history.commit();
     Zen.autosaveNow();
+    Zen.library?.refresh();
     if (Zen.sync && Zen.sync.active) Zen.sync.push();
   }
 };
@@ -1512,7 +1606,7 @@ Zen.history.flushPending = function () {
 Zen.setStatus = function (txt) {
   Zen.state.saveStatus = txt;
   const n = document.querySelector('.topbar .status');
-  if (n) n.textContent = txt;
+  if (n) { n.textContent = txt; n.title = txt; }
 };
 
 /* ---------- document factory ---------- */
@@ -1532,8 +1626,8 @@ Zen.newDoc = function (type) {
 };
 
 /* ---------- router / shell ---------- */
-Zen.open = function (docId) { Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
-Zen.goHome = function () { Zen.state.view = { name: 'home' }; Zen.render(); };
+Zen.open = function (docId) { Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
+Zen.goHome = function () { Zen.library.reset(); Zen.state.view = { name: 'home' }; Zen.render(); };
 Zen.currentDoc = function () {
   return Zen.state.view.name === 'doc' ? Zen.state.ws.docs.find(d => d.id === Zen.state.view.id) : null;
 };
@@ -1555,7 +1649,8 @@ Zen.showMenu = function (anchorBtn, items, opts) {
     if (it.danger) b.style.color = 'var(--danger)';
     menu.append(b);
   }
-  anchorBtn.parentElement.style.position = 'relative';
+  if (getComputedStyle(anchorBtn.parentElement).position === 'static')
+    anchorBtn.parentElement.style.position = 'relative';
   anchorBtn.parentElement.append(menu);
 };
 
@@ -1654,14 +1749,17 @@ Zen.exportDoc = async function (doc, target) {
 Zen.render = function () {
   Zen.closeMenus();
   const app = document.getElementById('app');
+  if (Zen.editorCleanup) { Zen.editorCleanup(); Zen.editorCleanup = null; }
+  const previous = Zen.library.scroll();
   app.textContent = '';
-  Zen.renderTopbar(app);
+  const editor = Zen.renderLibrary(app, previous);
+  Zen.renderTopbar(editor);
   const content = Zen.el('div', { class: 'main' }, Zen.el('div', { class: 'content' }));
-  app.append(content);
+  editor.append(content);
   const contentEl = content.firstChild;
   const doc = Zen.currentDoc();
   if (Zen.state.view.name === 'doc' && doc && Zen.editors[doc.type]) Zen.editors[doc.type](contentEl, doc);
-  else Zen.renderHome(contentEl);
+  else Zen.emptyLibrary(contentEl);
 };
 
 window.addEventListener('beforeunload', e => {
@@ -1889,7 +1987,7 @@ window.addEventListener('beforeunload', e => {
   }
 
   Zen.openPalette = function (prefill) {
-    if (document.querySelector('dialog[open]')) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
+    if (document.querySelector('dialog[open]')) return;
     if (document.querySelector('.palette')) return;
     const overlay = Zen.el('div', { class: 'overlay palette-overlay' });
     const input = Zen.el('input', { class: 'palette-input', placeholder: '搜索命令…', spellcheck: 'false' });
@@ -2145,6 +2243,9 @@ window.addEventListener('beforeunload', e => {
 
   const EXT_ACCEPT = '.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
+  const blockValid = b => record(b) &&
+    (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&
+    (b.kind !== 'table' || (Array.isArray(b.rows) && b.rows.every(Array.isArray)));
   Zen.validateWorkspace = function (ws) {
     if (!record(ws) || !Array.isArray(ws.docs)) throw new Error('工作区缺少 docs 数组。');
     if (ws.title != null && typeof ws.title !== 'string') throw new Error('工作区标题无效。');
@@ -2156,13 +2257,13 @@ window.addEventListener('beforeunload', e => {
     const ids = new Set();
     for (const d of ws.docs) {
       if (!record(d) || !(
-        (d.type === 'doc' && Array.isArray(d.blocks) && d.blocks.every(record)) ||
+        (d.type === 'doc' && Array.isArray(d.blocks) && d.blocks.every(blockValid)) ||
         (d.type === 'slides' && Array.isArray(d.slides) && d.slides.length &&
           d.slides.every(s => record(s) && Array.isArray(s.elements) && s.elements.every(record))) ||
         (d.type === 'sheet' && Array.isArray(d.sheets) && d.sheets.length &&
           d.sheets.every(t => record(t) && record(t.cells))) ||
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
-          (!d.annotations || Array.isArray(d.annotations)))
+          (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
@@ -2172,7 +2273,7 @@ window.addEventListener('beforeunload', e => {
     return ws;
   };
 
-  Zen.parseFile = async function (file) {
+  Zen.parseFile = async function (file, sourcePath = file.name) {
     const ext = file.name.split('.').pop().toLowerCase();
     const bytes = new Uint8Array(await file.arrayBuffer());
     const name = file.name.replace(/\.[^.]+$/, '');
@@ -2197,6 +2298,10 @@ window.addEventListener('beforeunload', e => {
     } else throw new Error('暂不支持 .' + ext + ' 文件。');
     Zen.validateWorkspace({ docs: [doc] });
     doc.id = Zen.uid('d');
+    const sha256 = globalThis.crypto?.subtle
+      ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
+      : null;
+    doc.importSource = { path: sourcePath, sha256 };
     return { doc, report };
   };
 
@@ -2239,7 +2344,7 @@ window.addEventListener('beforeunload', e => {
     if (report?.notes?.length) {
       Zen.dialog({ title: '已导入「' + doc.name + '」', body: el('div', null,
         el('p', null, '以下内容可能与原文件有差异：'),
-        el('ul', { style: { paddingLeft: '20px', lineHeight: '1.7' } }, report.notes.map(n => el('li', null, n)))) });
+        el('ul', { style: { paddingLeft: '20px', lineHeight: '1.7' } }, report.notes.map(n => el('li', null, Zen.importNote(n))))) });
     } else Zen.toast('已导入 ' + doc.name);
   };
 
@@ -2254,29 +2359,30 @@ window.addEventListener('beforeunload', e => {
     } finally { Zen.setStatus(''); }
   };
   Zen.importDialog = async function (accept = EXT_ACCEPT) {
-    const file = await Zen.pickFile(accept);
-    if (file) await Zen.importFile(file);
+    const files = await Zen.pickFiles({ accept, multiple: accept === EXT_ACCEPT });
+    if (files.length === 1) await Zen.importFile(files[0]);
+    if (files.length > 1) Zen.openMigration(files);
   };
-  window.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-  window.addEventListener('drop', async e => {
-    if (!e.dataTransfer?.files.length) return;
-    e.preventDefault();
-    if (document.querySelector('dialog[open]')) return;
-    for (const file of [...e.dataTransfer.files]) await Zen.importFile(file);
-  });
 
   Zen.icons.cloud = () => Zen.svg('<path d="M7 19h10a5 5 0 0 0 .5-10A7 7 0 0 0 4 10a4.5 4.5 0 0 0 3 9Z"/>');
   Zen.icons.history = () => Zen.svg('<path d="M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5M12 7v5l3 2"/>');
   Zen.icons.local = () => Zen.svg('<path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z"/><path d="m8.6 11.5 2.2 2.3 4.9-5"/>');
-  const logo = () => Zen.svg('<g stroke="none"><path fill="#12389c" d="M0 7 12 0l12 7v10l-12 7L0 17z"/><path fill="#3867f7" d="M0 7 12 0l6 3.5L6 10.6v10L0 17z"/><path fill="#7caaff" d="M6 10.6 18 3.5 24 7l-12 7z"/><path fill="#2554e6" d="M12 14 24 7v10l-12 7z"/></g>');
-
   Zen.renderTopbar = function (root) {
     const doc = Zen.currentDoc();
     const bar = el('div', { class: 'topbar' + (doc ? ' editing' : '') });
     const btn = (title, fn, ...children) => el('button', { class: 'btn subtle', title, 'aria-label': title, onclick: fn }, ...children);
-    bar.append(el('button', { class: 'logo', onclick: Zen.goHome, title: '全部文件' }, logo(), el('span', null, 'Offline Office')));
+    const focus = btn('专注编辑', Zen.library.toggleFocus, Zen.svg('<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>'));
+    focus.classList.add('focus-toggle');
+    const focused = document.getElementById('app').classList.contains('focused');
+    focus.setAttribute('aria-pressed', focused);
+    if (focused) {
+      focus.title = '展开文件列表';
+      focus.setAttribute('aria-label', focus.title);
+    }
+    const back = btn('返回列表', Zen.library.showList, Zen.icons.back());
+    back.classList.add('back-list');
+    bar.append(back, focus);
     if (doc) {
-      bar.append(btn('全部文件', Zen.goHome, Zen.icons.back()));
       const nm = el('span', {
         class: 'doc-name', contenteditable: 'plaintext-only', spellcheck: 'false',
         onblur: () => {
@@ -2286,7 +2392,10 @@ window.addEventListener('beforeunload', e => {
         },
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } },
       }, doc.name);
-      bar.append(nm);
+      const favorite = btn(doc.favorite ? '取消收藏' : '加入收藏', () => Zen.library.toggleStar(doc), Zen.icons.star());
+      favorite.classList.add('favorite');
+      favorite.setAttribute('aria-pressed', !!doc.favorite);
+      bar.append(nm, favorite);
     } else {
       bar.append(el('span', { class: 'local-label', title: '编辑和保存只在本机完成' }, Zen.icons.local(), '本地工作区'));
     }
@@ -2295,12 +2404,9 @@ window.addEventListener('beforeunload', e => {
     const redo = btn('重做', Zen.redo, Zen.svg('<path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/>'));
     undo.dataset.act = 'undo'; redo.dataset.act = 'redo';
     undo.disabled = !Zen.canUndo(); redo.disabled = !Zen.canRedo();
-    bar.append(el('span', { class: 'spacer' }), el('span', { class: 'status' }, Zen.state.saveStatus),
+    bar.append(el('span', { class: 'spacer' }), el('span', { class: 'status', title: Zen.state.saveStatus }, Zen.state.saveStatus),
       el('span', { class: 'view-actions' }), undo, redo,
       btn('命令面板 (' + Zen.keyLabel('mod+k') + ')', () => Zen.openPalette(), Zen.svg('<path d="m4 5 7 7-7 7m9-1h7"/>')));
-    const theme = btn('切换外观', Zen.toggleTheme, Zen.currentTheme() === 'dark' ? '☀' : '☾');
-    theme.dataset.act = 'theme';
-    bar.append(theme);
     const menu = (label, items) => {
       const anchor = el('button', { class: 'btn', 'data-menu-btn': '1' }, label, Zen.icons.down());
       anchor.onclick = () => Zen.showMenu(anchor, items);
@@ -2308,6 +2414,7 @@ window.addEventListener('beforeunload', e => {
     };
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
     menu('工具', [
+      { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
       { label: '版本历史', icon: 'history', onclick: Zen.showVersions },
       { label: '保存版本快照', onclick: () => Zen.saveVersion() },
@@ -2792,37 +2899,421 @@ window.addEventListener('beforeunload', e => {
   Zen.command({ id: 'clear-marks', title: '清除变更标记', group: 'AI', when: () => Zen.changedSlides.size > 0, run: () => Zen.clearChangeMarks() });
 })();
 
+/* ==== src/27-migration.js ==== */
+/* Sources supply files and relative paths. Parsing, planning and committing
+   are separate so cancelling a scan can never leave a partial workspace. */
+(function () {
+  const supported = /\.(docx|xlsx|pptx|pdf|csv|tsv|md|markdown|txt|html?|json|png|jpe?g|gif|webp|bmp|svg)$/i;
+  const relative = path => path.replace(/\\/g, '/').split('/').filter(p => p && p !== '.' && p !== '..').join('/');
+  const key = s => s.normalize('NFC').trim().toLowerCase();
+  const fingerprint = doc => doc.importSource?.sha256;
+  const digestKey = doc => fingerprint(doc) && doc.type + '/' + fingerprint(doc);
+  Zen.importNote = function (note) {
+    return note
+      .replace(/(\d+) charts?(?: was| were) not imported/, '$1 个图表未导入')
+      .replace(/(\d+) images?(?: was| were) not imported/, '$1 张图片未导入')
+      .replace(/(\d+) pivot tables?(?: was| were) not imported/, '$1 个透视表未导入')
+      .replace(/(\d+) charts\/tables were not imported/, '$1 个图表或表格未导入')
+      .replace(/(\d+) images could not be imported .*/, '$1 张图片缺失或格式不支持')
+      .replace(/(\d+) image\(s\) skipped .*/, '$1 张图片缺失或格式不支持')
+      .replace('nested list levels flattened to one level', '多级列表已转为单级列表')
+      .replace(/(\d+) shapes with unsupported geometry were imported as rectangles/, '$1 个形状已转成矩形')
+      .replace(/(\d+) placeholders without a position were given a default box/, '$1 个占位符使用了默认位置')
+      .replace(/deck was (\d+)x(\d+)px .*/, '幻灯片已从 $1 × $2 缩放为 1280 × 720，请核对比例。')
+      .replace('Converted a JSON array into a sheet.', '已将 JSON 数组转为表格。')
+      .replace('The JSON was not a ZenOffice workspace, so it was placed in a code block.', '已将 JSON 放入代码块。')
+      .replace(/An image linked to an external URL.*/, '已跳过外部图片链接');
+  };
+
+  function fileItems(files) {
+    return Array.from(files, file => ({ file, path: relative(file.webkitRelativePath || file.name) }));
+  }
+
+  // Capture the dropped entries synchronously, while the drag data store is readable.
+  function dropped(transfer) {
+    const entries = Array.from(transfer.items || []).filter(i => i.kind === 'file').map(i => i.webkitGetAsEntry?.());
+    if (!entries.every(Boolean) || !entries.some(entry => entry.isDirectory))
+      return { folder: false, items: fileItems(transfer.files) };
+    async function* walk(entry, path) {
+      const name = path + entry.name;
+      if (entry.isDirectory && entry.name.startsWith('.')) return;
+      try {
+        if (entry.isFile) {
+          const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+          yield { file, path: name };
+        } else {
+          const reader = entry.createReader();
+          while (true) {
+            const group = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+            if (!group.length) break;
+            for (const child of group) yield* walk(child, name + '/');
+          }
+        }
+      } catch { yield { path: name, error: '无法读取，请检查文件权限。' }; }
+    }
+    async function* all() { for (const entry of entries) yield* walk(entry, ''); }
+    return { folder: true, items: all() };
+  }
+
+  async function inspect({ file, path, error }) {
+    const row = { path, size: file?.size || 0, notes: [], selected: false };
+    if (error) return { ...row, error };
+    if (/(^|\/)(~\$|\.)/.test(path)) return { ...row, skip: '临时文件或隐藏文件' };
+    if (/\.(doc|xls|ppt)$/i.test(path)) return { ...row, skip: '请先用原软件另存为 DOCX、XLSX 或 PPTX。' };
+    if (!supported.test(path)) return { ...row, skip: '暂不支持这种文件格式。' };
+    if (!file.size) return { ...row, error: '文件为空。' };
+    try {
+      const result = await Zen.parseFile(file, path);
+      if (result.workspace) return { ...row, skip: '工作区 JSON 需单独导入，避免整库替换。' };
+      const notes = Array.from(new Set((result.report?.notes || []).map(Zen.importNote)));
+      const doc = result.doc;
+      if (doc.type === 'pdf') {
+        try { await Zen.PDF.parse(Zen.b64ToBytes(doc.data), ''); }
+        catch (err) {
+          if (!err.needsPassword) throw new Error('无法读取 PDF 结构，请确认原件能正常打开。');
+          notes.push('已保留加密内容，打开时需输入密码。');
+        }
+      }
+      if (!fingerprint(doc)) notes.push('此浏览器无法计算文件指纹，请手动检查重复项。');
+      return { ...row, doc, notes };
+    } catch (err) {
+      const error = /\.(docx|xlsx|pptx)$/i.test(path)
+        ? '无法解析 Office 文件，请检查格式、加密状态或文件完整性。' : err.message || '读取失败';
+      return { ...row, error: error
+        .replace(/not valid JSON:.*/, '无法解析 JSON 文件。')
+        .replace('no readable content found in the HTML file', '未发现可读取的 HTML 内容。') };
+    }
+  }
+
+  function plan(rows, docs, initialize = false) {
+    const names = new Set(docs.map(d => key(d.name)));
+    const seen = new Map(), suffix = new Map();
+    for (const doc of docs) if (digestKey(doc)) seen.set(digestKey(doc), doc.name);
+    for (const row of rows) {
+      if (!row.doc) continue;
+      const hash = digestKey(row.doc);
+      const base = row.doc.name;
+      row.duplicate = hash && seen.get(hash);
+      if (initialize) row.selected = !row.duplicate;
+      let name = base, n = suffix.get(key(base)) || 2;
+      while (names.has(key(name))) name = base + ' (' + n++ + ')';
+      row.target = name;
+      if (row.selected) {
+        names.add(key(name));
+        suffix.set(key(base), n);
+        if (hash && !row.duplicate) seen.set(hash, name);
+      }
+    }
+  }
+
+  function commit(rows) {
+    const docs = Zen.state.ws.docs;
+    const chosen = rows.filter(row => row.doc && row.selected);
+    if (!chosen.length) return [];
+    const expected = chosen.map(r => [r.target, r.duplicate]);
+    plan(rows, docs);
+    if (chosen.some((row, i) => row.target !== expected[i][0] || row.duplicate !== expected[i][1]))
+      throw new Error('工作区已更改，请核对更新后的名称和重复项，再次确认。');
+    const ids = new Set(docs.map(d => d.id));
+    const additions = chosen.map(row => {
+      let id = Zen.uid('d');
+      while (ids.has(id)) id = Zen.uid('d');
+      ids.add(id);
+      return { ...row.doc, id, name: row.target };
+    });
+    Zen.history.flushPending();
+    Zen.history.commit();
+    Zen.state.ws.docs = additions.concat(docs);
+    Zen.markDirty();
+    Zen.history.commit();
+    return additions;
+  }
+
+  Zen.migration = { fileItems, dropped, inspect, plan, commit };
+})();
+
+/* ==== src/28-migrate-ui.js ==== */
+/* Manual offline migration. Only the confirm button writes to the workspace. */
+(function () {
+  const el = Zen.el, migration = Zen.migration;
+  const button = (name, onclick, cls = 'bordered') => el('button', { class: 'btn ' + cls, onclick }, name);
+  const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.ceil(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  const details = (row, done) => row.error || row.skip || [
+    row.duplicate ? '与「' + row.duplicate + '」来源内容相同' : '',
+    row.selected && row.target !== row.doc.name ? (done ? '已命名为「' : '将命名为「') + row.target + '」' : '',
+    ...row.notes,
+  ].filter(Boolean).join(' · ');
+  const outcome = (row, done) => row.error ? '失败' : row.skip ? '跳过' :
+    !row.selected ? (row.duplicate ? '重复' : '跳过') : done ? '已迁移' :
+    row.duplicate ? '保留副本' : row.notes.length ? '需核对' : '可迁移';
+
+  Zen.openMigration = function (files, source) {
+    if (document.querySelector('dialog[open]')) return;
+    const dialog = el('dialog', { class: 'migration', 'aria-labelledby': 'migration-title' });
+    const title = el('h2', { id: 'migration-title' }, '批量迁移');
+    const summary = el('p', { role: 'status' });
+    const body = el('div', { class: 'migration-body' });
+    const foot = el('footer');
+    const close = () => dialog.close();
+    const x = button('✕', close, 'subtle');
+    x.setAttribute('aria-label', '关闭迁移');
+    dialog.append(el('header', null, title, x), summary, body, foot);
+    dialog.onclose = () => dialog.remove();
+    dialog.onkeydown = event => event.stopPropagation();
+    document.body.append(dialog);
+    dialog.showModal();
+    let rows = [], scanning = false, done = false, filter = 'all';
+    const choose = async folder => {
+      const picked = await Zen.pickFiles({ multiple: true, folder });
+      if (picked.length && dialog.open) scan(migration.fileItems(picked));
+    };
+    function start() {
+      rows = [];
+      title.textContent = '批量迁移';
+      summary.textContent = '从电脑或其他应用的导出目录迁入文件。所有处理都在本机完成。';
+      const buttons = el('div', { class: 'pick-buttons' }, button('选择文件', () => choose(false), 'primary'));
+      if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
+      body.replaceChildren(el('div', { class: 'dropzone' },
+        Zen.icons.folder(), el('b', null, '拖放文件或文件夹到这里'),
+        el('span', null, 'Word、Excel、PowerPoint、PDF、Markdown、CSV、图片等'), buttons));
+      foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
+    }
+    async function scan(items) {
+      if (scanning) return;
+      scanning = true;
+      filter = 'all';
+      rows = [];
+      title.textContent = '检查文件';
+      const progress = el('progress');
+      const current = el('span');
+      body.replaceChildren(el('div', { class: 'dropzone' }, progress, current));
+      foot.replaceChildren(button('取消检查', close));
+      try {
+        let tick = performance.now();
+        for await (const item of items) {
+          if (!dialog.open) return;
+          current.textContent = item.path;
+          summary.textContent = '已检查 ' + rows.length + (items.length ? ' / ' + items.length : '') + ' 份文件';
+          if (items.length) { progress.max = items.length; progress.value = rows.length; }
+          if (performance.now() - tick > 32) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (!dialog.open) return;
+            tick = performance.now();
+          }
+          rows.push(await migration.inspect(item));
+        }
+      } catch (err) {
+        rows.push({ path: '读取目录', error: err.message, notes: [], selected: false });
+      } finally { scanning = false; }
+      if (!dialog.open) return;
+      if (!rows.length) { start(); summary.textContent = '未发现可读取的文件，请重新选择。'; return; }
+      // Directory enumeration order differs by OS. Pick the same default copies on every scan.
+      const byPath = new Intl.Collator('zh-CN', { numeric: true });
+      rows.sort((a, b) => byPath.compare(a.path, b.path));
+      migration.plan(rows, Zen.state.ws.docs, true);
+      draw();
+    }
+    function report() {
+      const records = rows.map(r => ({ source: r.path, bytes: r.size, result: outcome(r, done),
+        target: r.selected ? r.target : null, sha256: r.doc?.importSource.sha256 || null,
+        warnings: r.notes, detail: details(r, done) }));
+      Zen.download('migration-report.json', new Blob([JSON.stringify({ completed: done, files: records }, null, 2)], { type: 'application/json' }));
+    }
+    function confirm() {
+      if (done || scanning) return;
+      let additions;
+      try { additions = migration.commit(rows); }
+      catch (err) { draw(); summary.textContent = err.message; return; }
+      if (!additions.length) return;
+      done = true;
+      filter = 'all';
+      Zen.library.reset();
+      Zen.open(additions[0].id);
+      draw();
+    }
+    function draw(resetScroll = false) {
+      const selected = rows.filter(r => r.selected).length;
+      const failed = rows.filter(r => r.error).length;
+      const warnings = rows.filter(r => r.selected && r.notes.length).length;
+      const skipped = rows.length - failed - selected;
+      title.textContent = done ? '迁移完成' : '核对迁移内容';
+      summary.textContent = '共 ' + rows.length + ' 份 · ' + (done ? '已迁移 ' : '已选 ') + selected +
+        ' · 跳过 ' + skipped + ' · 失败 ' + failed + (warnings ? ' · 需核对 ' + warnings : '');
+      const controls = el('div', { class: 'review-tools' });
+      if (done) controls.append(el('span', null, '请保存本地 HTML。关闭后可一次撤销整批迁移。'));
+      else {
+        const all = el('input', { type: 'checkbox', 'aria-label': '全选可读文件' });
+        all.checked = selected > 0 && selected === rows.filter(r => r.doc).length;
+        all.indeterminate = selected > 0 && !all.checked;
+        all.onchange = () => {
+          rows.forEach(r => { r.selected = !!r.doc && all.checked; });
+          migration.plan(rows, Zen.state.ws.docs);
+          draw();
+        };
+        controls.append(el('label', null, all, ' 全选可读文件'), el('span', null, '同名自动编号 · 重复内容默认跳过'),
+          button('恢复默认', () => { migration.plan(rows, Zen.state.ws.docs, true); draw(); }, 'subtle'));
+      }
+      const filters = {
+        all: ['全部文件', () => true], issues: ['需核对', r => r.notes.length],
+        duplicates: ['重复内容', r => r.duplicate], skipped: ['已跳过', r => !r.selected && !r.error],
+        failed: ['读取失败', r => r.error],
+      };
+      const picker = el('select', { 'aria-label': '筛选迁移结果', onchange: () => { filter = picker.value; draw(true); } });
+      for (const [k, [label, test]] of Object.entries(filters)) {
+        picker.append(el('option', { value: k, selected: filter === k }, label + ' (' + rows.filter(test).length + ')'));
+      }
+      controls.append(picker);
+      const list = el('div', { class: 'migration-list' });
+      const scroll = resetScroll ? 0 : body.querySelector('.migration-list')?.scrollTop || 0;
+      for (const [index, row] of rows.entries()) {
+        if (!filters[filter][1](row)) continue;
+        const check = el('input', { type: 'checkbox', 'aria-label': row.path, disabled: !row.doc, 'data-row': index });
+        check.checked = row.selected;
+        check.onchange = () => {
+          row.selected = check.checked;
+          migration.plan(rows, Zen.state.ws.docs);
+          draw();
+          body.querySelector('[data-row="' + index + '"]')?.focus({ preventScroll: true });
+        };
+        const note = details(row, done);
+        list.append(el('label', { class: 'migration-row' }, done ? null : check,
+          el('span', { class: 'migration-file' }, el('b', null, row.path),
+            el('small', null, [fmt(row.size || 0), note].filter(Boolean).join(' · '))),
+          el('span', { class: 'migration-flag ' + (row.error ? 'bad' : !row.selected ? 'skip' : row.notes.length ? 'warn' : '') }, outcome(row, done))));
+      }
+      if (!list.childElementCount) list.append(el('p', { class: 'empty-review' }, '该分类下没有文件。'));
+      body.replaceChildren(controls, list);
+      if (resetScroll) picker.focus();
+      list.scrollTop = scroll;
+      foot.replaceChildren(button('下载报告', report, 'subtle'), el('span', { class: 'spacer' }));
+      if (done) foot.append(button('查看文件', close), button('保存工作区', () => { close(); Zen.saveFile(); }, 'primary'));
+      else {
+        const ok = button('迁移 ' + selected + ' 份文件', confirm, 'primary');
+        ok.disabled = !selected;
+        foot.append(button('重新选择', start), ok);
+      }
+    }
+
+    dialog.ondrop = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!done && !scanning && !rows.length) scan(migration.dropped(event.dataTransfer).items);
+    };
+    if (source || files?.length) scan(source || migration.fileItems(files));
+    else start();
+  };
+
+  window.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  window.addEventListener('drop', e => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    if (document.querySelector('dialog[open]')) return;
+    const { items, folder } = migration.dropped(e.dataTransfer);
+    if (!folder && items.length === 1 && items[0].file.size) Zen.importFile(items[0].file);
+    else Zen.openMigration(null, items);
+  });
+  Zen.command({ id: 'migrate', title: '批量迁移文件或文件夹', group: '文件', run: () => Zen.openMigration() });
+})();
+
 /* ==== src/30-home.js ==== */
-/* Local workspace. All drawings are inline so this view also works on file://. */
+/* Persistent library, search results and an editable document pane. */
 (function () {
   const el = Zen.el;
   const icons = Zen.icons;
-  icons.import = () => Zen.svg('<path d="M12 15V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>');
+  const svg = path => Zen.svg('<path d="' + path + '"/>');
+  icons.import = () => svg('M12 15V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5');
   icons.grid = () => Zen.svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>');
   icons.search = () => Zen.svg('<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>');
-  const types = [
-    ['doc', '新建文档', 'DOCX'], ['sheet', '新建表格', 'XLSX'],
-    ['slides', '新建演示', 'PPTX'], ['pdf', '打开 PDF', 'PDF'],
-  ];
-  function art(type) {
-    const graphic = {
-      doc: '<path d="M42 32h17" stroke-width="6"/><path d="M41 45h32M41 54h32M41 63h22" stroke-width="3"/>',
-      sheet: '<rect x="40" y="30" width="35" height="36" rx="2" stroke-width="2.5"/><path d="M41 35h33" stroke-width="9"/><path d="M40 48h35M40 57h35M51 40v26M63 40v26"/>',
-      slides: '<path d="M59 31a17 17 0 1 0 17 17H59z" fill="currentColor" stroke="none"/><path d="M64 27a17 17 0 0 1 17 17H64z" fill="currentColor" opacity=".55" stroke="none"/>',
-      pdf: '<path d="M49 72c6-7 13-24 13-34 0-13-11-10-6 4 5 13 16 22 22 19 7-4-3-9-17-6-14 3-24 11-21 15 2 3 6 5 9 2Z" stroke-width="3.5"/>',
-    };
-    const svg = Zen.svg('<g stroke="none" fill="currentColor">' +
-      '<rect x="13" y="23" width="57" height="71" rx="8" opacity=".23" transform="rotate(-14 42 58)"/>' +
-      '<rect x="21" y="16" width="57" height="71" rx="8" opacity=".5" transform="rotate(-5 49 51)"/></g>' +
-      '<g transform="rotate(9 58 45)"><path fill="white" stroke="none" d="M30 78V16q0-7 7-7h32l17 17v52q0 7-7 7H37q-7 0-7-7Z"/>' +
-      '<path d="M69 9v12q0 5 5 5h12z" stroke="none" fill="currentColor" opacity=".32"/>' + graphic[type] + '</g>');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('aria-hidden', 'true');
-    return svg;
+  icons.folder = () => svg('M3 5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18');
+  icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
+  icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
+  icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
+  icons.panel = () => svg('M3 4h18v16H3zM9 4v16');
+  icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
+  const logo = () => Zen.svg('<g stroke="none"><path fill="#167747" d="M3 4Q3 2 5 2h15v16H3z"/><path fill="#65c282" d="M6 6 21 2v17L6 23z"/><path fill="#00a456" d="M3 4 16 8v15L3 19z"/><path fill="#fff" d="m6 9 7 2v1.6l-7-2zm0 4 5 1.4V16l-5-1.4z"/></g>');
+  const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
+  const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
+  const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
+  const folderOf = doc => pathOf(doc).split('/').slice(0, -1).join('/');
+  const isStar = doc => doc.favorite === true;
+  const state = { filter: 'all', query: '', sort: 'default', reading: false, focus: false };
+  const byName = new Intl.Collator('zh-CN', { numeric: true });
+  function matches(doc) {
+    const f = state.filter;
+    if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
+    return (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(state.query.trim().toLowerCase());
   }
-
+  function filtered() {
+    const docs = Zen.state.ws.docs.filter(matches);
+    if (state.sort === 'name') docs.sort((a, b) => byName.compare(a.name, b.name));
+    if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
+    return docs;
+  }
+  function select(filter) {
+    state.filter = filter;
+    state.query = '';
+    state.focus = state.reading = false;
+    Zen.state.view = { name: 'home' };
+    Zen.render();
+    Zen.saveSession();
+  }
+  function snippet(doc) {
+    const folder = folderOf(doc);
+    if (folder) return folder;
+    switch (doc.type) {
+      case 'doc': return doc.blocks.find(b => b.kind === 'p' && b.text)?.text || doc.blocks.find(b => b.text)?.text || '空白文档';
+      case 'sheet': {
+        const sample = [], sheet = doc.sheets[0];
+        for (const key in sheet.cells) {
+          sample.push(sheet.cells[key]?.v);
+          if (sample.length === 6) break;
+        }
+        return sample.join(' · ') || sheet.name;
+      }
+      case 'slides': return doc.slides[0].elements.filter(e => e.kind === 'text').map(e => e.text).join(' · ') || '空白幻灯片';
+      default: return pathOf(doc) || 'PDF 阅读与批注';
+    }
+  }
+  function meta(doc) {
+    if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
+    if (doc.type === 'sheet') return doc.sheets.length + ' 个工作表';
+    if (doc.type === 'slides') return doc.slides.length + ' 张幻灯片';
+    return Math.ceil(doc.data.length * 3 / 4096) + ' KB';
+  }
+  function toggleStar(doc) {
+    if (isStar(doc)) delete doc.favorite;
+    else doc.favorite = true;
+    Zen.markDirty();
+    Zen.render();
+  }
+  Zen.library = {
+    refresh() {},
+    scroll() { return {}; },
+    reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
+    reveal(id) {
+      const doc = Zen.state.ws.docs.find(d => d.id === id);
+      if (doc && !matches(doc)) this.reset();
+      state.reading = true;
+    },
+    toggleFocus() {
+      state.focus = !state.focus;
+      document.getElementById('app').classList.toggle('focused', state.focus);
+      const btn = document.querySelector('.focus-toggle');
+      btn.title = state.focus ? '展开文件列表' : '专注编辑';
+      btn.setAttribute('aria-pressed', state.focus);
+      btn.setAttribute('aria-label', btn.title);
+    },
+    toggleStar,
+    showList() {
+      if (state.focus) Zen.library.toggleFocus();
+      state.reading = false;
+      document.getElementById('app').classList.remove('reading', 'nav-open');
+    },
+  };
   function actions(ws, doc, button) {
     Zen.showMenu(button, [
+      { label: isStar(doc) ? '取消收藏' : '加入收藏', icon: 'star', onclick: () => toggleStar(doc) },
       { label: '重命名', onclick: () => {
         const inp = el('input', { class: 'rename', value: doc.name });
         Zen.dialog({ title: '重命名', body: inp, actions: [
@@ -2857,12 +3348,93 @@ window.addEventListener('beforeunload', e => {
       Object.assign(menu.style, { top: 'auto', bottom: '100%' });
   }
 
-  Zen.renderHome = function (root) {
+
+  function chooseNew(anchor) {
+    Zen.showMenu(anchor, [
+      { icon: 'doc', label: '新建文档', onclick: () => Zen.createDoc('doc') },
+      { icon: 'sheet', label: '新建表格', onclick: () => Zen.createDoc('sheet') },
+      { icon: 'slides', label: '新建演示', onclick: () => Zen.createDoc('slides') },
+      { icon: 'pdf', label: '打开 PDF', onclick: () => Zen.importDialog('.pdf') }, 'sep',
+      { icon: 'grid', label: '从模板新建', onclick: Zen.templateGallery },
+    ], { left: true });
+  }
+  const newButton = () => el('button', { class: 'btn primary create', 'data-menu-btn': '1', onclick: e => chooseNew(e.currentTarget) },
+    icons.plus(), '新建', icons.down());
+
+  Zen.renderLibrary = function (app, previous) {
     const ws = Zen.state.ws;
-    const home = el('div', { class: 'home' });
-    if (ws.__loadError) home.append(el('p', { class: 'notice' }, '无法读取内嵌数据，已打开空工作区。请勿覆盖原文件。', ws.__loadError));
-    if (ws.__autosave) home.append(el('div', { class: 'notice' },
-      el('span', null, '发现不同的浏览器备份 · ' + new Date(ws.__autosave.t).toLocaleString()),
+    const docs = filtered();
+    let current = Zen.currentDoc();
+    if (!current || !matches(current)) current = docs[0];
+    Zen.state.view = current ? { name: 'doc', id: current.id } : { name: 'home' };
+    if (!current) state.reading = state.focus = false;
+    app.className = 'workspace' + (state.reading ? ' reading' : '') + (state.focus ? ' focused' : '');
+    const nav = el('nav', { class: 'library-nav', 'aria-label': '工作区' });
+    const library = el('section', { class: 'library-list', 'aria-label': '文件列表' });
+    const editor = el('section', { class: 'editor-pane' });
+    const dismiss = () => app.classList.remove('nav-open');
+    app.append(nav, el('button', { class: 'nav-dim', 'aria-label': '收起导航', onclick: dismiss }), library, editor);
+    const title = el('div', {
+      class: 'workspace-name', contenteditable: 'plaintext-only', title: '点击修改工作区名称',
+      onblur: () => {
+        const name = title.textContent.trim() || ws.title;
+        if (name !== ws.title) { ws.title = name; Zen.markDirty(); }
+        title.textContent = name;
+      },
+      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
+    }, ws.title || '我的工作区');
+    nav.append(el('button', { class: 'logo', onclick: Zen.goHome }, logo(), 'Offline Office'),
+      el('div', { class: 'create-row' },
+        el('span', { class: 'menu-wrap' }, newButton()),
+        el('button', { class: 'btn quick-import', title: '导入文件', 'aria-label': '导入文件',
+          onclick: () => { dismiss(); Zen.importDialog(); } }, icons.import())));
+    const tree = el('div', { class: 'nav-tree' });
+    const item = (label, icon, onclick, active = false, count) => el('button', {
+      class: 'nav-item' + (active ? ' selected' : ''), title: label,
+      onclick: () => { dismiss(); onclick(); },
+    }, icons[icon](), el('span', null, label), count == null ? null : el('small', null, count));
+    const view = (filter, icon, count, label = labels[filter]) => item(label, icon, () => select(filter), state.filter === filter, count);
+    const count = fn => ws.docs.filter(fn).length;
+    tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
+      item('模板库', 'grid', Zen.templateGallery),
+      el('h3', null, '文件类型'));
+    for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
+    tree.append(el('h3', null, '迁移与存储'),
+      item('批量迁移', 'migrate', () => Zen.openMigration()), view('migrate', 'folder', count(pathOf)),
+      item('S3 对象存储', 'cloud', Zen.openS3));
+    const folders = new Map();
+    for (const d of ws.docs) {
+      const folder = folderOf(d);
+      if (folder) folders.set(folder, (folders.get(folder) || 0) + 1);
+    }
+    if (folders.size) {
+      tree.append(el('h3', null, '来源文件夹'));
+      for (const [path, n] of folders) tree.append(view('folder:' + path, 'folder', n, path));
+    }
+    const theme = el('button', { class: 'btn subtle', title: '切换外观', 'aria-label': '切换外观', 'data-act': 'theme',
+      onclick: Zen.toggleTheme }, Zen.currentTheme() === 'dark' ? '☀' : '☾');
+    nav.append(tree, el('div', { class: 'nav-foot' },
+      item('版本历史', 'history', Zen.showVersions),
+      el('div', { class: 'profile' }, el('span', { class: 'profile-icon' }, icons.local()),
+        el('div', null, title, el('small', null, '本地工作区')), theme)));
+
+    const countLabel = el('span', { class: 'file-count' });
+    const list = el('div', { class: 'doc-list' });
+    const query = el('input', { type: 'search', placeholder: '搜索文件名或路径', value: state.query, 'aria-label': '搜索文件名或路径',
+      oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
+    const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
+    sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
+      label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
+    })));
+    const heading = labels[state.filter] || state.filter.slice(7);
+    library.append(el('header', null,
+      el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.panel()),
+      el('h1', { title: heading }, heading), countLabel,
+      el('span', { class: 'menu-wrap' }, sort), el('span', { class: 'mobile-new menu-wrap' }, newButton())),
+      el('label', { class: 'home-search' }, icons.search(), query));
+    if (ws.__loadError) library.append(el('p', { class: 'notice' }, '内嵌数据读取失败，请勿覆盖原文件。', ws.__loadError));
+    if (ws.__autosave) library.append(el('div', { class: 'notice' },
+      el('p', null, '浏览器备份与文件不同 · ' + new Date(ws.__autosave.t).toLocaleString()),
       el('button', { class: 'btn primary', onclick: () => {
         const auto = ws.__autosave.ws;
         delete ws.__autosave;
@@ -2873,60 +3445,49 @@ window.addEventListener('beforeunload', e => {
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));
-    const title = el('span', {
-      contenteditable: 'plaintext-only', spellcheck: 'false', title: '点击修改工作区名称',
-      onblur: () => {
-        const name = title.textContent.trim() || ws.title;
-        if (name !== ws.title) { ws.title = name; Zen.markDirty(); }
-        title.textContent = name;
-      },
-      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } },
-    }, ws.title || '我的工作区');
-    home.append(el('div', { class: 'home-title' },
-      el('h1', null, title),
-      el('button', { class: 'btn bordered', onclick: Zen.templateGallery }, icons.grid(), '模板库'),
-      el('button', { class: 'btn primary', onclick: () => Zen.importDialog() }, icons.import(), '导入文件')));
-    home.append(el('div', { class: 'new-row' }, types.map(([type, label, ext]) =>
-      el('button', { class: 'new-card ' + type, onclick: () => type === 'pdf' ? Zen.importDialog('.pdf') : Zen.createDoc(type) },
-        el('b', null, label), el('span', null, ext), art(type), el('i', null, type === 'pdf' ? icons.import() : icons.plus())))));
-
-    const list = el('div', { class: 'doc-list' });
-    const query = el('input', { type: 'search', placeholder: '搜索文件名', 'aria-label': '搜索文件名', oninput: draw });
-    const filter = el('select', { 'aria-label': '文件类型', onchange: draw },
-      el('option', { value: '' }, '全部类型'), types.map(([type]) => el('option', { value: type }, Zen.docTypeLabel[type])));
-    const count = el('span', { class: 'file-count' });
-    home.append(el('div', { class: 'home-tools' }, el('h2', null, '我的文件', count),
-      el('label', { class: 'home-search' }, icons.search(), query), filter));
+    library.append(list);
     function draw() {
-      const docs = ws.docs.filter(d => (!filter.value || d.type === filter.value) &&
-        d.name.toLowerCase().includes(query.value.trim().toLowerCase()));
-      count.textContent = docs.length;
-      list.replaceChildren(el('div', { class: 'list-head' }, el('span', null, '文件名'), el('span', null, '类型'), el('span', null, '内容')));
-      if (!docs.length) list.append(el('div', { class: 'empty-note' }, ws.docs.length ? '没有匹配的文件' : '新建文件，或将本地文件拖到这里'));
-      for (const doc of docs) {
-        const meta = doc.type === 'slides' ? doc.slides.length + ' 张幻灯片' :
-          doc.type === 'doc' ? doc.blocks.length + ' 个段落' :
-          doc.type === 'sheet' ? doc.sheets.length + ' 个工作表' :
-          Math.ceil(doc.data.length * 3 / 4096) + ' KB';
-        const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', onclick: e => {
-          e.stopPropagation();
-          actions(ws, doc, more);
-        } }, icons.more());
-        const open = () => Zen.open(doc.id);
-        list.append(el('div', { class: 'doc-row', onclick: open },
-          el('button', { class: 'file-name', title: doc.name },
-            el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
-            el('span', { class: 'nm' }, doc.name),
-            Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
-          el('span', { class: 'kind' }, Zen.docTypeLabel[doc.type]), el('span', { class: 'meta' }, meta),
-          el('span', { class: 'menu-wrap', onclick: e => e.stopPropagation() }, more)));
+      const results = filtered();
+      countLabel.textContent = results.length;
+      const scroll = list.scrollTop;
+      list.replaceChildren();
+      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : '这里还没有文件'));
+      for (const doc of results) {
+        const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', 'aria-label': doc.name + ' 更多操作',
+          onclick: () => actions(ws, doc, more) }, icons.more());
+        list.append(el('div', { class: 'doc-row' + (doc === current ? ' current' : '') },
+          el('button', { class: 'file-name', title: pathOf(doc) || doc.name, onclick: () => Zen.open(doc.id) },
+            el('span', { class: 'file-title' }, el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
+              el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
+              Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
+            el('span', { class: 'snippet' }, snippet(doc)),
+            el('span', { class: 'meta' }, types[doc.type] + ' · ' + meta(doc))),
+          el('span', { class: 'menu-wrap' }, more)));
       }
+      list.scrollTop = scroll;
     }
     draw();
-    home.append(list, el('div', { class: 'home-foot' },
-      icons.local(), '文件保存在本机，使用 ' + Zen.keyLabel('mod+s') + ' 保存整个工作区。',
-      el('button', { onclick: Zen.showVersions }, icons.history(), '版本历史')));
-    root.append(home);
+    const filter = state.filter;
+    tree.scrollTop = previous.nav || 0;
+    if (previous.filter === filter && previous.query === state.query) list.scrollTop = previous.top;
+    list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop, top: list.scrollTop });
+    // Autosave often follows a single keystroke. Leave other rows and keyboard focus intact.
+    Zen.library.refresh = () => {
+      const row = list.querySelector('.current');
+      if (!current || list.querySelector('.menu')) return;
+      if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
+      if (!row) { if (matches(current)) draw(); return; }
+      row.querySelector('.snippet').textContent = snippet(current);
+      row.querySelector('.meta').textContent = types[current.type] + ' · ' + meta(current);
+    };
+    return editor;
+  };
+
+  Zen.emptyLibrary = function (root) {
+    root.append(el('div', { class: 'empty-editor' }, icons.folder(),
+      el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
+      el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
   };
 })();
 
@@ -3281,7 +3842,12 @@ window.addEventListener('beforeunload', e => {
       S.scale = Math.max(0.05, Math.min((r.width - 48) / STAGE_W, (r.height - 48) / STAGE_H));
       stage.style.transform = 'scale(' + S.scale + ')';
     }
-    new ResizeObserver(fit).observe(stageWrap);
+    const observer = new ResizeObserver(fit);
+    observer.observe(stageWrap);
+    Zen.editorCleanup = () => {
+      observer.disconnect();
+      document.removeEventListener('keydown', onKey);
+    };
 
     /* ----- rail ----- */
     function renderRail() {
@@ -3624,7 +4190,7 @@ window.addEventListener('beforeunload', e => {
     /* ----- clipboard + keyboard ----- */
     let clipboard = null;
     function onKey(e) {
-      if (Zen.currentDoc() !== doc) return;
+      if (Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.target.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (document.querySelector('.palette') || document.querySelector('.overlay')) return;
@@ -3677,8 +4243,6 @@ window.addEventListener('beforeunload', e => {
       } else if (e.key === 'PageDown' && S.cur < doc.slides.length - 1) { S.cur++; S.sel.clear(); renderAll(); e.preventDefault(); }
       else if (e.key === 'PageUp' && S.cur > 0) { S.cur--; S.sel.clear(); renderAll(); e.preventDefault(); }
     }
-    if (Zen.__slidesKey) document.removeEventListener('keydown', Zen.__slidesKey);
-    Zen.__slidesKey = onKey;
     document.addEventListener('keydown', onKey);
 
     function duplicateSel() {
@@ -4898,9 +5462,10 @@ window.addEventListener('beforeunload', e => {
     page.addEventListener('click', e => {
       // click below last block → append a paragraph
       if (e.target === page) {
+        if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;
         const last = blocks()[blocks().length - 1];
         if (last && TEXT_KINDS.includes(last.kind) && !last.text) { renderAndFocus(last.id, 'end'); return; }
-        insertBlockAfter(last.id, { kind: 'p', text: '' });
+        insertBlockAfter(last?.id, { kind: 'p', text: '' });
       }
     });
 
@@ -10206,7 +10771,7 @@ window.addEventListener('beforeunload', e => {
   async function imageInfo(src) {
     return new Promise(resolve => {
       const im = new Image();
-      im.onload = () => resolve({ w: im.width, h: im.height });
+      im.onload = () => resolve({ w: im.width, h: im.height, im });
       im.onerror = () => resolve(null);
       im.src = src;
     });
@@ -10267,10 +10832,20 @@ window.addEventListener('beforeunload', e => {
           '<w:tblBorders><w:top w:val="single" w:sz="4" w:color="D1D5DB"/><w:left w:val="single" w:sz="4" w:color="D1D5DB"/><w:bottom w:val="single" w:sz="4" w:color="D1D5DB"/><w:right w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideH w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideV w:val="single" w:sz="4" w:color="D1D5DB"/></w:tblBorders></w:tblPr>' +
           rows + '</w:tbl><w:p/>');
       } else if (b.kind === 'image' && b.src) {
-        const info = Zen.dataUrlBytes(b.src);
+        let info = Zen.dataUrlBytes(b.src);
         if (info) {
           const dims = await imageInfo(b.src) || { w: 600, h: 400 };
-          media.push({ name: 'media/image' + (media.length + 1) + '.' + (info.ext === 'bin' ? 'png' : info.ext), bytes: info.bytes });
+          // Store a broadly supported PNG for vector artwork and other browser image formats.
+          if (info.ext === 'svg' || info.ext === 'bin') {
+            if (!dims.im || !dims.w || !dims.h) continue;
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 4096 / Math.max(dims.w, dims.h));
+            canvas.width = Math.max(1, Math.round(dims.w * scale));
+            canvas.height = Math.max(1, Math.round(dims.h * scale));
+            canvas.getContext('2d').drawImage(dims.im, 0, 0, canvas.width, canvas.height);
+            info = Zen.dataUrlBytes(canvas.toDataURL('image/png'));
+          }
+          media.push({ name: 'media/image' + (media.length + 1) + '.' + info.ext, bytes: info.bytes });
           relN++;
           const rId = 'rIdI' + relN;
           rels.push('<Relationship Id="' + rId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="' + media[media.length - 1].name + '"/>');

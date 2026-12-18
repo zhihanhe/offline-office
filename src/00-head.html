@@ -25,6 +25,9 @@ WORKSPACE SCHEMA
   { "zenoffice": 1, "id": "ws-…", "title": "Workspace name", "docs": [ … ] }
 
 Each entry in "docs" is one document. Give every object a unique "id".
+Optional document fields: "favorite" (boolean), "importSource" ({ path, sha256 }).
+Path is the source filename or relative path. sha256 identifies the original
+source bytes, never the current edited representation, and may be null.
 
 SLIDES  — { "id", "type": "slides", "name", "slides": [Slide] }
   Slide  — { "id", "background": "#rrggbb", "theme"?, "notes"?: "speaker notes",

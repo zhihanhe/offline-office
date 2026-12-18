@@ -31,7 +31,7 @@
   async function imageInfo(src) {
     return new Promise(resolve => {
       const im = new Image();
-      im.onload = () => resolve({ w: im.width, h: im.height });
+      im.onload = () => resolve({ w: im.width, h: im.height, im });
       im.onerror = () => resolve(null);
       im.src = src;
     });
@@ -92,10 +92,20 @@
           '<w:tblBorders><w:top w:val="single" w:sz="4" w:color="D1D5DB"/><w:left w:val="single" w:sz="4" w:color="D1D5DB"/><w:bottom w:val="single" w:sz="4" w:color="D1D5DB"/><w:right w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideH w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideV w:val="single" w:sz="4" w:color="D1D5DB"/></w:tblBorders></w:tblPr>' +
           rows + '</w:tbl><w:p/>');
       } else if (b.kind === 'image' && b.src) {
-        const info = Zen.dataUrlBytes(b.src);
+        let info = Zen.dataUrlBytes(b.src);
         if (info) {
           const dims = await imageInfo(b.src) || { w: 600, h: 400 };
-          media.push({ name: 'media/image' + (media.length + 1) + '.' + (info.ext === 'bin' ? 'png' : info.ext), bytes: info.bytes });
+          // Store a broadly supported PNG for vector artwork and other browser image formats.
+          if (info.ext === 'svg' || info.ext === 'bin') {
+            if (!dims.im || !dims.w || !dims.h) continue;
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 4096 / Math.max(dims.w, dims.h));
+            canvas.width = Math.max(1, Math.round(dims.w * scale));
+            canvas.height = Math.max(1, Math.round(dims.h * scale));
+            canvas.getContext('2d').drawImage(dims.im, 0, 0, canvas.width, canvas.height);
+            info = Zen.dataUrlBytes(canvas.toDataURL('image/png'));
+          }
+          media.push({ name: 'media/image' + (media.length + 1) + '.' + info.ext, bytes: info.bytes });
           relN++;
           const rId = 'rIdI' + relN;
           rels.push('<Relationship Id="' + rId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="' + media[media.length - 1].name + '"/>');

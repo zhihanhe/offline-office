@@ -471,9 +471,10 @@
     page.addEventListener('click', e => {
       // click below last block → append a paragraph
       if (e.target === page) {
+        if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;
         const last = blocks()[blocks().length - 1];
         if (last && TEXT_KINDS.includes(last.kind) && !last.text) { renderAndFocus(last.id, 'end'); return; }
-        insertBlockAfter(last.id, { kind: 'p', text: '' });
+        insertBlockAfter(last?.id, { kind: 'p', text: '' });
       }
     });
 

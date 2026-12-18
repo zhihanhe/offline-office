@@ -15,6 +15,8 @@ src/23-find.js
 src/24-shell.js
 src/25-live.js
 src/26-session.js
+src/27-migration.js
+src/28-migrate-ui.js
 src/30-home.js
 src/40-slides.js
 src/41-slides-extras.js
@@ -57,6 +59,7 @@ src/90-boot.js
   cat src/10-styles.css
   [ -f src/11-styles-v2.css ] && cat src/11-styles-v2.css
   cat src/12-workspace.css
+  cat src/13-library.css
   printf '</style>\n'
   printf '</head>\n<body>\n<div id="app"></div>\n<script>\n'
   for f in $JS_FILES; do
@@ -73,10 +76,12 @@ const fs = require('node:fs');
 const file = process.argv[2];
 const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 if (html.includes('\0')) throw new Error('A literal NUL would change the script hash during HTML parsing');
+const cover = fs.readFileSync('src/guide-cover.svg', 'utf8').replace(/\r\n?/g, '\n');
 const script = html.slice(html.indexOf('<script>\n') + 8, html.lastIndexOf('</script>'));
 new (require('node:vm').Script)(script);
 const hash = require('node:crypto').createHash('sha256').update(script).digest('base64');
-fs.writeFileSync(file, html.replace('BUNDLE_HASH', hash));
+fs.writeFileSync(file, html.replace('BUNDLE_HASH', hash)
+  .replace('GUIDE_COVER', 'data:image/svg+xml;base64,' + Buffer.from(cover).toString('base64')));
 JS
 
 # Guard: no stray </script> inside the JS bundle (would truncate the app).

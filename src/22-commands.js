@@ -65,7 +65,7 @@
   }
 
   Zen.openPalette = function (prefill) {
-    if (document.querySelector('dialog[open]')) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
+    if (document.querySelector('dialog[open]')) return;
     if (document.querySelector('.palette')) return;
     const overlay = Zen.el('div', { class: 'overlay palette-overlay' });
     const input = Zen.el('input', { class: 'palette-input', placeholder: '搜索命令…', spellcheck: 'false' });

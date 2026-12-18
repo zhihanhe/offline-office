@@ -73,15 +73,16 @@ Zen.download = function (name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 
-Zen.pickFile = function (accept) {
+Zen.pickFiles = function ({ accept, multiple = false, folder = false } = {}) {
   return new Promise(resolve => {
-    const inp = Zen.el('input', { type: 'file', accept, style: { display: 'none' } });
-    inp.addEventListener('change', () => resolve(inp.files[0] || null));
-    document.body.append(inp);
-    inp.click();
-    setTimeout(() => inp.remove(), 60000);
+    const input = Zen.el('input', { type: 'file', accept, multiple, webkitdirectory: folder, hidden: true });
+    const done = () => { resolve(Array.from(input.files)); input.remove(); };
+    input.onchange = input.oncancel = done;
+    document.body.append(input);
+    input.click();
   });
 };
+Zen.pickFile = async accept => (await Zen.pickFiles({ accept }))[0] || null;
 
 Zen.readAsDataURL = file => new Promise((res, rej) => {
   const r = new FileReader();
@@ -189,7 +190,7 @@ Zen.autosaveNow = function () {
     delete ws.__autosave; delete ws.__loadError;
     localStorage.setItem('zenoffice-auto-' + ws.id, JSON.stringify({ t: Date.now(), ws }));
     Zen.setStatus('已备份到浏览器 · ' + (/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S') + ' 保存文件');
-  } catch (e) { /* quota / private mode: file save still works */ }
+  } catch (e) { Zen.setStatus("浏览器备份失败，请保存 HTML"); }
 };
 Zen.markDirty = function () {
   Zen.state.dirty = true;
@@ -199,6 +200,7 @@ Zen.markDirty = function () {
     autosaveTimer = null;
     if (Zen.history) Zen.history.commit();
     Zen.autosaveNow();
+    Zen.library?.refresh();
     if (Zen.sync && Zen.sync.active) Zen.sync.push();
   }, 500);
 };
@@ -210,6 +212,7 @@ Zen.history.flushPending = function () {
     autosaveTimer = null;
     if (Zen.history.commit) Zen.history.commit();
     Zen.autosaveNow();
+    Zen.library?.refresh();
     if (Zen.sync && Zen.sync.active) Zen.sync.push();
   }
 };
@@ -217,7 +220,7 @@ Zen.history.flushPending = function () {
 Zen.setStatus = function (txt) {
   Zen.state.saveStatus = txt;
   const n = document.querySelector('.topbar .status');
-  if (n) n.textContent = txt;
+  if (n) { n.textContent = txt; n.title = txt; }
 };
 
 /* ---------- document factory ---------- */
@@ -237,8 +240,8 @@ Zen.newDoc = function (type) {
 };
 
 /* ---------- router / shell ---------- */
-Zen.open = function (docId) { Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
-Zen.goHome = function () { Zen.state.view = { name: 'home' }; Zen.render(); };
+Zen.open = function (docId) { Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
+Zen.goHome = function () { Zen.library.reset(); Zen.state.view = { name: 'home' }; Zen.render(); };
 Zen.currentDoc = function () {
   return Zen.state.view.name === 'doc' ? Zen.state.ws.docs.find(d => d.id === Zen.state.view.id) : null;
 };
@@ -260,7 +263,8 @@ Zen.showMenu = function (anchorBtn, items, opts) {
     if (it.danger) b.style.color = 'var(--danger)';
     menu.append(b);
   }
-  anchorBtn.parentElement.style.position = 'relative';
+  if (getComputedStyle(anchorBtn.parentElement).position === 'static')
+    anchorBtn.parentElement.style.position = 'relative';
   anchorBtn.parentElement.append(menu);
 };
 
@@ -359,14 +363,17 @@ Zen.exportDoc = async function (doc, target) {
 Zen.render = function () {
   Zen.closeMenus();
   const app = document.getElementById('app');
+  if (Zen.editorCleanup) { Zen.editorCleanup(); Zen.editorCleanup = null; }
+  const previous = Zen.library.scroll();
   app.textContent = '';
-  Zen.renderTopbar(app);
+  const editor = Zen.renderLibrary(app, previous);
+  Zen.renderTopbar(editor);
   const content = Zen.el('div', { class: 'main' }, Zen.el('div', { class: 'content' }));
-  app.append(content);
+  editor.append(content);
   const contentEl = content.firstChild;
   const doc = Zen.currentDoc();
   if (Zen.state.view.name === 'doc' && doc && Zen.editors[doc.type]) Zen.editors[doc.type](contentEl, doc);
-  else Zen.renderHome(contentEl);
+  else Zen.emptyLibrary(contentEl);
 };
 
 window.addEventListener('beforeunload', e => {

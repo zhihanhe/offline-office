@@ -58,6 +58,8 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
           out.push((await Zen.PDF.parse(bytes)).pages.length > 0);
         } else {
           const { doc } = await Zen.parseFile(new File([blob], name));
+          if (target === 'docx' && !doc.blocks.some(b => b.kind === 'image' && b.src.startsWith('data:image/png')))
+            throw Error('missing DOCX cover image');
           out.push(doc.type);
         }
       }
@@ -66,7 +68,8 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     assert.deepEqual(formats, ['doc', 'sheet', 'slides', 'doc', 'sheet', true, true]);
     console.log('Editors, PDF annotations, formula and document round-trips passed.');
 
-    await page.locator('.new-card.doc').click();
+    await page.locator('.library-nav .create').click();
+    await page.getByRole('button', { name: '新建文档', exact: true }).click();
     const text = '离线 <' + '/script> 文档 & 123';
     await page.locator('.dblock .txt').first().fill(text);
     await home();
@@ -96,7 +99,8 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
       }
       return before === Zen.serialize();
     }), true);
-    await other.locator('.new-card.sheet').click();
+    await other.locator('.library-nav .create').click();
+    await other.getByRole('button', { name: '新建表格', exact: true }).click();
     await other.locator('.logo').click();
     await other.getByRole('button', { name: '版本历史' }).click();
     await other.getByRole('button', { name: '恢复', exact: true }).click();
@@ -117,7 +121,8 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     await other.locator('.dialog input').fill(invite);
     await other.getByRole('button', { name: '加入', exact: true }).click();
     await other.waitForFunction(() => Zen.sync.active);
-    await other.locator('.new-card.doc').click();
+    await other.locator('.library-nav .create').click();
+    await other.getByRole('button', { name: '新建文档', exact: true }).click();
     await page.waitForFunction(() => Zen.state.ws.docs.length === 6);
     await other.locator('.logo').click();
     await page.evaluate(() => Zen.collabDialog());
@@ -164,6 +169,7 @@ const app = pathToFileURL(path.resolve(__dirname, '../offline-office.html')).hre
     };
     await credentials();
     await button('上传至 S3').click();
+    await page.selectOption('dialog [name=source]', '');
     await fill('key', key);
     assert.deepEqual(network, []);
     await button('确认上传').click();

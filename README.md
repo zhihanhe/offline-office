@@ -1,19 +1,35 @@
 # Offline Office
 
-一个 HTML 文件，打开就能写文档、做表格、放映幻灯片和批注 PDF。无需安装、账号、服务器或 CDN。**断网即可编辑和保存**。只有在 S3 面板主动浏览、上传、导入或下载时，应用才会访问配置的对象存储。
+把本地 Office 文件和其他应用导出的资料迁入一个 HTML 工作区。**断网就能批量导入、查找、编辑和保存**，无需安装、注册、服务器或 CDN。只有在 S3 面板手动浏览或传输时，应用才会连接指定的对象存储。
 
-[下载 offline-office.html](https://raw.githubusercontent.com/zhihanhe/offline-office/main/offline-office.html) · [S3 配置与排错](docs/s3.md) · [MIT 许可证](LICENSE)
+[打开 offline-office.html](offline-office.html) · [S3 配置与排错](docs/s3.md) · [MIT 许可证](LICENSE)
 
 ![Offline Office 工作区](docs/screenshots/home.png)
 
 ## 开始使用
 
-1. 下载仓库根目录的 `offline-office.html`。如果浏览器显示源代码，使用「另存为」保留 `.html` 后缀。
+1. 下载仓库根目录的 `offline-office.html`。在 GitHub 文件页点击「Download raw file」，保留 `.html` 后缀。
 2. 双击文件，推荐使用新版桌面版 Chrome 或 Edge。可以先断网，再打开文件试用。示例文档可编辑、复制或删除。
-3. 新建文件，或拖入现有文件。点击顶部的「保存」或按 Ctrl+S，Mac 使用 ⌘S。首次保存请选好目标位置。未提供本地写入接口的浏览器会下载一个新副本。
+3. 选择左侧的「批量迁移」或「新建」。点击顶部的「保存」或按 Ctrl+S，Mac 使用 ⌘S。首次保存请选好目标位置。未提供本地写入接口的浏览器会下载一个新副本。
 4. 下次打开**刚保存的 HTML**。分享单份文件请使用「导出」，整个 HTML 内含应用、所有文档及历史版本。
 
 浏览器会尝试将改动备份到 localStorage。浏览器的容量、隐私模式及本地文件隔离设置会影响恢复，重要内容请保存到磁盘。通过「工具 → 保存版本快照」保留可回退的版本，最多 20 个，受容量限制。
+
+## 从本地迁移资料
+
+先从原应用导出文件，或把云盘内要迁移的目录完整下载到本地。Office 文件优先使用 DOCX、XLSX、PPTX。旧版 DOC、XLS 和 PPT 请先另存为新版格式。保留原件，便于核对排版和数据。
+
+1. 打开「批量迁移」，选择文件或文件夹，也可以把多份文件或文件夹拖进窗口。浏览器需要支持目录选择或拖放目录才能保留相对路径。只选单个文件时也可以使用迁移面板进行预检。直接拖入一个文件或用 Ctrl+O 选一份文件会走快速导入。
+2. 在预检清单中筛出「需核对」「重复内容」或「读取失败」。同名但内容不同的文件自动编号，已有资料保持原样。相同类型、来源文件字节完全相同的项目默认只选一份，勾选重复项即可保留副本。损坏、空白或不支持的文件会单列原因。确认前关闭窗口不写入工作区。
+3. 点击「迁移」追加选中内容。下载 JSON 报告可查看每份文件的来源、大小、结果、目标名称、可用的 SHA-256 指纹和已知转换差异。即使没有提示，也建议对照复杂表格、图表、批注与版式。关闭面板后可点顶部「撤销」一次撤回刚迁入的整批资料。
+4. 左栏可按类型、收藏、已导入或来源文件夹筛选。中栏按文件名和路径搜索。右栏直接编辑，点左上角的「专注编辑」展开。窄屏下用左上角按钮在导航、列表和正文间切换。
+5. 选择「保存工作区」，把更新后的 HTML 写入磁盘。单份文档可以独立导出。源目录不会被改动，后续编辑也不会回写到原件。
+
+![迁移清单中的同名、重复、格式差异和失败提示](docs/screenshots/migration.png)
+
+来源文件夹是保存下来的相对路径，按完整目录分组。工作区会记录来源文件名和可用的指纹，去重依据是原文件的 SHA-256，编辑导入结果不会改变这个指纹。浏览器没有 Web Crypto 时请手动核对。报告和工作区可能透露文件名与目录结构，请谨慎分享。
+
+迁移时只读入选中的本地文件，不连接原平台账号。目前不解析 Evernote ENEX，也不直接连接 Notion 或 Google Docs。整个工作区 JSON 请单独导入，选择追加或替换。为避免误操作，批量迁移会跳过工作区 JSON。建议把大批含图片或 PDF 的资料分成几批处理并及时保存。
 
 ## 编辑和交换文件
 
@@ -43,7 +59,7 @@
 
 ## 兼容范围
 
-- 导入 Office 文件时会重建文档结构。复杂排版、SmartArt、数据透视表、原生图表和动画等可能有差异，建议保留原件。旧版二进制 DOC、XLS 和 PPT 请先转换为 OOXML。
+- 导入 Office 文件时会重建文档结构。复杂排版、SmartArt、数据透视表、原生图表和动画等可能有差异，建议保留原件。超链接和外部图片可能被忽略。
 - PDF 编辑以批注和页面操作为主。扫描件没有 OCR。特殊字体、复杂图形和加密文档可能显示不完整。重新生成的批注 PDF 不保留原密码保护。文档导出 PDF 使用简化排版，会跳过文档内嵌图片。中文等非 ASCII 字符依赖本机字体渲染，嵌入位图字形和 Unicode 映射。
 - 大文件的导入、导出和 S3 传输需要在内存中完成，不提供分片上传或断点续传。工作区 JSON 和 HTML 是明文，请只打开可信文件，使用私有桶和最小权限凭据。
 
@@ -66,12 +82,15 @@ node tests/test-export.mjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/test-offline.cjs
+# 批量迁移测试使用 Python 3 独立生成 DOCX、XLSX、PPTX 及冲突样例
+python3 -m pip install python-docx openpyxl python-pptx
+node tests/test-migration.cjs
 # 另需 Python 3 生成外部 XLSX 样例，并指定本机 Chrome 或 Chromium 的可执行路径
 CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ```
 
-程序按功能分布在 `src/`，构建顺序见 `build.sh`。S3 签名和传输逻辑在 `src/91-s3.js`，面板在 `src/92-s3-dialog.js`。请修改源码后重新构建，直接修改生成文件的脚本会使 CSP 哈希失效。
+程序按功能分布在 `src/`，构建顺序见 `build.sh`。新来源可以向 `src/27-migration.js` 提供文件与相对路径，复用解析、查重和提交逻辑。预检与下载报告在 `src/28-migrate-ui.js`，资料库界面在 `src/30-home.js`。S3 签名和传输逻辑在 `src/91-s3.js`，面板在 `src/92-s3-dialog.js`。请修改源码后重新构建，直接修改生成文件的脚本会使 CSP 哈希失效。
 
 ## 来源
 
-本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。此版本加入中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。
+本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。此版本加入本地批量迁移、参考 Evernote 的三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。
