@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 OUT="${1:-offline-office.html}"
 TMP="$OUT.tmp"
-MAX_BYTES=943718   # 900 KiB for the application and example documents
+MAX_BYTES=943718   # 0.9 MiB for the application and example documents
 
 JS_FILES="
 src/20-core.js
@@ -59,6 +59,7 @@ src/95-crdt.js
 src/96-sync.js
 src/97-ai.js
 src/98-templates.js
+src/99-mobile.js
 src/90-boot.js
 "
 
@@ -77,6 +78,7 @@ src/90-boot.js
   cat src/15-notion.css
   cat src/16-extensions.css
   cat src/17-board.css
+  cat src/18-mobile.css
   printf '</style>\n'
   printf '</head>\n<body>\n<div id="app"></div>\n<script>\n'
   for f in $JS_FILES; do

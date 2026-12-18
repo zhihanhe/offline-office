@@ -201,6 +201,7 @@
           });
           const ic = Zen.el('span', { style: { fontSize: '18px', cursor: 'pointer', userSelect: 'none' }, title: 'Change icon' }, b.icon || '💡');
           ic.addEventListener('click', () => {
+            if (Zen.mobile?.reading) return;
             const icons = ['💡', '⚠️', '✅', '📌', '🔥', 'ℹ️', '🚧', '❓'];
             b.icon = icons[(icons.indexOf(b.icon || '💡') + 1) % icons.length];
             ic.textContent = b.icon;
@@ -252,6 +253,7 @@
         wrap.append(txt);
         page.append(wrap);
       }
+      if (Zen.mobile?.reading) Zen.mobile.protect(page, true);
       if (focusReq) {
         const el = page.querySelector('[data-id="' + focusReq.id + '"] .txt') || page.querySelector('[data-id="' + focusReq.id + '"] [contenteditable]');
         if (el) { el.focus(); placeCaret(el, focusReq.at); }
@@ -260,6 +262,7 @@
     }
 
     function onTextKeydown(e, b, txt) {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Tab') {
         e.preventDefault();
         if (['bullet', 'number', 'todo'].includes(b.kind)) {
@@ -479,7 +482,7 @@
         return;
       }
       // click below last block → append a paragraph
-      if (e.target === page) {
+      if (e.target === page && !Zen.mobile?.reading) {
         if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;
         const last = blocks()[blocks().length - 1];
         if (last && TEXT_KINDS.includes(last.kind) && !last.text) { renderAndFocus(last.id, 'end'); return; }
@@ -509,10 +512,14 @@
         if (!toc.length) body.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, '暂无标题'));
         for (const h of toc) {
           body.append(Zen.el('div', {
-            style: { paddingLeft: ((h.level - 1) * 14) + 'px', padding: '5px 0', cursor: 'pointer', fontSize: h.level === 1 ? '14px' : '13px', fontWeight: h.level === 1 ? '600' : '400' },
+            style: { padding: (Zen.mobile.active ? '13px 0' : '5px 0') + ' 5px ' + ((h.level - 1) * 14) + 'px', cursor: 'pointer', fontSize: Zen.mobile.active ? '16px' : h.level === 1 ? '14px' : '13px', fontWeight: h.level === 1 ? '600' : '400' },
             onclick: () => {
               const node = page.querySelector('[data-id="' + h.id + '"]');
-              if (node) { node.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = node.querySelector('.txt'); if (t) t.focus(); }
+              if (Zen.mobile.active) closePanel();
+              if (node) {
+                node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (!Zen.mobile.active) node.querySelector('.txt')?.focus();
+              }
             },
           }, h.text));
         }

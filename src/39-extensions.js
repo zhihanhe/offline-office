@@ -1,7 +1,7 @@
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.3.0';
+  const version = '1.4.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',

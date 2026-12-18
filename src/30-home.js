@@ -17,7 +17,7 @@
   icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
   icons.box = () => el('img', { class: 'box-mark', src: document.querySelector('link[rel="icon"]').href, alt: '' });
   const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
-  const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
+  const labels = { all: '全部文件', recent: '最近打开', note: '笔记', star: '我的收藏', migrate: '已导入', ...types };
   const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
   const folderOf = doc => pathOf(doc).split('/').slice(0, -1).join('/');
   const isStar = doc => doc.favorite === true;
@@ -65,36 +65,84 @@
     render(root, nav, 0);
     if (state.filter.startsWith('yd:')) return nodes.get(state.filter.slice(3))?.name;
   }
+  // Search model text only. Never decode attachments, PDF bytes or image data.
+  function* fields(doc) {
+    yield doc.name;
+    yield pathOf(doc);
+    const n = doc.note;
+    if (n) {
+      yield n.notebook;
+      if (n.notion) yield Zen.notion.path(n.notion);
+      yield Zen.notes.providers[n.provider];
+      for (const t of n.tags) yield '#' + t;
+      for (const a of n.attachments) yield a.name;
+    }
+    if (doc.type === 'doc') for (const b of doc.blocks || []) {
+      yield b.text || b.caption;
+      if (b.kind === 'table') for (const row of b.rows || []) yield* row;
+    }
+    if (doc.type === 'sheet') for (const tab of doc.sheets || []) {
+      yield tab.name;
+      for (const k in tab.cells) {
+        const c = tab.cells[k];
+        if (c?.notionLabel) yield c.notionLabel;
+        yield c?.v;
+      }
+    }
+    if (doc.type === 'slides') for (const slide of doc.slides || []) {
+      yield slide.notes;
+      for (const e of slide.elements || []) {
+        yield e.text || e.title;
+        if (e.kind === 'table' && Array.isArray(e.rows)) for (const row of e.rows) if (Array.isArray(row)) yield* row;
+      }
+    }
+    if (doc.type === 'pdf') for (const a of doc.annotations || []) yield a.text;
+  }
+  const hits = new Map();
   function matches(doc) {
     const f = state.filter;
-    if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+    if (!(f === 'all' || f === doc.type || (f === 'note' && doc.note) || (f === 'recent' && Zen.library.recent.includes(doc.id)) || (f === 'star' && isStar(doc)) ||
       (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
         doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
       (f.startsWith('yd:') && Array.isArray(doc.note?.youdao?.parents) && doc.note.youdao.parents.includes(f.slice(3))) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
-    const q = state.query.trim().toLowerCase(), n = doc.note;
-    if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
-    if (!n) return false;
-    return [n.notebook, n.notion ? Zen.notion.path(n.notion) : '', Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
-      .some(s => s.toLowerCase().includes(q)) || (doc.type === 'sheet'
-        ? doc.sheets.some(t => Object.values(t.cells).some(c => String(c?.v ?? '').toLowerCase().includes(q)))
-        : doc.blocks.some(b => b.text?.toLowerCase().includes(q)));
+    const q = state.query.trim().toLowerCase();
+    if (!q) return true;
+    for (const value of fields(doc)) {
+      const text = String(value ?? ''), index = text.toLowerCase().indexOf(q);
+      if (index === -1) continue;
+      hits.set(doc, { text, index, length: q.length });
+      return true;
+    }
+    return false;
   }
   function filtered() {
+    hits.clear();
     const docs = Zen.state.ws.docs.filter(matches);
+    if (state.filter === 'recent' && state.sort === 'default')
+      docs.sort((a, b) => Zen.library.recent.indexOf(a.id) - Zen.library.recent.indexOf(b.id));
     if (state.sort === 'name') docs.sort((a, b) => byName.compare(a.name, b.name));
     if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
     return docs;
   }
-  function select(filter, id) {
+  function select(filter, id, keepSearch = false) {
+    if (Zen.mobile.active && state.reading) Zen.mobile.leave();
+    if (filter === 'recent') state.sort = 'default';
     state.filter = filter;
-    state.query = '';
+    if (!keepSearch) state.query = '';
     state.focus = state.reading = false;
     Zen.state.view = id ? { name: 'doc', id } : { name: 'home' };
     Zen.render();
     Zen.saveSession();
+  }
+  function excerpt(doc) {
+    const hit = hits.get(doc);
+    if (!hit || hit.text === doc.name) return snippet(doc);
+    const { text, index, length } = hit;
+    const before = (index > 10 ? '…' : '') + text.slice(Math.max(0, index - 10), index);
+    return [before, el('mark', null, text.slice(index, index + length)), text.slice(index + length, index + length + 85)];
   }
   function snippet(doc) {
     if (doc.note?.notion) return Zen.notion.path(doc.note.notion) || 'Notion · 顶层页面';
@@ -130,13 +178,15 @@
     Zen.render();
   }
   Zen.library = {
-    select,
+    select, recent: [],
+    get reading() { return state.reading; },
     refresh() {},
     scroll() { return {}; },
     reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
     reveal(id) {
       const doc = Zen.state.ws.docs.find(d => d.id === id);
-      if (doc && !matches(doc)) this.reset();
+      if (doc) this.recent = [id, ...this.recent.filter(x => x !== id)].slice(0, 20);
+      if (doc && !(state.reading && Zen.mobile.active) && !matches(doc)) this.reset();
       state.reading = true;
     },
     toggleFocus() {
@@ -148,10 +198,13 @@
       btn.setAttribute('aria-label', btn.title);
     },
     toggleStar,
-    showList() {
-      if (state.focus) Zen.library.toggleFocus();
-      state.reading = false;
-      document.getElementById('app').classList.remove('reading', 'nav-open');
+    showList(fromHistory = false) {
+      document.activeElement?.blur();
+      Zen.history.flushPending();
+      state.focus = state.reading = false;
+      Zen.mobile.leave(fromHistory === true);
+      Zen.render();
+      Zen.saveSession();
     },
   };
   function actions(ws, doc, button) {
@@ -199,15 +252,26 @@
       { icon: 'slides', label: '新建演示', onclick: () => Zen.createDoc('slides') },
       { icon: 'pdf', label: '打开 PDF', onclick: () => Zen.importDialog('.pdf') }, 'sep',
       { icon: 'grid', label: '从模板新建', onclick: Zen.templateGallery },
-    ], { left: true });
+    ], { left: true, title: '新建' });
   }
   const newButton = () => el('button', { class: 'btn primary create', 'data-menu-btn': '1', onclick: e => chooseNew(e.currentTarget) },
     icons.plus(), '新建', icons.down());
 
   Zen.renderLibrary = function (app, previous) {
     const ws = Zen.state.ws;
-    const docs = filtered();
     let current = Zen.currentDoc();
+    // A phone shows one pane. Do not construct a hidden tree and thousands
+    // of rows on each undo, note change or trip through the reader.
+    if (Zen.mobile.active && state.reading && current) {
+      app.className = 'workspace reading';
+      const editor = el('section', { class: 'editor-pane' });
+      app.append(editor);
+      hits.clear();
+      Zen.library.scroll = () => previous;
+      Zen.library.refresh = () => {};
+      return editor;
+    }
+    const docs = filtered();
     if (!current || !matches(current)) current = docs[0];
     Zen.state.view = current ? { name: 'doc', id: current.id } : { name: 'home' };
     if (!current) state.reading = state.focus = false;
@@ -291,8 +355,10 @@
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
-    const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
+    const searchLabel = Zen.mobile.active ? '搜索文件名、正文或附件' : notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名、正文或路径';
+    const query = el('input', { type: 'search', enterkeyhint: 'search', onkeydown: e => {
+        if (e.key === 'Enter' && !e.isComposing) query.blur();
+      }, placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
@@ -317,13 +383,13 @@
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));
+    if (Zen.mobile.active) Zen.mobile.library(library, state.filter, chooseNew, ws.docs.some(d => d.note), select);
     library.append(list);
-    function draw() {
-      const results = filtered();
+    function draw(results = filtered()) {
       countLabel.textContent = results.length;
       const scroll = list.scrollTop;
       list.replaceChildren();
-      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : '这里还没有文件'));
+      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : state.filter === 'recent' ? '打开过的文件会显示在这里' : state.filter === 'star' ? '点文件旁的「更多」即可收藏' : '这里还没有文件'));
       for (const doc of results) {
         const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', 'aria-label': doc.name + ' 更多操作',
           onclick: () => actions(ws, doc, more) }, icons.more());
@@ -332,24 +398,27 @@
             el('span', { class: 'file-title' }, el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
               el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
               Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
-            el('span', { class: 'snippet' }, snippet(doc)),
+            el('span', { class: 'snippet' }, excerpt(doc)),
             el('span', { class: 'meta' }, description(doc))),
           el('span', { class: 'menu-wrap' }, more)));
       }
       list.scrollTop = scroll;
     }
-    draw();
+    draw(docs);
     const filter = state.filter;
     tree.scrollTop = previous.nav || 0;
-    if (previous.filter === filter && previous.query === state.query) list.scrollTop = previous.top;
-    list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
-    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop, top: list.scrollTop });
+    const same = previous.filter === filter && previous.query === state.query;
+    if (same) list.scrollTop = previous.top;
+    if (!Zen.mobile.active) list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop || previous.nav,
+      top: same && !list.clientHeight ? previous.top : list.scrollTop });
     // Autosave often follows a single keystroke. Leave other rows and keyboard focus intact.
     Zen.library.refresh = () => {
       const row = list.querySelector('.current');
       if (!current || list.querySelector('.menu')) return;
       if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
       if (!row) { if (matches(current)) draw(); return; }
+      if (state.query) { draw(); return; }
       row.querySelector('.snippet').textContent = snippet(current);
       row.querySelector('.meta').textContent = description(current);
     };

@@ -342,16 +342,70 @@
     const selEls = () => els().filter(e => S.sel.has(e.id));
     const oneSel = () => (S.sel.size === 1 ? selEls()[0] : null);
     const commit = () => { Zen.markDirty(); renderRail(); };
+    const mobile = Zen.mobile.active;
+    let transcript, number, prev, next;
+    function step(delta) {
+      const i = Zen.clamp(S.cur + delta, 0, doc.slides.length - 1);
+      if (i !== S.cur) { setCur(i); S.sel.clear(); renderAll(); }
+    }
+    function swipe(node, go) {
+      let start;
+      node.addEventListener('pointerdown', e => {
+        start = e.isPrimary && e.pointerType === 'touch' && !e.target.closest('button') ? e : null;
+      });
+      node.addEventListener('pointercancel', () => { start = null; });
+      // A native fling after a horizontal page turn otherwise swallows the next tap.
+      node.addEventListener('touchmove', e => {
+        if (!start || e.touches.length !== 1 || !e.cancelable) return;
+        const finger = e.touches[0];
+        if (Math.abs(finger.clientX - start.clientX) > Math.abs(finger.clientY - start.clientY)) e.preventDefault();
+      }, { passive: false });
+      node.addEventListener('pointerup', e => {
+        if (e.pointerId !== start?.pointerId) return;
+        const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) > Math.max(44, 1.5 * Math.abs(dy))) go(dx > 0 ? -1 : 1);
+      });
+    }
+    function changeText(item) {
+      if (Zen.mobile.reading || Zen.isLocked(doc.id, slide().id)) return;
+      const text = Zen.el('textarea', { 'aria-label': '幻灯片文字' });
+      text.value = item.text || '';
+      Zen.dialog({ title: '编辑幻灯片文字', body: text, actions: [{ label: '取消' }, {
+        label: '应用', primary: true, onclick: close => {
+          if (item.text !== text.value) { item.text = text.value; commit(); renderStage(); }
+          close();
+        },
+      }] });
+      text.focus(); text.select();
+    }
+    if (mobile) {
+      const nav = (delta, label) => Zen.el('button', { 'aria-label': label, onclick: () => step(delta) },
+        Zen.svg('<path d="' + (delta < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6') + '"/>'));
+      prev = nav(-1, '上一张');
+      next = nav(1, '下一张');
+      number = Zen.el('span', { class: 'slide-number', 'aria-live': 'polite' });
+      transcript = Zen.el('section', { class: 'slide-transcript', 'aria-label': '本页文字' });
+      main.append(transcript);
+      root.mobileControls = [prev, number, next, Zen.el('button', { onclick: present }, Zen.icons.play(), '放映')];
+      root.onMobileRead = () => {
+        if (S.sel.size) { S.sel.clear(); renderStage(); renderToolbar(); }
+      };
+      swipe(stageWrap, delta => { if (Zen.mobile.reading) step(delta); });
+    }
 
     function fit() {
       const r = stageWrap.getBoundingClientRect();
-      S.scale = Math.max(0.05, Math.min((r.width - 48) / STAGE_W, (r.height - 48) / STAGE_H));
+      const pad = mobile ? 16 : 48;
+      S.scale = Math.max(0.05, Math.min((r.width - pad) / STAGE_W, (r.height - pad) / STAGE_H));
       stage.style.transform = 'scale(' + S.scale + ')';
     }
+    let exitPresentation;
     const observer = new ResizeObserver(fit);
     observer.observe(stageWrap);
     Zen.editorCleanup = () => {
       observer.disconnect();
+      exitPresentation?.();
       document.removeEventListener('keydown', onKey);
     };
 
@@ -364,6 +418,14 @@
         const changed = Zen.changedSlides && Zen.changedSlides.has(sl.id);
         const th = Zen.el('div', { class: 'slide-thumb' + (i === S.cur ? ' active' : '') + (locked ? ' ai-locked' : '') + (changed ? ' changed' : ''), draggable: 'true' },
           Zen.el('span', { class: 'num' }, String(i + 1)), cv);
+        if (mobile) {
+          th.draggable = false;
+          th.setAttribute('role', 'button');
+          th.setAttribute('aria-label', '第 ' + (i + 1) + ' 张幻灯片');
+          th.setAttribute('aria-pressed', String(i === S.cur));
+          th.tabIndex = 0;
+          th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } };
+        }
         if (sl.notes) th.append(Zen.el('span', { style: { position: 'absolute', right: '4px', bottom: '4px', fontSize: '10px', opacity: '.6' }, title: 'Has speaker notes' }, '📝'));
         th.addEventListener('click', () => { setCur(i); S.sel.clear(); renderAll(); });
         th.addEventListener('dragstart', e => { e.dataTransfer.setData('text/zen-slide', String(i)); e.dataTransfer.effectAllowed = 'move'; });
@@ -393,6 +455,13 @@
         Zen.renderSlideToCanvas(sl, cv, 148 / STAGE_W);
       });
       rail.append(Zen.el('button', { class: 'rail-add', onclick: () => addSlide() }, '+ 新建幻灯片'));
+      if (mobile) {
+        number.textContent = (S.cur + 1) + ' / ' + doc.slides.length;
+        prev.disabled = S.cur === 0;
+        next.disabled = S.cur === doc.slides.length - 1;
+        const active = rail.querySelector('.active');
+        if (active) rail.scrollLeft = active.offsetLeft - (rail.clientWidth - active.clientWidth) / 2;
+      }
     }
 
     function addSlide(layout) {
@@ -418,6 +487,15 @@
       if (lockedHere) stage.dataset.lockLabel = (lock.by || 'AI') + ' is writing this slide…';
       else stage.removeAttribute('data-lock-label');
       for (const el of els()) stage.append(buildEl(el));
+      if (mobile) {
+        const text = els().filter(e => e.kind === 'text' && e.text).sort((a, b) => a.y - b.y || a.x - b.x);
+        transcript.replaceChildren();
+        if (text.length) transcript.append(Zen.el('h3', null, '本页文字'));
+        for (const item of text) transcript.append(Zen.el('p', null, item.text),
+          Zen.el('button', { onclick: () => changeText(item) }, Zen.icons.pencil(), item.text));
+        if (slide().notes) transcript.append(Zen.el('h3', null, '演讲备注'), Zen.el('div', null, slide().notes));
+        transcript.scrollTop = 0;
+      }
       if (S.sel.size > 1) {
         const b = Zen.slideGeom.bbox(selEls());
         const box = Zen.el('div', { class: 'sel-outline', style: { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px', borderStyle: 'dashed' } });
@@ -463,6 +541,7 @@
         t.textContent = el.text || '';
         d.append(t);
         d.addEventListener('dblclick', () => {
+          if (mobile) return;
           S.editingId = el.id;
           d.classList.add('editing');
           t.contentEditable = 'plaintext-only';
@@ -571,6 +650,7 @@
         }
       }
       d.addEventListener('pointerdown', e => {
+        if (Zen.mobile.reading || !e.isPrimary) return;
         if (S.editingId === el.id || e.target.classList.contains('handle')) return;
         const groupMates = el.group ? els().filter(x => x.group === el.group) : [el];
         if (e.shiftKey || e.metaKey || e.ctrlKey) {
@@ -583,6 +663,7 @@
           S.sel.clear();
           groupMates.forEach(g => S.sel.add(g.id));
           renderStage(); renderToolbar();
+          if (mobile) toolbar.scrollLeft = 0;
         }
         startDrag(e, el, 'move');
       });
@@ -600,12 +681,15 @@
         const node = stage.querySelector('[data-id="' + el.id + '"]');
         if (node) node.style.transform = 'rotate(' + el.rotate + 'deg)';
       };
-      const onUp = () => {
+      const onUp = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointercancel', onUp);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         commit(); renderToolbar();
       };
       window.addEventListener('pointermove', onMove);
+      if (mobile) window.addEventListener('pointercancel', onUp);
       window.addEventListener('pointerup', onUp);
     }
 
@@ -619,6 +703,8 @@
       const others = els().filter(x => !moving.includes(x));
       let moved = false;
       const onMove = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        if (!moved && ev.pointerType === 'touch' && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
         let dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale;
         if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
         if (mode === 'move') {
@@ -649,19 +735,23 @@
           if (node) Object.assign(node.style, { left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px' });
         }
       };
-      const onUp = () => {
+      const onUp = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointercancel', onUp);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         guideLayer.textContent = '';
         if (moved) { commit(); renderStage(); renderToolbar(); }
       };
       window.addEventListener('pointermove', onMove);
+      if (mobile) window.addEventListener('pointercancel', onUp);
       window.addEventListener('pointerup', onUp);
     }
 
     /* marquee select on empty stage */
     stage.addEventListener('pointerdown', e => {
-      if (e.target !== stage && e.target !== guideLayer) return;
+      if (Zen.mobile.reading || e.target !== stage && e.target !== guideLayer) return;
+      if (mobile) { S.sel.clear(); renderStage(); renderToolbar(); return; }
       const rect = stage.getBoundingClientRect();
       const x0 = (e.clientX - rect.left) / S.scale, y0 = (e.clientY - rect.top) / S.scale;
       const box = Zen.el('div', { style: { position: 'absolute', border: '1px solid var(--accent)', background: 'rgba(79,70,229,.08)', pointerEvents: 'none', zIndex: '40' } });
@@ -696,7 +786,7 @@
     /* ----- clipboard + keyboard ----- */
     let clipboard = null;
     function onKey(e) {
-      if (Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
+      if (Zen.mobile.reading || Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.target.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (document.querySelector('.palette') || document.querySelector('.overlay')) return;
@@ -788,6 +878,7 @@
     }
     /* paste an image straight onto the slide */
     stageWrap.addEventListener('paste', async e => {
+      if (Zen.mobile.reading) return;
       const item = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
       if (!item) return;
       e.preventDefault();
@@ -1047,7 +1138,9 @@
         const op = Zen.el('input', { type: 'range', min: '10', max: '100', value: String(Math.round((el.opacity == null ? 1 : el.opacity) * 100)), title: 'Opacity', style: { width: '70px' } });
         op.addEventListener('input', () => { el.opacity = Number(op.value) / 100; commit(); renderStage(); });
         kids.push(op, tbBtn('◨', 'Drop shadow', () => { el.shadow = !el.shadow; commit(); renderStage(); renderToolbar(); }, el.shadow));
-        toolbar.append(grp(...kids));
+        if (mobile && el.kind === 'text') kids.unshift(tbBtn('改文字', '编辑幻灯片文字', () => changeText(el)));
+        if (mobile) toolbar.prepend(grp(...kids));
+        else toolbar.append(grp(...kids));
       }
 
       if (sel.length) {
@@ -1151,6 +1244,7 @@
         e.stopPropagation();
       };
       const close = () => {
+        exitPresentation = null;
         document.removeEventListener('keydown', onKeyP, true);
         window.removeEventListener('resize', pFit);
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1158,8 +1252,17 @@
         setCur(idx);
         renderAll();
       };
-      wrap.addEventListener('click', () => nav(1));
+      if (mobile) {
+        const controls = Zen.el('div', { class: 'slide-hud' },
+          Zen.el('button', { onclick: () => nav(-1) }, '上一张'),
+          Zen.el('button', { onclick: () => nav(1) }, '下一张'),
+          Zen.el('button', { onclick: close }, '退出放映'));
+        wrap.append(controls);
+        swipe(wrap, nav);
+        wrap.addEventListener('click', e => { if (!e.target.closest('.slide-hud')) nav(e.clientX < innerWidth / 3 ? -1 : 1); });
+      } else wrap.addEventListener('click', () => nav(1));
       wrap.addEventListener('contextmenu', e => { e.preventDefault(); nav(-1); });
+      exitPresentation = close;
       document.addEventListener('keydown', onKeyP, true);
       window.addEventListener('resize', pFit);
       wrap.requestFullscreen && wrap.requestFullscreen().catch(() => {});

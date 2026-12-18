@@ -50,7 +50,7 @@
     H.applying = true;
     try {
       Zen.state.ws = JSON.parse(snap.json);
-      const v = snap.view;
+      const v = Zen.mobile?.active && Zen.library.reading && Zen.currentDoc() ? Zen.state.view : snap.view;
       // only restore the view if its document still exists
       Zen.state.view = (v.name === 'doc' && !Zen.state.ws.docs.some(d => d.id === v.id)) ? { name: 'home' } : v;
       Zen.state.dirty = true;

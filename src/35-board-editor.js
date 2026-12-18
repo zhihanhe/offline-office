@@ -49,7 +49,11 @@
     Zen.history.flushPending();
     const dlg = el('dialog', { class: 'board-editor', 'aria-label': '编辑白板' });
     const canvas = el('canvas', { tabindex: 0, 'aria-label': '编辑画布' });
-    const stage = el('div', { class: 'board-stage' }, canvas);
+    const editLabel = el('button', { class: 'board-edit-label', hidden: true, onclick: () => {
+      const i = textIndex(selected);
+      if (i >= 0) editText(null, i);
+    } }, '改文字');
+    const stage = el('div', { class: 'board-stage' }, canvas, editLabel);
     const ctx = canvas.getContext('2d'), paint = B.painter(canvas, scene, redraw);
     const toolbar = el('div', { class: 'board-tools', role: 'group', 'aria-label': '绘图工具' });
     const zoomLabel = el('button', { title: '适应画布', 'aria-label': '适应画布', onclick: fit });
@@ -124,6 +128,7 @@
       }
       back.disabled = !undo.length; forward.disabled = !redo.length;
       del.disabled = !mutable(current);
+      editLabel.hidden = !Zen.mobile.active || textIndex(selected) < 0 || !!textBox;
       zoomLabel.textContent = Math.max(.1, Math.round(camera.z * 100)) + '%';
       if (confirmClose) return;
       const partial = missing || elements.some(e => !e?.isDeleted && !B.drawable(e));
@@ -136,6 +141,7 @@
       w = stage.clientWidth; h = stage.clientHeight;
       ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(12e6 / Math.max(1, w * h)));
       canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      if (textBox) textBox.style.top = Math.max(0, Math.min(parseFloat(textBox.style.top), h - textBox.offsetHeight - 4)) + 'px';
       if (!camera) return fit();
       camera.x += (w - oldW) / 2; camera.y += (h - oldH) / 2;
       redraw();
@@ -224,6 +230,7 @@
         if (textBox !== box) return;
         textBox = null;
         const text = box.value;
+        editLabel.hidden = !Zen.mobile.active || textIndex(selected) < 0;
         box.remove();
         if (text === e.text || !text.trim()) return;
         ctx.font = size + 'px ' + B.font(e);
@@ -237,20 +244,51 @@
         after[pos] = next;
         commit(elements, after, pos);
       };
+      editLabel.hidden = true;
       stage.append(box); box.focus(); box.select();
     }
-    canvas.ondblclick = ev => {
-      if (tool !== 'select' || textBox) return;
-      const p = point(ev), i = at(p), target = elements[i];
-      const text = target?.type === 'text' ? i : target?.id ?
+    function textIndex(i) {
+      const target = elements[i];
+      return target?.type === 'text' ? i : target?.id ?
         elements.findIndex(e => mutable(e) && e.type === 'text' && e.containerId === target.id) : -1;
-      editText(p, text);
+    }
+    canvas.ondblclick = ev => {
+      if (tool !== 'select' || textBox || Zen.mobile.active) return;
+      const p = point(ev);
+      editText(p, textIndex(at(p)));
     };
+    // On the second contact discard any provisional ink or drag. Keep the
+    // original point under the moving midpoint until both fingers lift.
+    const touches = new Map();
+    let pinch;
+    function pair() {
+      const [a, b] = touches.values();
+      return { x: (a.sx + b.sx) / 2, y: (a.sy + b.sy) / 2,
+        distance: Math.max(1, Math.hypot(a.sx - b.sx, a.sy - b.sy)) };
+    }
+    function release(ev) {
+      touches.delete(ev.pointerId);
+      if (touches.size === 0) pinch = null;
+    }
     canvas.onpointerdown = ev => {
+      if (ev.pointerType === 'touch') {
+        canvas.setPointerCapture(ev.pointerId);
+        touches.set(ev.pointerId, point(ev));
+        if (touches.size > 1) {
+          if (gesture) { elements = gesture.before; gesture = null; }
+          pinch = { ...pair(), camera: { ...camera } };
+          redraw();
+          return;
+        }
+      }
       if (gesture || ev.button > 1) return;
       canvas.focus();
       const p = point(ev);
-      if (tool === 'text') { choose('select'); editText(p, -1); return; }
+      if (tool === 'text') {
+        if (ev.pointerType !== 'touch') { choose('select'); editText(p, -1); }
+        else gesture = { mode: 'label', id: ev.pointerId, before: elements, start: p };
+        return;
+      }
       let mode = space || ev.button === 1 ? 'pan' : tool;
       if (mode === 'select') {
         const e = elements[selected];
@@ -275,14 +313,24 @@
       redraw();
     };
     canvas.onpointermove = ev => {
+      if (touches.has(ev.pointerId)) touches.set(ev.pointerId, point(ev));
+      if (pinch) {
+        if (touches.size !== 2) return;
+        const now = pair(), from = pinch.camera;
+        const z = Zen.clamp(from.z * now.distance / pinch.distance, .000001, 24);
+        camera = { z, x: now.x - (pinch.x - from.x) * z / from.z, y: now.y - (pinch.y - from.y) * z / from.z };
+        redraw();
+        return;
+      }
       const g = gesture;
+      if (g?.mode === 'label') return;
       if (!g || ev.pointerId !== g.id) return;
       const p = point(ev), s = g.start;
       if (g.mode === 'pan') {
         camera.x = g.camera.x + p.sx - s.sx; camera.y = g.camera.y + p.sy - s.sy;
         redraw(); return;
       }
-      if (!g.moved && Math.hypot(p.sx - s.sx, p.sy - s.sy) < 2) return;
+      if (!g.moved && Math.hypot(p.sx - s.sx, p.sy - s.sy) < (ev.pointerType === 'touch' ? 5 : 2)) return;
       g.moved = true;
       const dx = p.x - s.x, dy = p.y - s.y;
       if (g.shape) {
@@ -319,13 +367,16 @@
       }
       redraw();
     };
-    canvas.onpointercancel = () => {
-      if (gesture) { elements = gesture.before; gesture = null; redraw(); }
+    canvas.onpointercancel = ev => {
+      release(ev);
+      if (gesture?.id === ev.pointerId) { elements = gesture.before; gesture = null; redraw(); }
     };
     canvas.onpointerup = ev => {
+      release(ev);
       if (!gesture || ev.pointerId !== gesture.id) return;
       const g = gesture;
       gesture = null;
+      if (g.mode === 'label') { choose('select'); editText(g.start, -1); return; }
       if (g.moved) commit(g.before, elements, g.shape ? elements.length - 1 : selected);
     };
     canvas.onwheel = ev => {

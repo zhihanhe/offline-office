@@ -5,7 +5,7 @@
     const doc = Zen.newDoc(type);
     Zen.state.ws.docs.push(doc);
     Zen.markDirty();
-    Zen.open(doc.id);
+    Zen.open(doc.id, true);
     return doc;
   };
 
@@ -197,7 +197,7 @@
       bar.append(el('span', { class: 'menu-wrap' }, anchor));
     };
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
-    menu('工具', [
+    const tools = [
       { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
       { label: '从网页迁移', icon: 'extension', onclick: () => Zen.openWebMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
@@ -209,7 +209,9 @@
       { label: '粘贴工作区 JSON', onclick: Zen.pasteJson },
       { label: '导出工作区 JSON', onclick: () => Zen.download('workspace.json', new Blob([Zen.serialize()], { type: 'application/json' })) },
       { label: '导入文件', hint: Zen.keyLabel('mod+o'), onclick: () => Zen.importDialog() },
-    ]);
+    ];
+    menu('工具', tools);
+    if (doc && Zen.mobile?.active) Zen.mobile.more(bar, doc, tools);
     bar.append(el('button', { class: 'btn bordered', title: 'S3 对象存储', onclick: Zen.openS3 }, Zen.icons.cloud(), 'S3'),
       el('button', { class: 'btn primary save', title: '保存整个工作区到本地 HTML', onclick: Zen.saveFile }, Zen.icons.save(), '保存'));
     root.append(bar);

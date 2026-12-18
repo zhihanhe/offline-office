@@ -132,6 +132,101 @@
     root.append(toolbar, wrap);
 
     const pageEls = [];
+    const mobile = Zen.mobile.active;
+    const percent = Zen.el('span', { class: 'zoom-percent', 'aria-live': 'polite' });
+    let fit = mobile, pageWidth = 0, pageObserver, disposed = false;
+    const jump = Zen.el('button', { class: 'page-jump', 'aria-label': '跳转到指定页', onclick: () => {
+      if (!parsed) return;
+      const input = Zen.el('input', { type: 'number', inputmode: 'numeric', class: 'rename',
+        min: 1, max: S.pages, value: S.page + 1, 'aria-label': '页码' });
+      const go = () => {
+        const i = input.valueAsNumber - 1;
+        if (!Number.isInteger(i) || !pageEls[i]) { input.select(); return; }
+        close();
+        viewer.scrollTop = pageEls[i].holder.offsetTop - 8;
+      };
+      const close = Zen.dialog({ title: '转到页面（共 ' + S.pages + ' 页）', body: input,
+        actions: [{ label: '取消' }, { label: '跳转', primary: true, onclick: go }] });
+      input.onkeydown = e => { if (e.key === 'Enter') go(); };
+      input.focus(); input.select();
+    } });
+    function updatePage() {
+      let lo = 0, hi = pageEls.length - 1;
+      const y = viewer.scrollTop <= 1 ? 0 : viewer.scrollTop + viewer.clientHeight * .35;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (pageEls[mid].holder.offsetTop <= y) lo = mid;
+        else hi = mid - 1;
+      }
+      S.page = lo;
+      jump.textContent = (lo + 1) + '/' + S.pages;
+    }
+    function fitWidth() {
+      return Zen.clamp((viewer.clientWidth - 16) / Math.max(1, pageWidth), .001, 4);
+    }
+    // The displayed width can change independently from the raster resolution.
+    // Keep ink, text selection and pointer coordinates in the same PDF unit space.
+    function sizePage(pe) {
+      if (!pe.size) return;
+      const w = pe.size.w, h = pe.size.h;
+      pe.overlay.style.width = pe.holder.style.width = pe.cv.style.width = (w * S.zoom) + 'px';
+      pe.overlay.style.height = pe.cv.style.height = (h * S.zoom) + 'px';
+      if (mobile) Object.assign(pe.textLayer.style, {
+        width: w + 'px', height: h + 'px', transformOrigin: '0 0', transform: 'scale(' + S.zoom + ')',
+      });
+    }
+    function zoom(delta) {
+      if (!parsed) return;
+      const old = S.zoom;
+      fit = !delta;
+      S.zoom = fit ? fitWidth() : Zen.clamp(old + delta, mobile ? Math.min(.35, fitWidth()) : .4, 4);
+      if (!mobile) {
+        renderAll().then(() => { pageEls.forEach(bindPage); applyTool(); });
+      } else {
+        const x = (viewer.scrollLeft + viewer.clientWidth / 2) / old, y = viewer.scrollTop / old;
+        pageEls.forEach(sizePage);
+        viewer.scrollLeft = fit ? 0 : x * S.zoom - viewer.clientWidth / 2;
+        viewer.scrollTop = y * S.zoom;
+        updatePage();
+      }
+      renderToolbar();
+    }
+    function applyTool() {
+      for (const pe of pageEls) {
+        const select = S.tool === 'select' || S.tool === 'highlight';
+        pe.textLayer.style.pointerEvents = select ? 'auto' : 'none';
+        pe.hit.style.pointerEvents = select ? 'none' : 'auto';
+        pe.hit.style.touchAction = select ? 'auto' : 'none';
+        pe.hit.style.cursor = S.tool === 'erase' ? 'not-allowed' : 'crosshair';
+      }
+    }
+    if (mobile) {
+      viewer.className = 'pdf-scroll';
+      viewer.addEventListener('scroll', updatePage, { passive: true });
+      root.mobileControls = [
+        Zen.el('button', { 'aria-label': '缩小', onclick: () => zoom(-.2) }, '−'), percent,
+        Zen.el('button', { 'aria-label': '放大', onclick: () => zoom(.2) }, Zen.icons.plus()),
+        Zen.el('button', { onclick: () => zoom(0) }, '适宽'), jump,
+      ];
+      root.onMobileRead = () => {
+        if (S.tool !== 'select') { S.tool = 'select'; applyTool(); renderToolbar(); }
+      };
+      let lastWidth;
+      const observer = new ResizeObserver(() => {
+        if (lastWidth === viewer.clientWidth) return;
+        lastWidth = viewer.clientWidth;
+        if (fit && parsed && pageWidth && lastWidth) zoom(0);
+      });
+      observer.observe(viewer);
+      Zen.editorCleanup = () => {
+        disposed = true;
+        observer.disconnect();
+        pageObserver?.disconnect();
+        S.textLayers.clear();
+        viewer.replaceChildren();
+        pageEls.length = 0;
+      };
+    }
 
     function refreshNote(extra) {
       note.textContent = '';
@@ -148,6 +243,9 @@
 
     /* ---------- rendering ---------- */
     async function renderAll() {
+      if (disposed) return;
+      pageObserver?.disconnect();
+      S.textLayers.clear();
       viewer.textContent = '';
       pageEls.length = 0;
       for (let i = 0; i < S.pages; i++) {
@@ -160,22 +258,77 @@
         viewer.append(holder);
         pageEls.push({ holder, cv, overlay, hit, textLayer, index: i, size: null });
       }
-      for (const pe of pageEls) await renderPage(pe);
+      if (!mobile || S.pages <= 4 || !window.IntersectionObserver) {
+        for (const pe of pageEls) {
+          if (disposed) break;
+          await renderPage(pe);
+        }
+        return;
+      }
+      // Reserve page geometry, but keep only the visible pages and their
+      // immediate neighbours rasterized. Fast scrolling can skip whole pages.
+      const pending = new Set();
+      let running = false;
+      function release(pe) {
+        pe.cv.width = pe.overlay.width = 0;
+        pe.textLayer.replaceChildren();
+        S.textLayers.delete(pe.index);
+        pe.ready = false;
+      }
+      async function paintVisible() {
+        if (running) return;
+        running = true;
+        try {
+          for (const pe of pending) {
+            pending.delete(pe);
+            if (disposed || !pe.holder.isConnected) return;
+            if (pe.ready || !pe.near) continue;
+            pe.busy = true;
+            await renderPage(pe);
+            pe.busy = false;
+            if (!pe.near) release(pe);
+          }
+        } finally { running = false; }
+      }
+      pageObserver = new IntersectionObserver(entries => {
+        if (disposed) return;
+        for (const entry of entries) {
+          const pe = entry.target.page;
+          pe.near = entry.isIntersecting;
+          if (pe.near) pending.add(pe);
+          else if (!pe.busy && pe.ready) release(pe);
+        }
+        paintVisible();
+      }, { root: viewer, rootMargin: '480px 0px' });
+      for (const pe of pageEls) {
+        const { width, height } = Zen.PdfRender.pageSize(parsed, pe.index);
+        pe.size = { w: width, h: height };
+        pe.holder.page = pe;
+        pe.cv.width = pe.overlay.width = 0;
+        sizePage(pe);
+        pageObserver.observe(pe.holder);
+      }
     }
 
     async function renderPage(pe) {
       try {
-        const info = await Zen.PdfRender.renderPage(parsed, pe.index, pe.cv, S.zoom);
+        const box = Zen.PdfRender.pageSize(parsed, pe.index);
+        pe.scale = mobile ? Math.min(2, Math.max(1.2, S.zoom * devicePixelRatio),
+          Math.sqrt(3e6 / Math.max(1, box.width * box.height))) : S.zoom;
+        const info = await Zen.PdfRender.renderPage(parsed, pe.index, pe.cv, pe.scale);
+        pe.ready = true;
         pe.size = { w: info.width, h: info.height };
         pe.cv.style.display = 'block';
         pe.overlay.width = pe.cv.width;
         pe.overlay.height = pe.cv.height;
-        pe.overlay.style.width = pe.holder.style.width = pe.cv.style.width = (info.width * S.zoom) + 'px';
-        pe.overlay.style.height = pe.cv.style.height = (info.height * S.zoom) + 'px';
+        sizePage(pe);
         drawAnnots(pe);
-        buildTextLayer(pe);
+        if (mobile) await buildTextLayer(pe);
+        else buildTextLayer(pe);
       } catch (e) {
-        pe.holder.append(Zen.el('div', { style: { padding: '30px', color: '#f87171', fontSize: '13px', width: '600px' } },
+        pe.cv.style.display = 'none';
+        pe.holder.querySelector('.page-failure')?.remove();
+        pe.holder.append(Zen.el('div', { class: 'page-failure', style: { padding: '30px', color: '#f87171', fontSize: '13px', width: mobile ? '100%' : '600px' } },
           'This page could not be rendered (' + e.message + '). The original file is unchanged; use “Open in browser viewer” to read it.'));
       }
     }
@@ -185,13 +338,14 @@
         const items = await Zen.PdfRender.extractText(parsed, pe.index);
         S.textLayers.set(pe.index, items);
         pe.textLayer.textContent = '';
+        const unit = mobile ? 1 : S.zoom;
         for (const it of items) {
           if (!it.str.trim()) continue;
           const span = Zen.el('span', { style: {
             position: 'absolute',
-            left: (it.x * S.zoom) + 'px',
-            top: ((pe.size.h - it.y - it.fontSize * 0.8) * S.zoom) + 'px',
-            fontSize: (it.fontSize * S.zoom) + 'px',
+            left: (it.x * unit) + 'px',
+            top: ((pe.size.h - it.y - it.fontSize * 0.8) * unit) + 'px',
+            fontSize: (it.fontSize * unit) + 'px',
             lineHeight: '1',
             color: 'transparent',
             whiteSpace: 'pre',
@@ -207,11 +361,12 @@
     }
 
     function drawAnnots(pe) {
+      if (!pe.ready) return;
       const ctx = pe.overlay.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, pe.overlay.width, pe.overlay.height);
       if (!pe.size) return;
-      const k = S.zoom;
+      const k = pe.scale;
       const toCanvas = (x, y) => [x * k, (pe.size.h - y) * k];
       for (const a of doc.annotations) {
         if (a.page !== pe.index) continue;
@@ -274,8 +429,8 @@
         return { x: (ev.clientX - r.left) / S.zoom, y: pe.size.h - (ev.clientY - r.top) / S.zoom };
       };
       pe.hit.addEventListener('pointerdown', ev => {
-        if (!pe.size) return;
-        if (S.tool === 'select') return;
+        if (!pe.ready) return;
+        if (S.tool === 'select' || !ev.isPrimary) return;
         ev.preventDefault();
         const start = toPdf(ev);
         if (S.tool === 'erase') {
@@ -307,8 +462,10 @@
         if (S.tool === 'ink') {
           const a = { id: Zen.uid('an'), page: pe.index, kind: 'ink', color: S.color, width: 2, points: [start], t: Date.now() };
           doc.annotations.push(a);
-          const mv = e2 => { a.points.push(toPdf(e2)); drawAnnots(pe); };
-          const up = () => {
+          const mv = e2 => { if (e2.pointerId !== ev.pointerId) return; a.points.push(toPdf(e2)); drawAnnots(pe); };
+          const up = end => {
+            if (end.pointerId !== ev.pointerId) return;
+            window.removeEventListener('pointercancel', up);
             window.removeEventListener('pointermove', mv);
             window.removeEventListener('pointerup', up);
             if (a.points.length < 2) doc.annotations = doc.annotations.filter(x => x !== a);
@@ -316,6 +473,7 @@
           };
           window.addEventListener('pointermove', mv);
           window.addEventListener('pointerup', up);
+          window.addEventListener('pointercancel', up);
           return;
         }
         if (S.tool === 'rect' || S.tool === 'arrow') {
@@ -324,6 +482,7 @@
             : { id: Zen.uid('an'), page: pe.index, kind: 'arrow', color: S.color, width: 2, x: start.x, y: start.y, x2: start.x, y2: start.y, t: Date.now() };
           doc.annotations.push(a);
           const mv = e2 => {
+            if (e2.pointerId !== ev.pointerId) return;
             const p = toPdf(e2);
             if (a.kind === 'rect') {
               a.x = Math.min(start.x, p.x); a.y = Math.min(start.y, p.y);
@@ -331,7 +490,9 @@
             } else { a.x2 = p.x; a.y2 = p.y; }
             drawAnnots(pe);
           };
-          const up = () => {
+          const up = end => {
+            if (end.pointerId !== ev.pointerId) return;
+            window.removeEventListener('pointercancel', up);
             window.removeEventListener('pointermove', mv);
             window.removeEventListener('pointerup', up);
             const tiny = a.kind === 'rect' ? (a.w < 3 || a.h < 3) : (Math.hypot(a.x2 - a.x, a.y2 - a.y) < 5);
@@ -340,6 +501,7 @@
           };
           window.addEventListener('pointermove', mv);
           window.addEventListener('pointerup', up);
+          window.addEventListener('pointercancel', up);
         }
       });
     }
@@ -479,15 +641,12 @@
     /* ---------- toolbar ---------- */
     function renderToolbar() {
       toolbar.textContent = '';
+      percent.textContent = Math.round(S.zoom * 100) + '%';
       const grp = (...k) => Zen.el('span', { class: 'grp' }, ...k);
       const tb = (label, title, onclick, on) => Zen.el('button', { class: 'tb' + (on ? ' on' : ''), title, onclick }, label);
       toolbar.append(grp(...TOOLS.map(t => tb(t.label, t.title, () => {
         S.tool = t.id;
-        pageEls.forEach(pe => {
-          pe.textLayer.style.pointerEvents = (t.id === 'select' || t.id === 'highlight') ? 'auto' : 'none';
-          pe.hit.style.pointerEvents = t.id === 'select' ? 'none' : 'auto';
-          pe.hit.style.cursor = t.id === 'erase' ? 'not-allowed' : 'crosshair';
-        });
+        applyTool();
         renderToolbar();
       }, S.tool === t.id))));
       const color = Zen.el('input', { type: 'color', value: S.color, title: 'Annotation colour' });
@@ -495,9 +654,9 @@
       toolbar.append(grp(Zen.el('label', { class: 'tb' }, color),
         tb('高亮选区', 'Highlight the text you selected', highlightSelection)));
       toolbar.append(grp(
-        tb('−', '缩小', () => { S.zoom = Math.max(0.4, S.zoom - 0.2); renderAll().then(() => pageEls.forEach(bindPage)); }),
+        tb('−', '缩小', () => zoom(-.2)),
         Zen.el('span', { style: { fontSize: '12px', color: 'var(--ink-2)', padding: '0 4px' } }, Math.round(S.zoom * 100) + '%'),
-        tb('+', '放大', () => { S.zoom = Math.min(4, S.zoom + 0.2); renderAll().then(() => pageEls.forEach(bindPage)); })));
+        tb('+', '放大', () => zoom(.2))));
       toolbar.append(grp(
         tb('保存批注版 PDF', 'Write annotations into a real PDF', () => saveCopy(false)),
         tb('提取到文档', 'Turn this PDF into an editable document', extractToDoc),
@@ -564,18 +723,24 @@
       note.textContent = '正在打开…';
       try {
         parsed = await Zen.PDF.parse(Zen.b64ToBytes(doc.data), password || '');
+        if (disposed) return;
         S.pages = parsed.pages.length;
         order = parsed.pages.map((_, i) => ({ idx: i, rotateDelta: 0 }));
-        refreshNote('拖动页面卡片排序 · 选择工具添加批注 · 可选择文字');
+        if (mobile) {
+          pageWidth = order.reduce((n, o) => Math.max(n, Zen.PdfRender.pageSize(parsed, o.idx).width), 1);
+          if (fit) S.zoom = fitWidth();
+          wrap.classList.add('pdf-ready');
+        }
+        refreshNote(mobile ? '' : '拖动页面卡片排序 · 选择工具添加批注 · 可选择文字');
         renderPagesBar();
         renderToolbar();
         await renderAll();
-        pageEls.forEach(pe => {
-          bindPage(pe);
-          pe.hit.style.pointerEvents = S.tool === 'select' ? 'none' : 'auto';
-        });
+        pageEls.forEach(bindPage);
+        applyTool();
+        if (mobile && !disposed) updatePage();
       } catch (e) {
         parsed = null;
+        wrap.classList.remove('pdf-ready');
         pagesBar.textContent = '';
         viewer.textContent = '';
         if (e.needsPassword) {

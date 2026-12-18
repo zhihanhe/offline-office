@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IsFBMnC98WvIKwTwzK0O6lxGi7QqCs/9qh+Gi7ddWd0='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C42c/6Mfse5xNFkrlUCIHjAemtfGGLBPK56cX2FWvcE='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -1590,6 +1590,228 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .board-bar strong { flex-basis: 100%; }
   .board-bar .btn { font-size: 13px; }
 }
+/* Single-pane mobile workspace. Keep in sync with the media query in 99-mobile. */
+.snippet mark { color: var(--brand); background: var(--sel); }
+@media screen and (max-width: 810px), screen and (pointer: coarse) and (max-width: 1030px) and (max-height: 540px) {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-end: env(safe-area-inset-bottom, 0px);
+    --usable-h: var(--screen-h, 100dvh);
+    -webkit-text-size-adjust: 100%;
+  }
+  #app.workspace {
+    position: fixed; inset: var(--screen-y, 0px) 0 auto; height: var(--usable-h);
+    padding: var(--safe-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--panel);
+  }
+  #app.keyboard { --safe-end: 0px; }
+  #app .library-list, #app.focused:not(.reading) .library-list { width: 100%; display: flex; border: none; }
+  #app .editor-pane, #app.reading .library-list, #app .mobile-new { display: none; }
+  #app.reading .editor-pane { display: flex; }
+  #app.nav-open .library-nav { display: flex; width: min(320px, 86vw); height: var(--usable-h);
+    top: var(--screen-y, 0px); padding: var(--safe-top) 13px calc(10px + var(--safe-end)) max(13px, env(safe-area-inset-left)); }
+  .library-nav .logo { height: 65px; }
+  .nav-item, .create-row .btn, .nav-foot button, .library-list header .btn, .library-list .menu-wrap > .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+  .nav-item { justify-content: flex-start; font-size: 15px; }
+  .nav-item.move-in { margin-bottom: 4px; }
+  .nav-toggle svg { display: block; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled):active { background-color: var(--hover); }
+  input:not([type=checkbox],[type=color],[type=radio]), select, .dialog .body textarea, .findbar input,
+  .s3-field select, .editor-pane .tb-sel, .workspace-name, .migration select { font-size: 16px; }
+  .library-list header { gap: 8px; min-height: 66px; margin: 0 12px 0 18px; }
+  .library-list header .nav-toggle { padding: 0; gap: 4px; }
+  .nav-toggle .box-mark { width: 36px; height: 36px; }
+  .library-list h1 { margin-left: 3px; font-size: 21px; letter-spacing: .01em; }
+  .file-count { font-size: 13px; padding: 2px 8px; }
+  .library-list .library-save { display: none; color: var(--accent); font-size: 14px; white-space: nowrap; }
+  .has-changes .library-save { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-right: 6px; }
+  .home-search { margin: 2px 18px 8px; height: 44px; padding: 0 14px; border-radius: 14px; gap: 10px; }
+  .home-search svg { width: 19px; }
+  .type-strip { display: flex; gap: 6px; padding: 0 18px; overflow-x: auto; flex: none; scrollbar-width: none; position: relative; }
+  .type-strip button { flex: none; position: relative; min-width: 49px; padding: 0 13px; height: 46px; color: var(--ink-2); font-size: 14px; z-index: 0; }
+  .type-strip [aria-pressed=true] { font-weight: 650; color: var(--brand); }
+  .type-strip [aria-pressed=true]::before { content: ""; position: absolute; inset: 6px 0; background: var(--sel); border-radius: 18px; z-index: -1; }
+  .doc-list { overscroll-behavior: contain; padding: 3px 5px 26px; }
+  .doc-row.current { background: transparent; box-shadow: none; }
+  .doc-row.current .file-title b { color: inherit; }
+  .doc-row { margin: 0; }
+  .doc-row .file-name { gap: 5px; padding: 16px 14px 16px 68px; min-height: 96px; }
+  .file-name .file-title { padding-right: 36px; font-size: 16px; line-height: 1.5; }
+  .doc-row .ic { position: absolute; left: 13px; top: 18px; width: 42px; height: 44px; border-radius: 13px; }
+  .file-name .ic svg { width: 24px; height: 24px; }
+  .file-name .snippet { font-size: 14px; }
+  .file-name .meta { font-size: 12px; line-height: 1.5; }
+  .doc-row .menu-wrap { top: 7px; right: 1px; }
+  .doc-row .menu-wrap > .btn svg { width: 20px; height: 20px; }
+  #app .doc-row + .doc-row::before { content: ""; position: absolute; top: 0; left: 68px; right: 15px; height: 1px; background: var(--line); }
+  .doc-row .file-name:active { border-radius: 13px; background: var(--hover); }
+  .mobile-dock, .reader-tools, .mobile-tools, .mobile-find { display: flex; flex: none; align-items: center; background: var(--panel); border-top: 1px solid var(--line); }
+  .mobile-dock { order: 2; padding: 6px 6px calc(6px + var(--safe-end)); }
+  .mobile-dock button { flex: 1; min-height: 55px; display: grid; justify-items: center; align-content: center; gap: 4px; color: var(--ink-2); border-radius: 13px; font-size: 12px; }
+  .mobile-dock button svg { width: 23px; height: 23px; }
+  .mobile-dock [aria-current] { color: var(--accent); font-weight: 650; }
+  .mobile-dock [aria-current] svg { fill: var(--sel); }
+  .mobile-dock .create { gap: 2px; color: var(--accent); }
+  .mobile-dock .create svg { width: 48px; height: 32px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); padding: 5px; }
+  .keyboard .mobile-dock { display: none; }
+
+  /* The entire action menu is in a modal top layer, independent of scroll containers. */
+  .mobile-sheet { color: var(--ink); background: var(--panel); border-radius: 22px 22px 0 0; margin: auto auto 0;
+    max-height: min(84dvh, var(--usable-h)); width: min(100%, 570px); max-width: 100%; padding: 0 0 var(--safe-end); border: 0; }
+  .mobile-sheet[open] { display: flex; flex-direction: column; }
+  .mobile-sheet::backdrop { background: var(--veil); }
+  .mobile-sheet header { display: flex; align-items: center; justify-content: space-between; min-height: 60px; border-bottom: 1px solid var(--line); padding: 0 12px 0 24px; }
+  .mobile-sheet strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+  .mobile-sheet svg, .reader-tools svg, .mobile-find svg, .mobile-mode svg { width: 20px; height: 20px; flex: none; }
+  .mobile-sheet button, .reader-tools button, .mobile-find button, .mobile-mode, .mobile-done {
+    min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15px; border-radius: 12px; gap: 5px; color: var(--ink-2);
+  }
+  .sheet-actions { padding: 6px 12px 14px; overflow-y: auto; overscroll-behavior: contain; }
+  .sheet-actions hr { border: 0; border-top: 1px solid var(--line); margin: 4px 10px; }
+  .sheet-actions button { padding: 12px; width: 100%; justify-content: flex-start; min-height: 52px; font-size: 16px; gap: 13px; text-align: left; color: var(--ink); overflow-wrap: anywhere; }
+  .sheet-actions button.danger { color: var(--danger); }
+  .sheet-actions svg { color: var(--accent); }
+  .sheet-actions button.danger svg { color: inherit; }
+  .overlay, .board-editor { height: var(--usable-h); top: var(--screen-y, 0px); bottom: auto; }
+  .overlay .dialog { max-height: min(88dvh, calc(var(--usable-h) - 16px)); }
+  .dialog footer { flex-wrap: wrap; }
+  .dialog .btn, .note-files button, .board-bar .btn, .board-editor .btn, .s3-dialog .btn, .migration .btn { min-height: 44px; }
+  .dialog .body textarea { min-height: 106px; }
+  .findbar { max-height: 65dvh; overflow: auto; right: 3vw; }
+  .findbar input { width: 42%; }
+  .toast, .preview-update { bottom: calc(76px + var(--safe-end)); max-width: 94vw; white-space: normal; }
+  .change-bar { bottom: calc(76px + var(--safe-end)); width: min(94vw, 480px); border-radius: 13px; gap: 8px; flex-wrap: wrap; }
+  .change-bar .live-hint { display: none; }
+  .change-bar .live-label { flex: 1; }
+  .library-list .notice { flex: none; max-height: 28dvh; overflow: auto; }
+  .library-list .notice button { min-height: 44px; }
+  .migration-sources { overflow-x: auto; }
+
+  /* Persistent navigation and a context-specific thumb bar. */
+  .topbar { height: 56px; padding: 4px 6px; gap: 0; }
+  .topbar > .btn, .topbar .menu-wrap, .topbar .view-actions, .topbar .status, .topbar .spacer { display: none; }
+  .topbar .btn.back-list, .topbar .btn.mobile-more, .topbar .btn.favorite, .topbar .btn.save, .mobile-edit .topbar .btn[data-act] {
+    display: inline-flex; justify-content: center; min-height: 44px; min-width: 44px; font-size: 15px; padding: 0 6px; border-radius: 12px;
+  }
+  .topbar .btn svg { width: 21px; height: 21px; }
+  .topbar .doc-name { flex: 1; min-width: 0; font-size: 16px; padding: 5px 3px; }
+  .topbar .doc-name[contenteditable=false] { background: none; border: 0; }
+  .topbar .mobile-more { order: 2; }
+  .topbar .mobile-more svg { transform: rotate(90deg); }
+  .topbar .btn.save { color: var(--accent); background: none; font-weight: 600; margin: 0 2px; }
+  .topbar .save svg, .mobile-edit .topbar .favorite { display: none; }
+  .has-changes .topbar .btn.save { position: relative; }
+  .has-changes .topbar .save::after { content: ""; position: absolute; top: 5px; right: 0; border-radius: 50%; width: 6px; height: 6px; background: currentColor; }
+  .editor-pane .doc-page { padding: 24px clamp(18px,5vw,40px) 85px; border-radius: 0; }
+  .editor-pane .dblock .txt, .mobile-edit .dblock [contenteditable] { font-size: 16px; }
+  .editor-pane .dblock.k-h1 .txt { font-size: 26px; }
+  .editor-pane .doc-scroll { scroll-padding-block: 25px 60px; }
+  .dblock.k-table { overflow-x: auto; }
+  .dblock [contenteditable=false]:empty::before { display: none; }
+  .dblock.found-block { background: var(--sel); outline: 4px solid var(--sel); border-radius: 3px; }
+  .editor-pane .side-panel { position: absolute; inset: calc(56px + var(--safe-top)) 0 var(--safe-end) auto; width: min(360px,95vw); z-index: 18; box-shadow: var(--shadow); }
+  .side-panel button { min-height: 44px; }
+  .mobile-find { border: 0; border-bottom: 1px solid var(--line); padding: 4px 9px; gap: 4px; }
+  .mobile-find input { padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 9px; min-width: 0; flex: 1; }
+  .mobile-find small { color: var(--ink-2); font-size: 12px; }
+  .reader-tools, .mobile-tools { order: 5; padding: 6px 10px calc(6px + var(--safe-end)); justify-content: space-around; gap: 4px; }
+  .reader-tools button { flex: 1; white-space: nowrap; font-size: 14px; }
+  .reader-tools .mobile-mode, .formula-bar .mobile-mode, .mobile-tools .mobile-done { background: var(--accent); color: var(--accent-ink); font-weight: 600; min-width: 80px; max-width: 132px; }
+  .mobile-tools { display: none; padding-left: 0; padding-block: 4px calc(4px + var(--safe-end)); }
+  .mobile-tools .mobile-done { min-width: 58px; }
+  .mobile-edit .mobile-tools { display: flex; }
+  .mobile-edit .reader-tools, .mobile-edit .formula-bar .mobile-mode, .editor-pane:has(.mobile-find) .reader-tools { display: none; }
+  .editor-pane .mobile-tools > div { overflow: auto hidden; scrollbar-width: thin; flex-wrap: nowrap; flex: 1; gap: 3px; border: 0; max-height: none; padding: 0 4px; }
+  .mobile-tools > div > * { flex: none; white-space: nowrap; }
+  .editor-pane .mobile-tools .tb, .mobile-tools .tb-num, .mobile-tools .tb-sel, .mobile-tools .btn { min-width: 44px; height: 44px; padding-inline: 8px; flex: none; font-size: 15px; }
+  .editor-pane .mobile-tools input, .editor-pane .mobile-tools select { font-size: 16px; }
+  .mobile-tools .tb input[type=color] { width: 32px; height: 32px; }
+  .mobile-tools .tb svg { width: 19px; height: 19px; }
+  .formula-bar { padding: 5px 9px 5px 12px; gap: 6px; }
+  .formula-bar .cellref { width: auto; min-width: 48px; max-width: 30%; overflow: auto; font-size: 14px; color: var(--accent); }
+  .formula-bar input { min-width: 0; height: 44px; padding: 0 6px; background: var(--paper); border-radius: 9px; }
+  .cell-range { display: none; font-size: 15px; min-height: 44px; padding: 0 10px; border-radius: 10px; }
+  .cell-range[aria-pressed=true] { background: var(--sel); color: var(--accent); }
+  .mobile-edit .cell-range { display: block; }
+  .grid-scroll { overscroll-behavior: contain; scroll-padding: 42px 0 0 45px; }
+  .grid th, .grid td { height: 38px; font-size: 14px; }
+  .grid td .notion-cell { width: 30px; height: 30px; }
+  .grid th { font-size: 13px; }
+  .grid td.sel { outline-width: 3px; outline-offset: -3px; }
+  .sheet-tabs { padding-bottom: calc(4px + var(--safe-end)); }
+  .sheet-tabs .tab { min-width: 48px; min-height: 44px; font-size: 14px; }
+  .mobile-edit .sheet-tabs { padding-bottom: 4px; }
+  .editor-pane:not(.mobile-edit) .sheet-chart-tools, .keyboard .sheet-tabs, .keyboard .notion-db { display: none; }
+  .slides-main { flex-direction: column; }
+  .editor-pane .stage-wrap { min-height: 0; flex: 1 1 auto; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+  .editor-pane:not(.mobile-edit) .stage { pointer-events: none; }
+  .mobile-edit .stage { touch-action: none; }
+  .mobile-edit .handle { transform: scale(3); }
+  .slide-number { font-size: 14px; font-variant-numeric: tabular-nums; text-align: center; color: var(--ink-2); }
+  .reader-tools button:disabled { opacity: .35; }
+  .editor-pane .slide-rail { position: relative; width: 100%; order: 3; display: flex; flex: none; padding: 10px 14px; gap: 10px;
+    overflow: auto hidden; background: var(--paper); border: 0; border-top: 1px solid var(--line); }
+  .slide-rail .slide-thumb, .slide-rail .rail-add { margin: 0; flex: none; width: 95px; min-height: 54px; }
+  .slide-rail .slide-thumb canvas { height: 56px; }
+  .slide-thumb .num { left: 2px; bottom: 2px; top: auto; background: #382c24ca; color: white; width: auto; min-width: 17px; font-size: 11px; padding: 1px 3px; text-align: center; border-radius: 4px; }
+  .slide-thumb.active .num { background: var(--accent); }
+  .slide-transcript { flex: 1; overflow-y: auto; padding: 0 20px 22px; font-size: 16px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .slide-transcript h3 { margin: 16px 0 9px; font-size: 13px; color: var(--accent); font-weight: 600; }
+  .slide-transcript button { display: none; }
+  .slide-transcript p { margin: 4px 0; }
+  .slide-transcript:empty, .mobile-edit .slide-transcript p, .editor-pane:not(.mobile-edit) .rail-add { display: none; }
+  .mobile-edit .slide-transcript button { width: 100%; display: flex; align-items: center; text-align: left; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); }
+  .slide-transcript svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+  .present { touch-action: pan-y pinch-zoom; }
+  .slide-hud { position: absolute; z-index: 502; bottom: calc(6px + var(--safe-end)); left: max(12px,env(safe-area-inset-left));
+    background: #111b; color: white; border-radius: 15px; }
+  .slide-hud button { height: 44px; padding: 0 12px; font-size: 14px; }
+  .present-hud { bottom: calc(18px + var(--safe-end)); color: white; text-shadow: 0 1px 3px black; }
+  @media (min-height: 561px) {
+    .editor-pane .stage-wrap { flex: 0 1 auto; height: min(58vw, 42dvh); }
+  }
+  @media (max-height: 560px) {
+    .slide-transcript, .type-strip, .keyboard .library-list header { display: none; }
+    .editor-pane:not(.mobile-edit) .slide-rail { display: none; }
+    .editor-pane .slides-main { flex-direction: row; }
+    .editor-pane .slide-rail { width: 110px; flex-direction: column; overflow: hidden auto; padding: 8px; }
+    .library-list header, .topbar { height: 48px; min-height: 48px; }
+    .mobile-dock, .reader-tools { padding-block: 2px calc(2px + var(--safe-end)); }
+    .mobile-dock button { min-height: 46px; display: flex; align-items: center; justify-content: center; }
+    .library-nav { overflow: auto; }
+    .nav-tree { flex: none; }
+    .home-search { margin-bottom: 4px; }
+    .workspace.keyboard .home-search { margin-top: 6px; }
+  }
+  .editor-pane:not(.mobile-edit) .pdf-ready :is(.pdf-note,.pdf-pages) { display: none; }
+  .pdf-scroll { position: relative; background: var(--bg) !important; padding: 10px 0 !important; overscroll-behavior: contain; }
+  .pdf-scroll > div { overflow: hidden; }
+  .pdf-ready .pdf-note:not(:has(button)) { display: none; }
+  .pdf-pages { padding: 6px 12px; }
+  .pdf-pgcard { flex-direction: row; gap: 6px; padding: 2px 4px 2px 10px; }
+  .pdf-pgcard .ops button { min-width: 44px; height: 44px; font-size: 17px; }
+  .reader-tools .page-jump { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .reader-tools:has(.zoom-percent) { gap: 1px; padding-inline: 4px; }
+  .zoom-percent { color: var(--ink-2); font-size: 14px; min-width: 47px; text-align: center; }
+  .reader-tools:has(.zoom-percent) button:first-child { font-size: 24px; font-weight: 400; }
+  .board-editor { max-height: var(--usable-h); max-width: 100vw; width: 100vw; padding: var(--safe-top) env(safe-area-inset-right) var(--safe-end) env(safe-area-inset-left); border-radius: 0; }
+  .board-editor header, .board-editor footer { padding: 5px 9px; gap: 2px; }
+  .board-tools { flex: none; flex-wrap: nowrap; overflow: auto hidden; justify-content: flex-start; gap: 4px; padding-block: 5px; }
+  .board-tools button, .board-tools input, .board-tools select, .board-zoom button { flex: none; min-width: 44px; height: 44px; }
+  .board-tools i, .board-hint { display: none; }
+  .board-edit-label { position: absolute; right: 12px; top: 12px; min-height: 44px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); padding: 0 15px; box-shadow: var(--shadow); }
+  .board-editor .board-stage:has(textarea) ~ footer { display: none; }
+  .board-editor .board-stage textarea { max-height: calc(100% - 4px); }
+  @media (max-width: 355px) {
+    .board-zoom button { min-width: 40px; }
+    .board-editor footer { padding: 4px; }
+    .board-editor footer .btn { font-size: 12px; padding-inline: 2px; }
+    .reader-tools button { gap: 2px; }
+    .reader-tools .mobile-mode { min-width: 68px; }
+    .library-list .library-save svg { display: none; }
+  }
+}
 </style>
 </head>
 <body>
@@ -1757,7 +1979,7 @@ Zen.buildFileString = function () {
 
 Zen.saveFile = async function () {
   // A keyboard save must also commit the active slide textbox or document title.
-  if (document.activeElement?.isContentEditable) document.activeElement.blur();
+  if (document.activeElement?.isContentEditable || document.activeElement?.closest('.formula-bar,.grid')) document.activeElement.blur();
   Zen.history.flushPending();
   let html;
   try { html = Zen.buildFileString(); }
@@ -1765,6 +1987,7 @@ Zen.saveFile = async function () {
   const setSaved = () => {
     if (Zen.buildFileString() !== html) { Zen.setStatus("保存期间有新修改，请再次保存"); return; }
     Zen.state.dirty = false;
+    if (Zen.mobile?.active) Zen.toast('已生成工作区文件，请在本机确认保存');
     Zen.setStatus('已保存 ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   };
   if (window.showSaveFilePicker) {
@@ -1826,6 +2049,8 @@ Zen.history.flushPending = function () {
 
 Zen.setStatus = function (txt) {
   Zen.state.saveStatus = txt;
+  document.getElementById('app')?.classList.toggle('has-changes', Zen.state.dirty);
+  if (Zen.mobile?.active && /失败|再次保存/.test(txt)) Zen.toast(txt);
   const n = document.querySelector('.topbar .status');
   if (n) { n.textContent = txt; n.title = txt; }
 };
@@ -1847,20 +2072,21 @@ Zen.newDoc = function (type) {
 };
 
 /* ---------- router / shell ---------- */
-Zen.open = function (docId) { Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
+Zen.open = function (docId, edit = false) { Zen.mobile?.open(docId, edit); Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
 Zen.goHome = function () { Zen.library.reset(); Zen.state.view = { name: 'home' }; Zen.render(); };
 Zen.currentDoc = function () {
   return Zen.state.view.name === 'doc' ? Zen.state.ws.docs.find(d => d.id === Zen.state.view.id) : null;
 };
 
-Zen.closeMenus = function () { document.querySelectorAll('.menu').forEach(m => m.remove()); };
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu') && !e.target.closest('[data-menu-btn]')) Zen.closeMenus(); });
+Zen.closeMenus = function () { Zen.mobile?.closeSheet(); document.querySelectorAll('.menu').forEach(m => m.remove()); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu,.mobile-sheet') && !e.target.closest('[data-menu-btn]')) Zen.closeMenus(); });
 
 /* items: [{label, hint, icon, danger, onclick}] or 'sep' */
 Zen.showMenu = function (anchorBtn, items, opts) {
   const existing = anchorBtn.parentElement.querySelector('.menu');
   Zen.closeMenus();
   if (existing) return;
+  if (Zen.mobile?.active) return Zen.mobile.sheet(anchorBtn, items, opts?.title);
   const menu = Zen.el('div', { class: 'menu' + ((opts && opts.left) ? ' left' : '') });
   for (const it of items) {
     if (it === 'sep') { menu.append(Zen.el('div', { class: 'sep' })); continue; }
@@ -1974,6 +2200,8 @@ Zen.render = function () {
   const previous = Zen.library.scroll();
   app.textContent = '';
   const editor = Zen.renderLibrary(app, previous);
+  app.classList.toggle('has-changes', Zen.state.dirty);
+  if (Zen.mobile?.active && !app.classList.contains('reading')) return;
   Zen.renderTopbar(editor);
   const content = Zen.el('div', { class: 'main' }, Zen.el('div', { class: 'content' }));
   editor.append(content);
@@ -1981,6 +2209,7 @@ Zen.render = function () {
   const doc = Zen.currentDoc();
   if (Zen.state.view.name === 'doc' && doc && Zen.editors[doc.type]) Zen.editors[doc.type](contentEl, doc);
   else Zen.emptyLibrary(contentEl);
+  if (doc && Zen.mobile?.active) Zen.mobile.mount(editor, doc);
 };
 
 window.addEventListener('beforeunload', e => {
@@ -2040,7 +2269,7 @@ window.addEventListener('beforeunload', e => {
     H.applying = true;
     try {
       Zen.state.ws = JSON.parse(snap.json);
-      const v = snap.view;
+      const v = Zen.mobile?.active && Zen.library.reading && Zen.currentDoc() ? Zen.state.view : snap.view;
       // only restore the view if its document still exists
       Zen.state.view = (v.name === 'doc' && !Zen.state.ws.docs.some(d => d.id === v.id)) ? { name: 'home' } : v;
       Zen.state.dirty = true;
@@ -2458,7 +2687,7 @@ window.addEventListener('beforeunload', e => {
     const doc = Zen.newDoc(type);
     Zen.state.ws.docs.push(doc);
     Zen.markDirty();
-    Zen.open(doc.id);
+    Zen.open(doc.id, true);
     return doc;
   };
 
@@ -2650,7 +2879,7 @@ window.addEventListener('beforeunload', e => {
       bar.append(el('span', { class: 'menu-wrap' }, anchor));
     };
     if (doc) menu('导出', Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], onclick: () => Zen.exportDoc(doc, t) })));
-    menu('工具', [
+    const tools = [
       { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
       { label: '从网页迁移', icon: 'extension', onclick: () => Zen.openWebMigration() },
       { label: '查找和替换', hint: Zen.keyLabel('mod+f'), onclick: Zen.openFind },
@@ -2662,7 +2891,9 @@ window.addEventListener('beforeunload', e => {
       { label: '粘贴工作区 JSON', onclick: Zen.pasteJson },
       { label: '导出工作区 JSON', onclick: () => Zen.download('workspace.json', new Blob([Zen.serialize()], { type: 'application/json' })) },
       { label: '导入文件', hint: Zen.keyLabel('mod+o'), onclick: () => Zen.importDialog() },
-    ]);
+    ];
+    menu('工具', tools);
+    if (doc && Zen.mobile?.active) Zen.mobile.more(bar, doc, tools);
     bar.append(el('button', { class: 'btn bordered', title: 'S3 对象存储', onclick: Zen.openS3 }, Zen.icons.cloud(), 'S3'),
       el('button', { class: 'btn primary save', title: '保存整个工作区到本地 HTML', onclick: Zen.saveFile }, Zen.icons.save(), '保存'));
     root.append(bar);
@@ -3010,12 +3241,12 @@ window.addEventListener('beforeunload', e => {
       if (!ws) return;
       const v = Zen.state.view;
       // hash: the part that must survive even without localStorage
-      const h = v.name === 'doc'
+      const h = v.name === 'doc' && !(Zen.mobile?.active && !Zen.library.reading)
         ? '#d=' + encodeURIComponent(v.id) + (Zen.recallUi(v.id).cur ? '&s=' + (Zen.recallUi(v.id).cur + 1) : '')
         : '';
       if (location.hash !== h) {
         let ok = false;
-        try { history.replaceState(null, '', location.pathname + location.search + h); ok = true; }
+        try { history.replaceState(history.state, '', location.pathname + location.search + h); ok = true; }
         catch (e) { /* Safari refuses replaceState on file:// */ }
         // Fall back to assigning the hash directly. It adds a history entry,
         // but it is the only carrier that always survives a reload.
@@ -3026,6 +3257,7 @@ window.addEventListener('beforeunload', e => {
           t: Date.now(),
           view: v,
           ui: Zen.uiState,
+          recent: Zen.library.recent,
           fp: fingerprint(ws),
         }));
       } catch (e) { /* private mode / quota */ }
@@ -3054,7 +3286,10 @@ window.addEventListener('beforeunload', e => {
     } else if (saved && saved.view && saved.view.name === 'doc') {
       if ((ws.docs || []).some(d => d.id === saved.view.id)) target = saved.view;
     }
+    if (Array.isArray(saved?.recent)) Zen.library.recent = saved.recent.filter(x => typeof x === 'string').slice(0, 20);
     if (target) Zen.state.view = target;
+    // Keep the recovery choice visible before an edit can overwrite a local draft.
+    if (m && target && Zen.mobile?.active && !ws.__autosave) Zen.library.reveal(target.id);
 
     // what changed in the file since we last saw it
     const now = fingerprint(ws);
@@ -3568,7 +3803,7 @@ window.addEventListener('beforeunload', e => {
   icons.sort = () => svg('M3 6h12M3 11h9M3 16h6M18 7v13m-4-4 4 4 4-4');
   icons.box = () => el('img', { class: 'box-mark', src: document.querySelector('link[rel="icon"]').href, alt: '' });
   const types = { doc: '文档', sheet: '表格', slides: '演示', pdf: 'PDF' };
-  const labels = { all: '全部文件', star: '我的收藏', migrate: '已导入', ...types };
+  const labels = { all: '全部文件', recent: '最近打开', note: '笔记', star: '我的收藏', migrate: '已导入', ...types };
   const pathOf = doc => typeof doc.importSource?.path === 'string' ? doc.importSource.path : '';
   const folderOf = doc => pathOf(doc).split('/').slice(0, -1).join('/');
   const isStar = doc => doc.favorite === true;
@@ -3616,36 +3851,84 @@ window.addEventListener('beforeunload', e => {
     render(root, nav, 0);
     if (state.filter.startsWith('yd:')) return nodes.get(state.filter.slice(3))?.name;
   }
+  // Search model text only. Never decode attachments, PDF bytes or image data.
+  function* fields(doc) {
+    yield doc.name;
+    yield pathOf(doc);
+    const n = doc.note;
+    if (n) {
+      yield n.notebook;
+      if (n.notion) yield Zen.notion.path(n.notion);
+      yield Zen.notes.providers[n.provider];
+      for (const t of n.tags) yield '#' + t;
+      for (const a of n.attachments) yield a.name;
+    }
+    if (doc.type === 'doc') for (const b of doc.blocks || []) {
+      yield b.text || b.caption;
+      if (b.kind === 'table') for (const row of b.rows || []) yield* row;
+    }
+    if (doc.type === 'sheet') for (const tab of doc.sheets || []) {
+      yield tab.name;
+      for (const k in tab.cells) {
+        const c = tab.cells[k];
+        if (c?.notionLabel) yield c.notionLabel;
+        yield c?.v;
+      }
+    }
+    if (doc.type === 'slides') for (const slide of doc.slides || []) {
+      yield slide.notes;
+      for (const e of slide.elements || []) {
+        yield e.text || e.title;
+        if (e.kind === 'table' && Array.isArray(e.rows)) for (const row of e.rows) if (Array.isArray(row)) yield* row;
+      }
+    }
+    if (doc.type === 'pdf') for (const a of doc.annotations || []) yield a.text;
+  }
+  const hits = new Map();
   function matches(doc) {
     const f = state.filter;
-    if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+    if (!(f === 'all' || f === doc.type || (f === 'note' && doc.note) || (f === 'recent' && Zen.library.recent.includes(doc.id)) || (f === 'star' && isStar(doc)) ||
       (doc.note?.notion && (f === 'notion' || f === 'tree:' + doc.note.notion.key ||
         doc.note.notion.parents.some(p => f === 'tree:' + p.key))) ||
       (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
       (f.startsWith('yd:') && Array.isArray(doc.note?.youdao?.parents) && doc.note.youdao.parents.includes(f.slice(3))) ||
       (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
-    const q = state.query.trim().toLowerCase(), n = doc.note;
-    if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
-    if (!n) return false;
-    return [n.notebook, n.notion ? Zen.notion.path(n.notion) : '', Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
-      .some(s => s.toLowerCase().includes(q)) || (doc.type === 'sheet'
-        ? doc.sheets.some(t => Object.values(t.cells).some(c => String(c?.v ?? '').toLowerCase().includes(q)))
-        : doc.blocks.some(b => b.text?.toLowerCase().includes(q)));
+    const q = state.query.trim().toLowerCase();
+    if (!q) return true;
+    for (const value of fields(doc)) {
+      const text = String(value ?? ''), index = text.toLowerCase().indexOf(q);
+      if (index === -1) continue;
+      hits.set(doc, { text, index, length: q.length });
+      return true;
+    }
+    return false;
   }
   function filtered() {
+    hits.clear();
     const docs = Zen.state.ws.docs.filter(matches);
+    if (state.filter === 'recent' && state.sort === 'default')
+      docs.sort((a, b) => Zen.library.recent.indexOf(a.id) - Zen.library.recent.indexOf(b.id));
     if (state.sort === 'name') docs.sort((a, b) => byName.compare(a.name, b.name));
     if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
     return docs;
   }
-  function select(filter, id) {
+  function select(filter, id, keepSearch = false) {
+    if (Zen.mobile.active && state.reading) Zen.mobile.leave();
+    if (filter === 'recent') state.sort = 'default';
     state.filter = filter;
-    state.query = '';
+    if (!keepSearch) state.query = '';
     state.focus = state.reading = false;
     Zen.state.view = id ? { name: 'doc', id } : { name: 'home' };
     Zen.render();
     Zen.saveSession();
+  }
+  function excerpt(doc) {
+    const hit = hits.get(doc);
+    if (!hit || hit.text === doc.name) return snippet(doc);
+    const { text, index, length } = hit;
+    const before = (index > 10 ? '…' : '') + text.slice(Math.max(0, index - 10), index);
+    return [before, el('mark', null, text.slice(index, index + length)), text.slice(index + length, index + length + 85)];
   }
   function snippet(doc) {
     if (doc.note?.notion) return Zen.notion.path(doc.note.notion) || 'Notion · 顶层页面';
@@ -3681,13 +3964,15 @@ window.addEventListener('beforeunload', e => {
     Zen.render();
   }
   Zen.library = {
-    select,
+    select, recent: [],
+    get reading() { return state.reading; },
     refresh() {},
     scroll() { return {}; },
     reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
     reveal(id) {
       const doc = Zen.state.ws.docs.find(d => d.id === id);
-      if (doc && !matches(doc)) this.reset();
+      if (doc) this.recent = [id, ...this.recent.filter(x => x !== id)].slice(0, 20);
+      if (doc && !(state.reading && Zen.mobile.active) && !matches(doc)) this.reset();
       state.reading = true;
     },
     toggleFocus() {
@@ -3699,10 +3984,13 @@ window.addEventListener('beforeunload', e => {
       btn.setAttribute('aria-label', btn.title);
     },
     toggleStar,
-    showList() {
-      if (state.focus) Zen.library.toggleFocus();
-      state.reading = false;
-      document.getElementById('app').classList.remove('reading', 'nav-open');
+    showList(fromHistory = false) {
+      document.activeElement?.blur();
+      Zen.history.flushPending();
+      state.focus = state.reading = false;
+      Zen.mobile.leave(fromHistory === true);
+      Zen.render();
+      Zen.saveSession();
     },
   };
   function actions(ws, doc, button) {
@@ -3750,15 +4038,26 @@ window.addEventListener('beforeunload', e => {
       { icon: 'slides', label: '新建演示', onclick: () => Zen.createDoc('slides') },
       { icon: 'pdf', label: '打开 PDF', onclick: () => Zen.importDialog('.pdf') }, 'sep',
       { icon: 'grid', label: '从模板新建', onclick: Zen.templateGallery },
-    ], { left: true });
+    ], { left: true, title: '新建' });
   }
   const newButton = () => el('button', { class: 'btn primary create', 'data-menu-btn': '1', onclick: e => chooseNew(e.currentTarget) },
     icons.plus(), '新建', icons.down());
 
   Zen.renderLibrary = function (app, previous) {
     const ws = Zen.state.ws;
-    const docs = filtered();
     let current = Zen.currentDoc();
+    // A phone shows one pane. Do not construct a hidden tree and thousands
+    // of rows on each undo, note change or trip through the reader.
+    if (Zen.mobile.active && state.reading && current) {
+      app.className = 'workspace reading';
+      const editor = el('section', { class: 'editor-pane' });
+      app.append(editor);
+      hits.clear();
+      Zen.library.scroll = () => previous;
+      Zen.library.refresh = () => {};
+      return editor;
+    }
+    const docs = filtered();
     if (!current || !matches(current)) current = docs[0];
     Zen.state.view = current ? { name: 'doc', id: current.id } : { name: 'home' };
     if (!current) state.reading = state.focus = false;
@@ -3842,8 +4141,10 @@ window.addEventListener('beforeunload', e => {
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const searchLabel = notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
-    const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
+    const searchLabel = Zen.mobile.active ? '搜索文件名、正文或附件' : notionDocs.length ? '搜索页面、记录或附件' : notebooks.size || ws.youdaoFolders?.length ? '搜索文件、笔记、标签或附件' : '搜索文件名、正文或路径';
+    const query = el('input', { type: 'search', enterkeyhint: 'search', onkeydown: e => {
+        if (e.key === 'Enter' && !e.isComposing) query.blur();
+      }, placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
@@ -3868,13 +4169,13 @@ window.addEventListener('beforeunload', e => {
         delete ws.__autosave;
         Zen.render();
       } }, '忽略')));
+    if (Zen.mobile.active) Zen.mobile.library(library, state.filter, chooseNew, ws.docs.some(d => d.note), select);
     library.append(list);
-    function draw() {
-      const results = filtered();
+    function draw(results = filtered()) {
       countLabel.textContent = results.length;
       const scroll = list.scrollTop;
       list.replaceChildren();
-      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : '这里还没有文件'));
+      if (!results.length) list.append(el('p', { class: 'empty-note' }, state.query ? '没有匹配的文件' : state.filter === 'recent' ? '打开过的文件会显示在这里' : state.filter === 'star' ? '点文件旁的「更多」即可收藏' : '这里还没有文件'));
       for (const doc of results) {
         const more = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '更多操作', 'aria-label': doc.name + ' 更多操作',
           onclick: () => actions(ws, doc, more) }, icons.more());
@@ -3883,24 +4184,27 @@ window.addEventListener('beforeunload', e => {
             el('span', { class: 'file-title' }, el('span', { class: 'ic ' + doc.type }, icons[doc.type]()),
               el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
               Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
-            el('span', { class: 'snippet' }, snippet(doc)),
+            el('span', { class: 'snippet' }, excerpt(doc)),
             el('span', { class: 'meta' }, description(doc))),
           el('span', { class: 'menu-wrap' }, more)));
       }
       list.scrollTop = scroll;
     }
-    draw();
+    draw(docs);
     const filter = state.filter;
     tree.scrollTop = previous.nav || 0;
-    if (previous.filter === filter && previous.query === state.query) list.scrollTop = previous.top;
-    list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
-    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop, top: list.scrollTop });
+    const same = previous.filter === filter && previous.query === state.query;
+    if (same) list.scrollTop = previous.top;
+    if (!Zen.mobile.active) list.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+    Zen.library.scroll = () => ({ filter, query: query.value, nav: tree.scrollTop || previous.nav,
+      top: same && !list.clientHeight ? previous.top : list.scrollTop });
     // Autosave often follows a single keystroke. Leave other rows and keyboard focus intact.
     Zen.library.refresh = () => {
       const row = list.querySelector('.current');
       if (!current || list.querySelector('.menu')) return;
       if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
       if (!row) { if (matches(current)) draw(); return; }
+      if (state.query) { draw(); return; }
       row.querySelector('.snippet').textContent = snippet(current);
       row.querySelector('.meta').textContent = description(current);
     };
@@ -4865,7 +5169,11 @@ Zen.boardInk = rough;
     Zen.history.flushPending();
     const dlg = el('dialog', { class: 'board-editor', 'aria-label': '编辑白板' });
     const canvas = el('canvas', { tabindex: 0, 'aria-label': '编辑画布' });
-    const stage = el('div', { class: 'board-stage' }, canvas);
+    const editLabel = el('button', { class: 'board-edit-label', hidden: true, onclick: () => {
+      const i = textIndex(selected);
+      if (i >= 0) editText(null, i);
+    } }, '改文字');
+    const stage = el('div', { class: 'board-stage' }, canvas, editLabel);
     const ctx = canvas.getContext('2d'), paint = B.painter(canvas, scene, redraw);
     const toolbar = el('div', { class: 'board-tools', role: 'group', 'aria-label': '绘图工具' });
     const zoomLabel = el('button', { title: '适应画布', 'aria-label': '适应画布', onclick: fit });
@@ -4940,6 +5248,7 @@ Zen.boardInk = rough;
       }
       back.disabled = !undo.length; forward.disabled = !redo.length;
       del.disabled = !mutable(current);
+      editLabel.hidden = !Zen.mobile.active || textIndex(selected) < 0 || !!textBox;
       zoomLabel.textContent = Math.max(.1, Math.round(camera.z * 100)) + '%';
       if (confirmClose) return;
       const partial = missing || elements.some(e => !e?.isDeleted && !B.drawable(e));
@@ -4952,6 +5261,7 @@ Zen.boardInk = rough;
       w = stage.clientWidth; h = stage.clientHeight;
       ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(12e6 / Math.max(1, w * h)));
       canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      if (textBox) textBox.style.top = Math.max(0, Math.min(parseFloat(textBox.style.top), h - textBox.offsetHeight - 4)) + 'px';
       if (!camera) return fit();
       camera.x += (w - oldW) / 2; camera.y += (h - oldH) / 2;
       redraw();
@@ -5040,6 +5350,7 @@ Zen.boardInk = rough;
         if (textBox !== box) return;
         textBox = null;
         const text = box.value;
+        editLabel.hidden = !Zen.mobile.active || textIndex(selected) < 0;
         box.remove();
         if (text === e.text || !text.trim()) return;
         ctx.font = size + 'px ' + B.font(e);
@@ -5053,20 +5364,51 @@ Zen.boardInk = rough;
         after[pos] = next;
         commit(elements, after, pos);
       };
+      editLabel.hidden = true;
       stage.append(box); box.focus(); box.select();
     }
-    canvas.ondblclick = ev => {
-      if (tool !== 'select' || textBox) return;
-      const p = point(ev), i = at(p), target = elements[i];
-      const text = target?.type === 'text' ? i : target?.id ?
+    function textIndex(i) {
+      const target = elements[i];
+      return target?.type === 'text' ? i : target?.id ?
         elements.findIndex(e => mutable(e) && e.type === 'text' && e.containerId === target.id) : -1;
-      editText(p, text);
+    }
+    canvas.ondblclick = ev => {
+      if (tool !== 'select' || textBox || Zen.mobile.active) return;
+      const p = point(ev);
+      editText(p, textIndex(at(p)));
     };
+    // On the second contact discard any provisional ink or drag. Keep the
+    // original point under the moving midpoint until both fingers lift.
+    const touches = new Map();
+    let pinch;
+    function pair() {
+      const [a, b] = touches.values();
+      return { x: (a.sx + b.sx) / 2, y: (a.sy + b.sy) / 2,
+        distance: Math.max(1, Math.hypot(a.sx - b.sx, a.sy - b.sy)) };
+    }
+    function release(ev) {
+      touches.delete(ev.pointerId);
+      if (touches.size === 0) pinch = null;
+    }
     canvas.onpointerdown = ev => {
+      if (ev.pointerType === 'touch') {
+        canvas.setPointerCapture(ev.pointerId);
+        touches.set(ev.pointerId, point(ev));
+        if (touches.size > 1) {
+          if (gesture) { elements = gesture.before; gesture = null; }
+          pinch = { ...pair(), camera: { ...camera } };
+          redraw();
+          return;
+        }
+      }
       if (gesture || ev.button > 1) return;
       canvas.focus();
       const p = point(ev);
-      if (tool === 'text') { choose('select'); editText(p, -1); return; }
+      if (tool === 'text') {
+        if (ev.pointerType !== 'touch') { choose('select'); editText(p, -1); }
+        else gesture = { mode: 'label', id: ev.pointerId, before: elements, start: p };
+        return;
+      }
       let mode = space || ev.button === 1 ? 'pan' : tool;
       if (mode === 'select') {
         const e = elements[selected];
@@ -5091,14 +5433,24 @@ Zen.boardInk = rough;
       redraw();
     };
     canvas.onpointermove = ev => {
+      if (touches.has(ev.pointerId)) touches.set(ev.pointerId, point(ev));
+      if (pinch) {
+        if (touches.size !== 2) return;
+        const now = pair(), from = pinch.camera;
+        const z = Zen.clamp(from.z * now.distance / pinch.distance, .000001, 24);
+        camera = { z, x: now.x - (pinch.x - from.x) * z / from.z, y: now.y - (pinch.y - from.y) * z / from.z };
+        redraw();
+        return;
+      }
       const g = gesture;
+      if (g?.mode === 'label') return;
       if (!g || ev.pointerId !== g.id) return;
       const p = point(ev), s = g.start;
       if (g.mode === 'pan') {
         camera.x = g.camera.x + p.sx - s.sx; camera.y = g.camera.y + p.sy - s.sy;
         redraw(); return;
       }
-      if (!g.moved && Math.hypot(p.sx - s.sx, p.sy - s.sy) < 2) return;
+      if (!g.moved && Math.hypot(p.sx - s.sx, p.sy - s.sy) < (ev.pointerType === 'touch' ? 5 : 2)) return;
       g.moved = true;
       const dx = p.x - s.x, dy = p.y - s.y;
       if (g.shape) {
@@ -5135,13 +5487,16 @@ Zen.boardInk = rough;
       }
       redraw();
     };
-    canvas.onpointercancel = () => {
-      if (gesture) { elements = gesture.before; gesture = null; redraw(); }
+    canvas.onpointercancel = ev => {
+      release(ev);
+      if (gesture?.id === ev.pointerId) { elements = gesture.before; gesture = null; redraw(); }
     };
     canvas.onpointerup = ev => {
+      release(ev);
       if (!gesture || ev.pointerId !== gesture.id) return;
       const g = gesture;
       gesture = null;
+      if (g.mode === 'label') { choose('select'); editText(g.start, -1); return; }
       if (g.moved) commit(g.before, elements, g.shape ? elements.length - 1 : selected);
     };
     canvas.onwheel = ev => {
@@ -5762,7 +6117,7 @@ Zen.boardInk = rough;
 /* Public installation guide. No remote request until the visitor follows a link. */
 (function () {
   const el = Zen.el;
-  const version = '1.3.0';
+  const version = '1.4.0';
   const downloads = 'https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/';
   const link = (href, label, cls) => el('a', {
     href, class: cls, target: '_blank', rel: 'noopener noreferrer',
@@ -6366,16 +6721,70 @@ Zen.prepareInbox = function () {
     const selEls = () => els().filter(e => S.sel.has(e.id));
     const oneSel = () => (S.sel.size === 1 ? selEls()[0] : null);
     const commit = () => { Zen.markDirty(); renderRail(); };
+    const mobile = Zen.mobile.active;
+    let transcript, number, prev, next;
+    function step(delta) {
+      const i = Zen.clamp(S.cur + delta, 0, doc.slides.length - 1);
+      if (i !== S.cur) { setCur(i); S.sel.clear(); renderAll(); }
+    }
+    function swipe(node, go) {
+      let start;
+      node.addEventListener('pointerdown', e => {
+        start = e.isPrimary && e.pointerType === 'touch' && !e.target.closest('button') ? e : null;
+      });
+      node.addEventListener('pointercancel', () => { start = null; });
+      // A native fling after a horizontal page turn otherwise swallows the next tap.
+      node.addEventListener('touchmove', e => {
+        if (!start || e.touches.length !== 1 || !e.cancelable) return;
+        const finger = e.touches[0];
+        if (Math.abs(finger.clientX - start.clientX) > Math.abs(finger.clientY - start.clientY)) e.preventDefault();
+      }, { passive: false });
+      node.addEventListener('pointerup', e => {
+        if (e.pointerId !== start?.pointerId) return;
+        const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) > Math.max(44, 1.5 * Math.abs(dy))) go(dx > 0 ? -1 : 1);
+      });
+    }
+    function changeText(item) {
+      if (Zen.mobile.reading || Zen.isLocked(doc.id, slide().id)) return;
+      const text = Zen.el('textarea', { 'aria-label': '幻灯片文字' });
+      text.value = item.text || '';
+      Zen.dialog({ title: '编辑幻灯片文字', body: text, actions: [{ label: '取消' }, {
+        label: '应用', primary: true, onclick: close => {
+          if (item.text !== text.value) { item.text = text.value; commit(); renderStage(); }
+          close();
+        },
+      }] });
+      text.focus(); text.select();
+    }
+    if (mobile) {
+      const nav = (delta, label) => Zen.el('button', { 'aria-label': label, onclick: () => step(delta) },
+        Zen.svg('<path d="' + (delta < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6') + '"/>'));
+      prev = nav(-1, '上一张');
+      next = nav(1, '下一张');
+      number = Zen.el('span', { class: 'slide-number', 'aria-live': 'polite' });
+      transcript = Zen.el('section', { class: 'slide-transcript', 'aria-label': '本页文字' });
+      main.append(transcript);
+      root.mobileControls = [prev, number, next, Zen.el('button', { onclick: present }, Zen.icons.play(), '放映')];
+      root.onMobileRead = () => {
+        if (S.sel.size) { S.sel.clear(); renderStage(); renderToolbar(); }
+      };
+      swipe(stageWrap, delta => { if (Zen.mobile.reading) step(delta); });
+    }
 
     function fit() {
       const r = stageWrap.getBoundingClientRect();
-      S.scale = Math.max(0.05, Math.min((r.width - 48) / STAGE_W, (r.height - 48) / STAGE_H));
+      const pad = mobile ? 16 : 48;
+      S.scale = Math.max(0.05, Math.min((r.width - pad) / STAGE_W, (r.height - pad) / STAGE_H));
       stage.style.transform = 'scale(' + S.scale + ')';
     }
+    let exitPresentation;
     const observer = new ResizeObserver(fit);
     observer.observe(stageWrap);
     Zen.editorCleanup = () => {
       observer.disconnect();
+      exitPresentation?.();
       document.removeEventListener('keydown', onKey);
     };
 
@@ -6388,6 +6797,14 @@ Zen.prepareInbox = function () {
         const changed = Zen.changedSlides && Zen.changedSlides.has(sl.id);
         const th = Zen.el('div', { class: 'slide-thumb' + (i === S.cur ? ' active' : '') + (locked ? ' ai-locked' : '') + (changed ? ' changed' : ''), draggable: 'true' },
           Zen.el('span', { class: 'num' }, String(i + 1)), cv);
+        if (mobile) {
+          th.draggable = false;
+          th.setAttribute('role', 'button');
+          th.setAttribute('aria-label', '第 ' + (i + 1) + ' 张幻灯片');
+          th.setAttribute('aria-pressed', String(i === S.cur));
+          th.tabIndex = 0;
+          th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } };
+        }
         if (sl.notes) th.append(Zen.el('span', { style: { position: 'absolute', right: '4px', bottom: '4px', fontSize: '10px', opacity: '.6' }, title: 'Has speaker notes' }, '📝'));
         th.addEventListener('click', () => { setCur(i); S.sel.clear(); renderAll(); });
         th.addEventListener('dragstart', e => { e.dataTransfer.setData('text/zen-slide', String(i)); e.dataTransfer.effectAllowed = 'move'; });
@@ -6417,6 +6834,13 @@ Zen.prepareInbox = function () {
         Zen.renderSlideToCanvas(sl, cv, 148 / STAGE_W);
       });
       rail.append(Zen.el('button', { class: 'rail-add', onclick: () => addSlide() }, '+ 新建幻灯片'));
+      if (mobile) {
+        number.textContent = (S.cur + 1) + ' / ' + doc.slides.length;
+        prev.disabled = S.cur === 0;
+        next.disabled = S.cur === doc.slides.length - 1;
+        const active = rail.querySelector('.active');
+        if (active) rail.scrollLeft = active.offsetLeft - (rail.clientWidth - active.clientWidth) / 2;
+      }
     }
 
     function addSlide(layout) {
@@ -6442,6 +6866,15 @@ Zen.prepareInbox = function () {
       if (lockedHere) stage.dataset.lockLabel = (lock.by || 'AI') + ' is writing this slide…';
       else stage.removeAttribute('data-lock-label');
       for (const el of els()) stage.append(buildEl(el));
+      if (mobile) {
+        const text = els().filter(e => e.kind === 'text' && e.text).sort((a, b) => a.y - b.y || a.x - b.x);
+        transcript.replaceChildren();
+        if (text.length) transcript.append(Zen.el('h3', null, '本页文字'));
+        for (const item of text) transcript.append(Zen.el('p', null, item.text),
+          Zen.el('button', { onclick: () => changeText(item) }, Zen.icons.pencil(), item.text));
+        if (slide().notes) transcript.append(Zen.el('h3', null, '演讲备注'), Zen.el('div', null, slide().notes));
+        transcript.scrollTop = 0;
+      }
       if (S.sel.size > 1) {
         const b = Zen.slideGeom.bbox(selEls());
         const box = Zen.el('div', { class: 'sel-outline', style: { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px', borderStyle: 'dashed' } });
@@ -6487,6 +6920,7 @@ Zen.prepareInbox = function () {
         t.textContent = el.text || '';
         d.append(t);
         d.addEventListener('dblclick', () => {
+          if (mobile) return;
           S.editingId = el.id;
           d.classList.add('editing');
           t.contentEditable = 'plaintext-only';
@@ -6595,6 +7029,7 @@ Zen.prepareInbox = function () {
         }
       }
       d.addEventListener('pointerdown', e => {
+        if (Zen.mobile.reading || !e.isPrimary) return;
         if (S.editingId === el.id || e.target.classList.contains('handle')) return;
         const groupMates = el.group ? els().filter(x => x.group === el.group) : [el];
         if (e.shiftKey || e.metaKey || e.ctrlKey) {
@@ -6607,6 +7042,7 @@ Zen.prepareInbox = function () {
           S.sel.clear();
           groupMates.forEach(g => S.sel.add(g.id));
           renderStage(); renderToolbar();
+          if (mobile) toolbar.scrollLeft = 0;
         }
         startDrag(e, el, 'move');
       });
@@ -6624,12 +7060,15 @@ Zen.prepareInbox = function () {
         const node = stage.querySelector('[data-id="' + el.id + '"]');
         if (node) node.style.transform = 'rotate(' + el.rotate + 'deg)';
       };
-      const onUp = () => {
+      const onUp = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointercancel', onUp);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         commit(); renderToolbar();
       };
       window.addEventListener('pointermove', onMove);
+      if (mobile) window.addEventListener('pointercancel', onUp);
       window.addEventListener('pointerup', onUp);
     }
 
@@ -6643,6 +7082,8 @@ Zen.prepareInbox = function () {
       const others = els().filter(x => !moving.includes(x));
       let moved = false;
       const onMove = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        if (!moved && ev.pointerType === 'touch' && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
         let dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale;
         if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
         if (mode === 'move') {
@@ -6673,19 +7114,23 @@ Zen.prepareInbox = function () {
           if (node) Object.assign(node.style, { left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px' });
         }
       };
-      const onUp = () => {
+      const onUp = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointercancel', onUp);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         guideLayer.textContent = '';
         if (moved) { commit(); renderStage(); renderToolbar(); }
       };
       window.addEventListener('pointermove', onMove);
+      if (mobile) window.addEventListener('pointercancel', onUp);
       window.addEventListener('pointerup', onUp);
     }
 
     /* marquee select on empty stage */
     stage.addEventListener('pointerdown', e => {
-      if (e.target !== stage && e.target !== guideLayer) return;
+      if (Zen.mobile.reading || e.target !== stage && e.target !== guideLayer) return;
+      if (mobile) { S.sel.clear(); renderStage(); renderToolbar(); return; }
       const rect = stage.getBoundingClientRect();
       const x0 = (e.clientX - rect.left) / S.scale, y0 = (e.clientY - rect.top) / S.scale;
       const box = Zen.el('div', { style: { position: 'absolute', border: '1px solid var(--accent)', background: 'rgba(79,70,229,.08)', pointerEvents: 'none', zIndex: '40' } });
@@ -6720,7 +7165,7 @@ Zen.prepareInbox = function () {
     /* ----- clipboard + keyboard ----- */
     let clipboard = null;
     function onKey(e) {
-      if (Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
+      if (Zen.mobile.reading || Zen.currentDoc() !== doc || e.target.closest?.('.library-nav, .library-list, .topbar, dialog')) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (e.target.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (document.querySelector('.palette') || document.querySelector('.overlay')) return;
@@ -6812,6 +7257,7 @@ Zen.prepareInbox = function () {
     }
     /* paste an image straight onto the slide */
     stageWrap.addEventListener('paste', async e => {
+      if (Zen.mobile.reading) return;
       const item = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
       if (!item) return;
       e.preventDefault();
@@ -7071,7 +7517,9 @@ Zen.prepareInbox = function () {
         const op = Zen.el('input', { type: 'range', min: '10', max: '100', value: String(Math.round((el.opacity == null ? 1 : el.opacity) * 100)), title: 'Opacity', style: { width: '70px' } });
         op.addEventListener('input', () => { el.opacity = Number(op.value) / 100; commit(); renderStage(); });
         kids.push(op, tbBtn('◨', 'Drop shadow', () => { el.shadow = !el.shadow; commit(); renderStage(); renderToolbar(); }, el.shadow));
-        toolbar.append(grp(...kids));
+        if (mobile && el.kind === 'text') kids.unshift(tbBtn('改文字', '编辑幻灯片文字', () => changeText(el)));
+        if (mobile) toolbar.prepend(grp(...kids));
+        else toolbar.append(grp(...kids));
       }
 
       if (sel.length) {
@@ -7175,6 +7623,7 @@ Zen.prepareInbox = function () {
         e.stopPropagation();
       };
       const close = () => {
+        exitPresentation = null;
         document.removeEventListener('keydown', onKeyP, true);
         window.removeEventListener('resize', pFit);
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -7182,8 +7631,17 @@ Zen.prepareInbox = function () {
         setCur(idx);
         renderAll();
       };
-      wrap.addEventListener('click', () => nav(1));
+      if (mobile) {
+        const controls = Zen.el('div', { class: 'slide-hud' },
+          Zen.el('button', { onclick: () => nav(-1) }, '上一张'),
+          Zen.el('button', { onclick: () => nav(1) }, '下一张'),
+          Zen.el('button', { onclick: close }, '退出放映'));
+        wrap.append(controls);
+        swipe(wrap, nav);
+        wrap.addEventListener('click', e => { if (!e.target.closest('.slide-hud')) nav(e.clientX < innerWidth / 3 ? -1 : 1); });
+      } else wrap.addEventListener('click', () => nav(1));
       wrap.addEventListener('contextmenu', e => { e.preventDefault(); nav(-1); });
+      exitPresentation = close;
       document.addEventListener('keydown', onKeyP, true);
       window.addEventListener('resize', pFit);
       wrap.requestFullscreen && wrap.requestFullscreen().catch(() => {});
@@ -7722,6 +8180,7 @@ Zen.prepareInbox = function () {
           });
           const ic = Zen.el('span', { style: { fontSize: '18px', cursor: 'pointer', userSelect: 'none' }, title: 'Change icon' }, b.icon || '💡');
           ic.addEventListener('click', () => {
+            if (Zen.mobile?.reading) return;
             const icons = ['💡', '⚠️', '✅', '📌', '🔥', 'ℹ️', '🚧', '❓'];
             b.icon = icons[(icons.indexOf(b.icon || '💡') + 1) % icons.length];
             ic.textContent = b.icon;
@@ -7773,6 +8232,7 @@ Zen.prepareInbox = function () {
         wrap.append(txt);
         page.append(wrap);
       }
+      if (Zen.mobile?.reading) Zen.mobile.protect(page, true);
       if (focusReq) {
         const el = page.querySelector('[data-id="' + focusReq.id + '"] .txt') || page.querySelector('[data-id="' + focusReq.id + '"] [contenteditable]');
         if (el) { el.focus(); placeCaret(el, focusReq.at); }
@@ -7781,6 +8241,7 @@ Zen.prepareInbox = function () {
     }
 
     function onTextKeydown(e, b, txt) {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Tab') {
         e.preventDefault();
         if (['bullet', 'number', 'todo'].includes(b.kind)) {
@@ -8000,7 +8461,7 @@ Zen.prepareInbox = function () {
         return;
       }
       // click below last block → append a paragraph
-      if (e.target === page) {
+      if (e.target === page && !Zen.mobile?.reading) {
         if (page.lastElementChild && e.clientY < page.lastElementChild.getBoundingClientRect().bottom) return;
         const last = blocks()[blocks().length - 1];
         if (last && TEXT_KINDS.includes(last.kind) && !last.text) { renderAndFocus(last.id, 'end'); return; }
@@ -8030,10 +8491,14 @@ Zen.prepareInbox = function () {
         if (!toc.length) body.append(Zen.el('p', { style: { color: 'var(--ink-2)' } }, '暂无标题'));
         for (const h of toc) {
           body.append(Zen.el('div', {
-            style: { paddingLeft: ((h.level - 1) * 14) + 'px', padding: '5px 0', cursor: 'pointer', fontSize: h.level === 1 ? '14px' : '13px', fontWeight: h.level === 1 ? '600' : '400' },
+            style: { padding: (Zen.mobile.active ? '13px 0' : '5px 0') + ' 5px ' + ((h.level - 1) * 14) + 'px', cursor: 'pointer', fontSize: Zen.mobile.active ? '16px' : h.level === 1 ? '14px' : '13px', fontWeight: h.level === 1 ? '600' : '400' },
             onclick: () => {
               const node = page.querySelector('[data-id="' + h.id + '"]');
-              if (node) { node.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = node.querySelector('.txt'); if (t) t.focus(); }
+              if (Zen.mobile.active) closePanel();
+              if (node) {
+                node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (!Zen.mobile.active) node.querySelector('.txt')?.focus();
+              }
             },
           }, h.text));
         }
@@ -8665,6 +9130,19 @@ Zen.prepareInbox = function () {
     const finput = Zen.el('input', { spellcheck: 'false', placeholder: '输入值或 =公式' });
     const fhint = Zen.el('span', { style: { fontSize: '11.5px', color: 'var(--ink-2)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap', maxWidth: '40%', overflow: 'hidden' } });
     fbar.append(fref, finput, fhint);
+    const mobile = Zen.mobile.active;
+    let extendRange = false;
+    if (mobile) {
+      finput.setAttribute('aria-label', '编辑单元格或公式');
+      finput.setAttribute('enterkeyhint', 'done');
+      const range = Zen.el('button', { class: 'cell-range', 'aria-pressed': 'false', onclick: () => {
+        extendRange = !extendRange;
+        range.setAttribute('aria-pressed', String(extendRange));
+        if (extendRange) Zen.toast('点另一个单元格，选中两格之间的区域');
+      } }, '选区');
+      fbar.append(range);
+      root.onMobileRead = () => { extendRange = false; range.setAttribute('aria-pressed', 'false'); };
+    }
     const area = Zen.el('div', { class: 'sheet-area' });
     const scrollEl = Zen.el('div', { class: 'grid-scroll', tabindex: '0' });
     const chartLayer = Zen.el('div', { style: { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' } });
@@ -8727,6 +9205,7 @@ Zen.prepareInbox = function () {
         if (c < frozenC) { th.style.position = 'sticky'; th.style.left = leftAcc + 'px'; th.style.zIndex = '4'; leftAcc += w; }
         th.style.cursor = 'col-resize';
         th.addEventListener('pointerdown', e => {
+          if (mobile || e.pointerType === 'touch') return;
           const rect = th.getBoundingClientRect();
           if (rect.right - e.clientX > 6) { // select whole column
             S.c = S.c2 = c; S.r = 0; S.r2 = t.rows - 1;
@@ -8746,7 +9225,7 @@ Zen.prepareInbox = function () {
         });
         th.addEventListener('contextmenu', e => {
           e.preventDefault();
-          colMenu(th, c);
+          if (!Zen.mobile.reading) colMenu(th, c);
         });
         hr.append(th);
       }
@@ -8754,14 +9233,15 @@ Zen.prepareInbox = function () {
 
       const tbody = Zen.el('tbody');
       const b = selBounds();
-      let topAcc = 26;
+      const rowHeight = mobile ? 38 : 26;
+      let topAcc = rowHeight;
       for (let r = 0; r < t.rows; r++) {
         if (hid.has(r)) continue;
         const rowHead = Zen.el('th', { dataset: { row: r } }, String(r + 1));
-        rowHead.addEventListener('pointerdown', () => { S.r = S.r2 = r; S.c = 0; S.c2 = t.cols - 1; renderGrid(); refreshToolbar(); });
-        rowHead.addEventListener('contextmenu', e => { e.preventDefault(); rowMenu(rowHead, r); });
+        rowHead.addEventListener('pointerdown', e => { if (mobile || e.pointerType === 'touch') return; S.r = S.r2 = r; S.c = 0; S.c2 = t.cols - 1; renderGrid(); refreshToolbar(); });
+        rowHead.addEventListener('contextmenu', e => { e.preventDefault(); if (!Zen.mobile.reading) rowMenu(rowHead, r); });
         const tr = Zen.el('tr', null, rowHead);
-        if (r < frozenR) { tr.style.position = 'sticky'; tr.style.top = topAcc + 'px'; tr.style.zIndex = '3'; topAcc += 26; }
+        if (r < frozenR) { tr.style.position = 'sticky'; tr.style.top = topAcc + 'px'; tr.style.zIndex = '3'; topAcc += rowHeight; }
         let leftAcc2 = 44;
         for (let c = 0; c < t.cols; c++) {
           const cl = getCell(r, c);
@@ -8783,7 +9263,7 @@ Zen.prepareInbox = function () {
           if (c < frozenC) { td.style.position = 'sticky'; td.style.left = leftAcc2 + 'px'; td.style.zIndex = '1'; leftAcc2 += ((t.colWidths || {})[c] || 92); }
           if (r === S.r && c === S.c) td.classList.add('sel');
           else if (r >= b.r1 && r <= b.r2 && c >= b.c1 && c <= b.c2) td.classList.add('in-range');
-          if (r === b.r2 && c === b.c2) {
+          if (!mobile && r === b.r2 && c === b.c2) {
             const fh = Zen.el('div', { style: {
               position: 'absolute', right: '-3px', bottom: '-3px', width: '7px', height: '7px',
               background: 'var(--accent)', cursor: 'crosshair', zIndex: '5',
@@ -8841,9 +9321,10 @@ Zen.prepareInbox = function () {
             tab().charts = (tab().charts || []).filter(x => x !== ch);
             Zen.markDirty(); renderCharts();
           } }, '✕'));
+        tools.classList.add('sheet-chart-tools');
         box.append(tools);
         box.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button') || Zen.mobile.reading || e.pointerType === 'touch') return;
           e.preventDefault();
           const sx = e.clientX, sy = e.clientY, ox = ch.x || 60, oy = ch.y || 60;
           const mv = ev => {
@@ -9026,7 +9507,25 @@ Zen.prepareInbox = function () {
       inp.addEventListener('blur', () => setTimeout(() => commit(null), 120));
     }
 
+    // A touch scroll must not rebuild the grid, select a range or capture future moves.
+    scrollEl.addEventListener('pointerup', e => {
+      if ((!mobile && e.pointerType !== 'touch') || !e.isPrimary || e.button !== 0 || S.editing || e.target.closest('button,input,a,.notion-cell')) return;
+      const cell = e.target.closest('th,td');
+      if (!cell) return;
+      finput.blur();
+      const { r, c, row, col } = cell.dataset;
+      if (r != null) {
+        select(+r, +c, extendRange);
+        if (extendRange) root.onMobileRead();
+      } else if (row != null || col != null) {
+        S.r = S.r2 = Number(row || 0); S.c = S.c2 = Number(col || 0);
+        if (row != null) S.c2 = tab().cols - 1;
+        else S.r2 = tab().rows - 1;
+        renderGrid(); refreshToolbar();
+      }
+    });
     scrollEl.addEventListener('pointerdown', e => {
+      if (mobile || e.pointerType === 'touch') return;
       const td = e.target.closest('td');
       if (!td || td.dataset.r === undefined) return;
       const r = Number(td.dataset.r), c = Number(td.dataset.c);
@@ -9045,7 +9544,7 @@ Zen.prepareInbox = function () {
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
     });
-    scrollEl.addEventListener('dblclick', e => { if (e.target.closest('td')) startEdit(); });
+    scrollEl.addEventListener('dblclick', e => { if (e.target.closest('td') && !mobile) startEdit(); });
 
     scrollEl.addEventListener('keydown', e => {
       if (S.editing) return;
@@ -9135,6 +9634,8 @@ Zen.prepareInbox = function () {
     });
 
     finput.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (mobile && e.key === 'Enter') { e.preventDefault(); finput.blur(); return; }
       if (e.key === 'Enter') {
         e.preventDefault();
         setRaw(S.r, S.c, finput.value);
@@ -9411,7 +9912,8 @@ Zen.prepareInbox = function () {
     refreshToolbar();
     renderGrid();
     renderTabs();
-    scrollEl.focus();
+    if (!mobile) scrollEl.focus();
+    else if (_ui.r || _ui.c) requestAnimationFrame(() => tableEl.querySelector('td.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   };
 })();
 
@@ -12454,6 +12956,101 @@ Zen.prepareInbox = function () {
     root.append(toolbar, wrap);
 
     const pageEls = [];
+    const mobile = Zen.mobile.active;
+    const percent = Zen.el('span', { class: 'zoom-percent', 'aria-live': 'polite' });
+    let fit = mobile, pageWidth = 0, pageObserver, disposed = false;
+    const jump = Zen.el('button', { class: 'page-jump', 'aria-label': '跳转到指定页', onclick: () => {
+      if (!parsed) return;
+      const input = Zen.el('input', { type: 'number', inputmode: 'numeric', class: 'rename',
+        min: 1, max: S.pages, value: S.page + 1, 'aria-label': '页码' });
+      const go = () => {
+        const i = input.valueAsNumber - 1;
+        if (!Number.isInteger(i) || !pageEls[i]) { input.select(); return; }
+        close();
+        viewer.scrollTop = pageEls[i].holder.offsetTop - 8;
+      };
+      const close = Zen.dialog({ title: '转到页面（共 ' + S.pages + ' 页）', body: input,
+        actions: [{ label: '取消' }, { label: '跳转', primary: true, onclick: go }] });
+      input.onkeydown = e => { if (e.key === 'Enter') go(); };
+      input.focus(); input.select();
+    } });
+    function updatePage() {
+      let lo = 0, hi = pageEls.length - 1;
+      const y = viewer.scrollTop <= 1 ? 0 : viewer.scrollTop + viewer.clientHeight * .35;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (pageEls[mid].holder.offsetTop <= y) lo = mid;
+        else hi = mid - 1;
+      }
+      S.page = lo;
+      jump.textContent = (lo + 1) + '/' + S.pages;
+    }
+    function fitWidth() {
+      return Zen.clamp((viewer.clientWidth - 16) / Math.max(1, pageWidth), .001, 4);
+    }
+    // The displayed width can change independently from the raster resolution.
+    // Keep ink, text selection and pointer coordinates in the same PDF unit space.
+    function sizePage(pe) {
+      if (!pe.size) return;
+      const w = pe.size.w, h = pe.size.h;
+      pe.overlay.style.width = pe.holder.style.width = pe.cv.style.width = (w * S.zoom) + 'px';
+      pe.overlay.style.height = pe.cv.style.height = (h * S.zoom) + 'px';
+      if (mobile) Object.assign(pe.textLayer.style, {
+        width: w + 'px', height: h + 'px', transformOrigin: '0 0', transform: 'scale(' + S.zoom + ')',
+      });
+    }
+    function zoom(delta) {
+      if (!parsed) return;
+      const old = S.zoom;
+      fit = !delta;
+      S.zoom = fit ? fitWidth() : Zen.clamp(old + delta, mobile ? Math.min(.35, fitWidth()) : .4, 4);
+      if (!mobile) {
+        renderAll().then(() => { pageEls.forEach(bindPage); applyTool(); });
+      } else {
+        const x = (viewer.scrollLeft + viewer.clientWidth / 2) / old, y = viewer.scrollTop / old;
+        pageEls.forEach(sizePage);
+        viewer.scrollLeft = fit ? 0 : x * S.zoom - viewer.clientWidth / 2;
+        viewer.scrollTop = y * S.zoom;
+        updatePage();
+      }
+      renderToolbar();
+    }
+    function applyTool() {
+      for (const pe of pageEls) {
+        const select = S.tool === 'select' || S.tool === 'highlight';
+        pe.textLayer.style.pointerEvents = select ? 'auto' : 'none';
+        pe.hit.style.pointerEvents = select ? 'none' : 'auto';
+        pe.hit.style.touchAction = select ? 'auto' : 'none';
+        pe.hit.style.cursor = S.tool === 'erase' ? 'not-allowed' : 'crosshair';
+      }
+    }
+    if (mobile) {
+      viewer.className = 'pdf-scroll';
+      viewer.addEventListener('scroll', updatePage, { passive: true });
+      root.mobileControls = [
+        Zen.el('button', { 'aria-label': '缩小', onclick: () => zoom(-.2) }, '−'), percent,
+        Zen.el('button', { 'aria-label': '放大', onclick: () => zoom(.2) }, Zen.icons.plus()),
+        Zen.el('button', { onclick: () => zoom(0) }, '适宽'), jump,
+      ];
+      root.onMobileRead = () => {
+        if (S.tool !== 'select') { S.tool = 'select'; applyTool(); renderToolbar(); }
+      };
+      let lastWidth;
+      const observer = new ResizeObserver(() => {
+        if (lastWidth === viewer.clientWidth) return;
+        lastWidth = viewer.clientWidth;
+        if (fit && parsed && pageWidth && lastWidth) zoom(0);
+      });
+      observer.observe(viewer);
+      Zen.editorCleanup = () => {
+        disposed = true;
+        observer.disconnect();
+        pageObserver?.disconnect();
+        S.textLayers.clear();
+        viewer.replaceChildren();
+        pageEls.length = 0;
+      };
+    }
 
     function refreshNote(extra) {
       note.textContent = '';
@@ -12470,6 +13067,9 @@ Zen.prepareInbox = function () {
 
     /* ---------- rendering ---------- */
     async function renderAll() {
+      if (disposed) return;
+      pageObserver?.disconnect();
+      S.textLayers.clear();
       viewer.textContent = '';
       pageEls.length = 0;
       for (let i = 0; i < S.pages; i++) {
@@ -12482,22 +13082,77 @@ Zen.prepareInbox = function () {
         viewer.append(holder);
         pageEls.push({ holder, cv, overlay, hit, textLayer, index: i, size: null });
       }
-      for (const pe of pageEls) await renderPage(pe);
+      if (!mobile || S.pages <= 4 || !window.IntersectionObserver) {
+        for (const pe of pageEls) {
+          if (disposed) break;
+          await renderPage(pe);
+        }
+        return;
+      }
+      // Reserve page geometry, but keep only the visible pages and their
+      // immediate neighbours rasterized. Fast scrolling can skip whole pages.
+      const pending = new Set();
+      let running = false;
+      function release(pe) {
+        pe.cv.width = pe.overlay.width = 0;
+        pe.textLayer.replaceChildren();
+        S.textLayers.delete(pe.index);
+        pe.ready = false;
+      }
+      async function paintVisible() {
+        if (running) return;
+        running = true;
+        try {
+          for (const pe of pending) {
+            pending.delete(pe);
+            if (disposed || !pe.holder.isConnected) return;
+            if (pe.ready || !pe.near) continue;
+            pe.busy = true;
+            await renderPage(pe);
+            pe.busy = false;
+            if (!pe.near) release(pe);
+          }
+        } finally { running = false; }
+      }
+      pageObserver = new IntersectionObserver(entries => {
+        if (disposed) return;
+        for (const entry of entries) {
+          const pe = entry.target.page;
+          pe.near = entry.isIntersecting;
+          if (pe.near) pending.add(pe);
+          else if (!pe.busy && pe.ready) release(pe);
+        }
+        paintVisible();
+      }, { root: viewer, rootMargin: '480px 0px' });
+      for (const pe of pageEls) {
+        const { width, height } = Zen.PdfRender.pageSize(parsed, pe.index);
+        pe.size = { w: width, h: height };
+        pe.holder.page = pe;
+        pe.cv.width = pe.overlay.width = 0;
+        sizePage(pe);
+        pageObserver.observe(pe.holder);
+      }
     }
 
     async function renderPage(pe) {
       try {
-        const info = await Zen.PdfRender.renderPage(parsed, pe.index, pe.cv, S.zoom);
+        const box = Zen.PdfRender.pageSize(parsed, pe.index);
+        pe.scale = mobile ? Math.min(2, Math.max(1.2, S.zoom * devicePixelRatio),
+          Math.sqrt(3e6 / Math.max(1, box.width * box.height))) : S.zoom;
+        const info = await Zen.PdfRender.renderPage(parsed, pe.index, pe.cv, pe.scale);
+        pe.ready = true;
         pe.size = { w: info.width, h: info.height };
         pe.cv.style.display = 'block';
         pe.overlay.width = pe.cv.width;
         pe.overlay.height = pe.cv.height;
-        pe.overlay.style.width = pe.holder.style.width = pe.cv.style.width = (info.width * S.zoom) + 'px';
-        pe.overlay.style.height = pe.cv.style.height = (info.height * S.zoom) + 'px';
+        sizePage(pe);
         drawAnnots(pe);
-        buildTextLayer(pe);
+        if (mobile) await buildTextLayer(pe);
+        else buildTextLayer(pe);
       } catch (e) {
-        pe.holder.append(Zen.el('div', { style: { padding: '30px', color: '#f87171', fontSize: '13px', width: '600px' } },
+        pe.cv.style.display = 'none';
+        pe.holder.querySelector('.page-failure')?.remove();
+        pe.holder.append(Zen.el('div', { class: 'page-failure', style: { padding: '30px', color: '#f87171', fontSize: '13px', width: mobile ? '100%' : '600px' } },
           'This page could not be rendered (' + e.message + '). The original file is unchanged; use “Open in browser viewer” to read it.'));
       }
     }
@@ -12507,13 +13162,14 @@ Zen.prepareInbox = function () {
         const items = await Zen.PdfRender.extractText(parsed, pe.index);
         S.textLayers.set(pe.index, items);
         pe.textLayer.textContent = '';
+        const unit = mobile ? 1 : S.zoom;
         for (const it of items) {
           if (!it.str.trim()) continue;
           const span = Zen.el('span', { style: {
             position: 'absolute',
-            left: (it.x * S.zoom) + 'px',
-            top: ((pe.size.h - it.y - it.fontSize * 0.8) * S.zoom) + 'px',
-            fontSize: (it.fontSize * S.zoom) + 'px',
+            left: (it.x * unit) + 'px',
+            top: ((pe.size.h - it.y - it.fontSize * 0.8) * unit) + 'px',
+            fontSize: (it.fontSize * unit) + 'px',
             lineHeight: '1',
             color: 'transparent',
             whiteSpace: 'pre',
@@ -12529,11 +13185,12 @@ Zen.prepareInbox = function () {
     }
 
     function drawAnnots(pe) {
+      if (!pe.ready) return;
       const ctx = pe.overlay.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, pe.overlay.width, pe.overlay.height);
       if (!pe.size) return;
-      const k = S.zoom;
+      const k = pe.scale;
       const toCanvas = (x, y) => [x * k, (pe.size.h - y) * k];
       for (const a of doc.annotations) {
         if (a.page !== pe.index) continue;
@@ -12596,8 +13253,8 @@ Zen.prepareInbox = function () {
         return { x: (ev.clientX - r.left) / S.zoom, y: pe.size.h - (ev.clientY - r.top) / S.zoom };
       };
       pe.hit.addEventListener('pointerdown', ev => {
-        if (!pe.size) return;
-        if (S.tool === 'select') return;
+        if (!pe.ready) return;
+        if (S.tool === 'select' || !ev.isPrimary) return;
         ev.preventDefault();
         const start = toPdf(ev);
         if (S.tool === 'erase') {
@@ -12629,8 +13286,10 @@ Zen.prepareInbox = function () {
         if (S.tool === 'ink') {
           const a = { id: Zen.uid('an'), page: pe.index, kind: 'ink', color: S.color, width: 2, points: [start], t: Date.now() };
           doc.annotations.push(a);
-          const mv = e2 => { a.points.push(toPdf(e2)); drawAnnots(pe); };
-          const up = () => {
+          const mv = e2 => { if (e2.pointerId !== ev.pointerId) return; a.points.push(toPdf(e2)); drawAnnots(pe); };
+          const up = end => {
+            if (end.pointerId !== ev.pointerId) return;
+            window.removeEventListener('pointercancel', up);
             window.removeEventListener('pointermove', mv);
             window.removeEventListener('pointerup', up);
             if (a.points.length < 2) doc.annotations = doc.annotations.filter(x => x !== a);
@@ -12638,6 +13297,7 @@ Zen.prepareInbox = function () {
           };
           window.addEventListener('pointermove', mv);
           window.addEventListener('pointerup', up);
+          window.addEventListener('pointercancel', up);
           return;
         }
         if (S.tool === 'rect' || S.tool === 'arrow') {
@@ -12646,6 +13306,7 @@ Zen.prepareInbox = function () {
             : { id: Zen.uid('an'), page: pe.index, kind: 'arrow', color: S.color, width: 2, x: start.x, y: start.y, x2: start.x, y2: start.y, t: Date.now() };
           doc.annotations.push(a);
           const mv = e2 => {
+            if (e2.pointerId !== ev.pointerId) return;
             const p = toPdf(e2);
             if (a.kind === 'rect') {
               a.x = Math.min(start.x, p.x); a.y = Math.min(start.y, p.y);
@@ -12653,7 +13314,9 @@ Zen.prepareInbox = function () {
             } else { a.x2 = p.x; a.y2 = p.y; }
             drawAnnots(pe);
           };
-          const up = () => {
+          const up = end => {
+            if (end.pointerId !== ev.pointerId) return;
+            window.removeEventListener('pointercancel', up);
             window.removeEventListener('pointermove', mv);
             window.removeEventListener('pointerup', up);
             const tiny = a.kind === 'rect' ? (a.w < 3 || a.h < 3) : (Math.hypot(a.x2 - a.x, a.y2 - a.y) < 5);
@@ -12662,6 +13325,7 @@ Zen.prepareInbox = function () {
           };
           window.addEventListener('pointermove', mv);
           window.addEventListener('pointerup', up);
+          window.addEventListener('pointercancel', up);
         }
       });
     }
@@ -12801,15 +13465,12 @@ Zen.prepareInbox = function () {
     /* ---------- toolbar ---------- */
     function renderToolbar() {
       toolbar.textContent = '';
+      percent.textContent = Math.round(S.zoom * 100) + '%';
       const grp = (...k) => Zen.el('span', { class: 'grp' }, ...k);
       const tb = (label, title, onclick, on) => Zen.el('button', { class: 'tb' + (on ? ' on' : ''), title, onclick }, label);
       toolbar.append(grp(...TOOLS.map(t => tb(t.label, t.title, () => {
         S.tool = t.id;
-        pageEls.forEach(pe => {
-          pe.textLayer.style.pointerEvents = (t.id === 'select' || t.id === 'highlight') ? 'auto' : 'none';
-          pe.hit.style.pointerEvents = t.id === 'select' ? 'none' : 'auto';
-          pe.hit.style.cursor = t.id === 'erase' ? 'not-allowed' : 'crosshair';
-        });
+        applyTool();
         renderToolbar();
       }, S.tool === t.id))));
       const color = Zen.el('input', { type: 'color', value: S.color, title: 'Annotation colour' });
@@ -12817,9 +13478,9 @@ Zen.prepareInbox = function () {
       toolbar.append(grp(Zen.el('label', { class: 'tb' }, color),
         tb('高亮选区', 'Highlight the text you selected', highlightSelection)));
       toolbar.append(grp(
-        tb('−', '缩小', () => { S.zoom = Math.max(0.4, S.zoom - 0.2); renderAll().then(() => pageEls.forEach(bindPage)); }),
+        tb('−', '缩小', () => zoom(-.2)),
         Zen.el('span', { style: { fontSize: '12px', color: 'var(--ink-2)', padding: '0 4px' } }, Math.round(S.zoom * 100) + '%'),
-        tb('+', '放大', () => { S.zoom = Math.min(4, S.zoom + 0.2); renderAll().then(() => pageEls.forEach(bindPage)); })));
+        tb('+', '放大', () => zoom(.2))));
       toolbar.append(grp(
         tb('保存批注版 PDF', 'Write annotations into a real PDF', () => saveCopy(false)),
         tb('提取到文档', 'Turn this PDF into an editable document', extractToDoc),
@@ -12886,18 +13547,24 @@ Zen.prepareInbox = function () {
       note.textContent = '正在打开…';
       try {
         parsed = await Zen.PDF.parse(Zen.b64ToBytes(doc.data), password || '');
+        if (disposed) return;
         S.pages = parsed.pages.length;
         order = parsed.pages.map((_, i) => ({ idx: i, rotateDelta: 0 }));
-        refreshNote('拖动页面卡片排序 · 选择工具添加批注 · 可选择文字');
+        if (mobile) {
+          pageWidth = order.reduce((n, o) => Math.max(n, Zen.PdfRender.pageSize(parsed, o.idx).width), 1);
+          if (fit) S.zoom = fitWidth();
+          wrap.classList.add('pdf-ready');
+        }
+        refreshNote(mobile ? '' : '拖动页面卡片排序 · 选择工具添加批注 · 可选择文字');
         renderPagesBar();
         renderToolbar();
         await renderAll();
-        pageEls.forEach(pe => {
-          bindPage(pe);
-          pe.hit.style.pointerEvents = S.tool === 'select' ? 'none' : 'auto';
-        });
+        pageEls.forEach(bindPage);
+        applyTool();
+        if (mobile && !disposed) updatePage();
       } catch (e) {
         parsed = null;
+        wrap.classList.remove('pdf-ready');
         pagesBar.textContent = '';
         viewer.textContent = '';
         if (e.needsPassword) {
@@ -16521,6 +17188,272 @@ Zen.prepareInbox = function () {
   };
 
   Zen.command({ id: 'templates', title: '从模板新建', group: '文件', keys: 'mod+shift+n', run: () => Zen.templateGallery() });
+})();
+
+/* ==== src/99-mobile.js ==== */
+/* Single-pane layout. Keep the desktop editors and the file format shared. */
+(function () {
+  const el = Zen.el, icons = Zen.icons;
+  const media = matchMedia('(max-width: 810px), (pointer: coarse) and (max-width: 1030px) and (max-height: 540px)');
+  const app = document.getElementById('app');
+  const path = d => Zen.svg('<path d="' + d + '"/>');
+  icons.pencil = () => path('m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4');
+  icons.contents = () => path('M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5');
+  icons.clock = () => Zen.svg('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>');
+  const button = (text, icon, onclick, cls = '') => el('button', { class: cls, onclick }, icon && icons[icon](), text);
+  let editing, popup;
+  const M = Zen.mobile = {
+    get active() { return media.matches; },
+    get reading() { return M.active && editing !== Zen.state.view.id; },
+    open(id, edit) {
+      editing = M.active && edit ? id : null;
+      if (!M.active || Zen.library.reading || !Zen.state.ws.docs.some(d => d.id === id)) return;
+      // One history entry per trip into the reader, even across file switches.
+      try {
+        const hash = '#d=' + encodeURIComponent(id);
+        if (history.state?.woodboxReader) history.replaceState(history.state, '', hash);
+        else {
+          if (location.hash.startsWith('#d=')) history.replaceState(null, '', location.pathname + location.search);
+          history.pushState({ woodboxReader: true }, '', hash);
+        }
+      } catch {} // Older file:// implementations only support the back button in the app.
+    },
+    leave(popped) {
+      editing = null;
+      document.querySelector('.findbar')?.remove();
+      if (!popped && history.state?.woodboxReader) history.back();
+    },
+    closeSheet() {
+      if (!popup) return;
+      popup.close();
+      popup.remove();
+      popup = null;
+    },
+    sheet(anchor, items, title) {
+      M.closeSheet();
+      const label = title || anchor.getAttribute('aria-label') || anchor.title || anchor.textContent || '更多操作';
+      const dlg = popup = el('dialog', { class: 'mobile-sheet', 'aria-label': label });
+      const close = el('button', { 'aria-label': '关闭菜单', onclick: M.closeSheet }, path('M6 6l12 12M18 6 6 18'));
+      const body = el('div', { class: 'sheet-actions' });
+      dlg.append(el('header', null, el('strong', null, label), close), body);
+      for (const it of items) {
+        if (it === 'sep') { body.append(el('hr')); continue; }
+        const b = button(el('span', null, it.label), it.icon, () => { M.closeSheet(); it.onclick(); });
+        if (it.danger) b.className = 'danger';
+        body.append(b);
+      }
+      dlg.onclick = e => { if (e.target === dlg) M.closeSheet(); };
+      dlg.onclose = () => { if (popup === dlg) popup = null; dlg.remove(); };
+      document.body.append(dlg);
+      dlg.showModal();
+    },
+    library(library, filter, create, hasNotes, select) {
+      const chips = el('div', { class: 'type-strip', role: 'group', 'aria-label': '按类型筛选' });
+      const tabs = [['all', '全部'], ['doc', '文档'], ['sheet', '表格'], ['slides', '演示'], ['pdf', 'PDF']];
+      if (hasNotes) tabs.splice(1, 0, ['note', '笔记']);
+      if (tabs.some(([id]) => id === filter)) {
+        for (const [id, name] of tabs) {
+          const b = button(name, null, () => select(id, undefined, true));
+          b.setAttribute('aria-pressed', String(filter === id));
+          chips.append(b);
+        }
+        library.append(chips);
+        requestAnimationFrame(() => {
+          const b = chips.querySelector('[aria-pressed=true]');
+          if (b?.offsetLeft + b?.offsetWidth > chips.clientWidth) chips.scrollLeft = b.offsetLeft - chips.clientWidth / 2;
+        });
+      }
+      const open = (id, label, icon) => {
+        const b = button(label, icon, () => select(id));
+        if (id === filter || (id === 'all' && !['recent', 'star'].includes(filter))) b.setAttribute('aria-current', 'page');
+        return b;
+      };
+      const add = button('新建', 'plus', () => create(add), 'create');
+      const pick = button('导入', 'import', () => M.sheet(pick, [
+        { label: '从本机选择文件', icon: 'import', onclick: () => Zen.importDialog() },
+        { label: '批量迁移', icon: 'migrate', onclick: () => Zen.openMigration() },
+        { label: '从网页迁移（电脑扩展）', icon: 'extension', onclick: () => Zen.openWebMigration() },
+        { label: 'S3 对象存储', icon: 'cloud', onclick: Zen.openS3 },
+      ], '导入资料'));
+      library.append(el('nav', { class: 'mobile-dock', 'aria-label': '文件导航' },
+        open('all', '文件', 'folder'), open('recent', '最近', 'clock'), add, open('star', '收藏', 'star'), pick));
+      const save = button('保存', 'save', Zen.saveFile, 'library-save');
+      save.title = '保存整个工作区到本地 HTML';
+      library.querySelector('header').append(save);
+    },
+    more(bar, doc, tools) {
+      const b = el('button', { class: 'btn mobile-more', 'aria-label': '文件操作', title: '文件操作' }, icons.more());
+      b.onclick = () => M.sheet(b, [
+        { label: '切换文件', icon: 'all', onclick: () => switchFile(b, doc) },
+        { label: '重命名', icon: 'pencil', onclick: () => {
+          const name = bar.querySelector('.doc-name');
+          name.contentEditable = 'plaintext-only';
+          name.onblur = () => name.contentEditable = 'false';
+          name.focus();
+          getSelection().selectAllChildren(name);
+        } },
+        { label: doc.favorite ? '取消收藏' : '加入收藏', icon: 'star', onclick: () => Zen.library.toggleStar(doc) },
+        { label: '导出文件', icon: 'export', onclick: () => M.sheet(b,
+          Zen.exportTargets[doc.type].map(t => ({ label: Zen.exportLabel[t], icon: doc.type, onclick: () => Zen.exportDoc(doc, t) })), '导出文件') },
+        { label: '保存整个工作区为 HTML', icon: 'save', onclick: Zen.saveFile }, 'sep',
+        { label: 'S3 对象存储', icon: 'cloud', onclick: Zen.openS3 },
+        { label: '命令面板', icon: 'grid', onclick: () => Zen.openPalette() },
+        { label: '更多工具', icon: 'more', onclick: () => M.sheet(b, tools, '工具') },
+      ], doc.name);
+      bar.append(b);
+    },
+    protect(page, locked) {
+      for (const node of page.querySelectorAll('.dblock [contenteditable]')) {
+        if (locked) {
+          node.dataset.originalEdit ??= node.contentEditable;
+          node.contentEditable = 'false';
+        } else if (node.dataset.originalEdit) {
+          node.contentEditable = node.dataset.originalEdit;
+          delete node.dataset.originalEdit;
+        }
+      }
+      for (const box of page.querySelectorAll('.dblock input[type=checkbox]')) box.disabled = locked;
+    },
+    mount(editor, doc) {
+      const root = editor.querySelector('.content');
+      const bar = editor.querySelector('.topbar');
+      bar.querySelector('.doc-name').contentEditable = 'false';
+      const toolbar = root.querySelector('.fmt-toolbar,.slides-toolbar');
+      if (!toolbar) return;
+      const mode = write => {
+        editing = write ? doc.id : null;
+        editor.classList.toggle('mobile-edit', write);
+        const page = root.querySelector('.doc-page');
+        if (page) M.protect(page, !write);
+        if (!write) {
+          document.activeElement?.blur();
+          root.onMobileRead?.();
+        }
+      };
+      const edit = button(doc.type === 'pdf' ? '批注' : '编辑', 'pencil', () => {
+        mode(true);
+        if (doc.type === 'sheet') {
+          const input = root.querySelector('.formula-bar input');
+          input.focus(); input.select();
+        }
+      }, 'mobile-mode');
+      const done = button('完成', null, () => { mode(false); Zen.history.flushPending(); }, 'mobile-done');
+      const tray = el('div', { class: 'mobile-tools' }, toolbar, done);
+      root.append(tray);
+      const read = el('div', { class: 'reader-tools', role: 'group', 'aria-label': '阅读工具' });
+      if (doc.type === 'sheet') {
+        const fbar = root.querySelector('.formula-bar');
+        fbar.append(edit);
+        fbar.querySelector('input').onfocus = () => mode(true);
+      } else {
+        if (doc.type === 'doc') {
+          read.append(button('大纲', 'contents', Zen.docsApi.toggleOutline),
+            button('查找', 'search', () => find(root)),
+            button('切换', 'all', e => switchFile(e.currentTarget, doc)));
+        } else if (root.mobileControls) read.append(...root.mobileControls);
+        read.append(edit);
+        root.append(read);
+      }
+      mode(!M.reading);
+      if (!M.reading && doc.type === 'doc' && doc.blocks.length === 1 && !doc.blocks[0].text)
+        root.querySelector('.dblock .txt')?.focus();
+    },
+  };
+
+  function switchFile(anchor, current) {
+    const docs = Zen.state.ws.docs, order = new Set(Zen.library.recent);
+    const recent = [...order].map(id => docs.find(d => d.id === id)).filter(d => d && d !== current);
+    const others = docs.filter(d => d !== current && !order.has(d.id));
+    const choices = [...recent, ...others].slice(0, 12).map(d => ({
+      label: d.name, icon: d.type, onclick: () => Zen.open(d.id),
+    }));
+    if (choices.length) choices.push('sep');
+    choices.push({ label: '返回文件列表', icon: 'folder', onclick: () => Zen.library.showList() });
+    M.sheet(anchor, choices, '切换文件');
+  }
+
+  // Navigate rendered blocks without modifying the rich text DOM or saved runs.
+  function find(root) {
+    const scroll = root.querySelector('.doc-scroll');
+    const input = el('input', { type: 'search', placeholder: '查找正文', 'aria-label': '查找正文', enterkeyhint: 'next' });
+    const count = el('small', { role: 'status' });
+    let hits = [], index = 0;
+    const clear = () => root.querySelector('.found-block')?.classList.remove('found-block');
+    function jump(delta) {
+      clear();
+      count.textContent = input.value ? '0' : '';
+      if (!hits.length) return;
+      index = (index + delta + hits.length) % hits.length;
+      count.textContent = (index + 1) + '/' + hits.length;
+      hits[index].classList.add('found-block');
+      hits[index].scrollIntoView({ block: 'center' });
+    }
+    const close = () => { clear(); row.remove(); };
+    const row = el('div', { class: 'mobile-find' }, input, count,
+      el('button', { 'aria-label': '上一处', onclick: () => jump(-1) }, path('m6 15 6-6 6 6')),
+      el('button', { 'aria-label': '下一处', onclick: () => jump(1) }, icons.down()),
+      el('button', { 'aria-label': '关闭查找', onclick: close }, path('M6 6l12 12M18 6 6 18')));
+    root.querySelector('.mobile-find')?.remove();
+    scroll.before(row);
+    input.oninput = () => {
+      const q = input.value.toLowerCase();
+      hits = q ? [...root.querySelectorAll('.dblock')].filter(b => b.textContent.toLowerCase().includes(q)) : [];
+      index = 0;
+      jump(0);
+    };
+    input.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'Enter') { e.preventDefault(); jump(1); }
+    };
+    input.focus();
+  }
+
+  window.addEventListener('popstate', e => {
+    if (!Zen.state.ws || !M.active) return;
+    if (e.state?.woodboxReader) {
+      const id = new URLSearchParams(location.hash.slice(1)).get('d');
+      if (Zen.state.ws.docs.some(d => d.id === id)) {
+        Zen.library.reveal(id);
+        Zen.state.view = { name: 'doc', id };
+        Zen.render();
+      }
+    } else if (Zen.library.reading && !location.hash) Zen.library.showList(true);
+  });
+  const viewport = window.visualViewport;
+  function resize() {
+    if (!viewport) return;
+    const keyboard = M.active && Math.abs(viewport.scale - 1) < .03 && innerHeight - viewport.height > 100;
+    const style = document.documentElement.style;
+    if (keyboard) {
+      style.setProperty('--screen-h', viewport.height + 'px');
+      style.setProperty('--screen-y', viewport.offsetTop + 'px');
+    } else {
+      style.removeProperty('--screen-h');
+      style.removeProperty('--screen-y');
+    }
+    app.classList.toggle('keyboard', keyboard);
+  }
+  viewport?.addEventListener('resize', () => {
+    resize();
+    if (!app.classList.contains('keyboard')) return;
+    requestAnimationFrame(() => {
+      const selection = getSelection();
+      const scroller = document.activeElement?.closest('.doc-scroll');
+      if (!scroller || !selection?.rangeCount || !selection.isCollapsed || !scroller.contains(selection.anchorNode)) return;
+      const caret = selection.getRangeAt(0).getBoundingClientRect(), box = scroller.getBoundingClientRect();
+      if (caret.height && caret.bottom > box.bottom - 18) scroller.scrollTop += caret.bottom - box.bottom + 18;
+      else if (caret.height && caret.top < box.top) scroller.scrollTop -= box.top - caret.top + 12;
+    });
+  });
+  viewport?.addEventListener('scroll', resize);
+  media.addEventListener('change', () => {
+    if (!Zen.state.ws) return;
+    document.activeElement?.blur();
+    editing = null;
+    resize();
+    Zen.render();
+  });
 })();
 
 /* ==== src/90-boot.js ==== */

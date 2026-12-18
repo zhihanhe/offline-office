@@ -26,6 +26,24 @@
 
 浏览器会尝试将改动备份到 localStorage。浏览器的容量、隐私模式及本地文件隔离设置会影响恢复，重要内容请保存到磁盘。通过「工具 → 保存版本快照」保留可回退的版本，最多 20 个，受容量限制。
 
+### 在手机上使用
+
+用手机[打开小木箱](https://xiaomuxiang.zhihanhe007.chatgpt.site/)。底部可以切换文件列表、最近打开和收藏，也可以新建或导入资料。左上角的木箱打开文件夹、笔记本和标签。用搜索框可以在本机找文件名、路径、笔记正文、表格单元格、幻灯片文字和附件名。
+
+<img src="docs/screenshots/mobile-library.png" width="29%" alt="手机上的文件列表和底部导航"> <img src="docs/screenshots/mobile-slides.png" width="29%" alt="演示文稿的手机阅读界面"> <img src="docs/screenshots/mobile-pdf.png" width="29%" alt="适合屏幕宽度的 PDF">
+
+| 打开后 | 常用手势和入口 |
+| --- | --- |
+| 文档和笔记 | 直接翻看、查找或跳到大纲中的标题。点「编辑」后再输入，底部工具可以横向滑动。 |
+| 表格 | 滑动浏览，点单元格再点「编辑」输入数值或公式。编辑时点「选区」，再点另一个格子即可框选。 |
+| 演示 | 左右滑动页面翻页。竖屏下可以阅读每张的文字和演讲备注。点「编辑」后可逐段改字。 |
+| PDF | 默认按屏幕宽度显示。点页码跳页，点「批注」添加标记。长文件会按需绘制附近页面。 |
+| 白板 | 点「编辑白板」，双指缩放和平移。选中文字或绑定了文字的图形后点「改文字」。仅图片快照无法逐个修改图形。 |
+
+「完成」回到阅读模式。点右上角「保存」将整个工作区保存到本机，单个文件请点「… → 导出文件」。从列表进入文件后，左上角返回和浏览器返回都能回到列表继续浏览。
+
+手机和电脑的浏览器各自保存本地数据。换设备可将保存的 HTML 传到目标设备，在「导入 → 从本机选择文件」中选它，也可以手动通过 S3 传输。网页笔记采集仍需电脑端扩展。功能在 Chromium、Edge 和 WebKit 的触控模拟环境中测试，手机系统的文件预览、下载和软键盘行为可能有差异。
+
 ### 在线预览和本地版
 
 在带「预览」标记的专用站点上，打开页面时会读取 GitHub 主分支上的应用文件。页面可见时约每 20 秒向本站检查一次应用版本。尚未操作的页面会自动刷新，已操作的页面会提示另开新版。版本检查不会上传工作区。网络或代码仓库不可用时，站点可能显示上次可用的版本或内置备用版。
@@ -60,7 +78,7 @@
 
 [安装或更新小木箱搬家助手](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1)。要把笔记放到已打开的工作区，请先在**目标小木箱页面**上点工具栏里的扩展图标，核对地址。点「导入收件箱已有笔记」即可把之前迁入的笔记和附件追加到此页。也可以选择「接收下一篇笔记」，再到笔记页面点扩展图标。[查看目标页说明](docs/extensions.md#选定接收笔记的小木箱)。
 
-[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以点小木箱左侧的「从网页迁移」。有道个人库迁移只需要一个已登录的有道网页。在同一窗口回到小木箱页面，点扩展图标，核对目标后选择「一键迁移有道全库」。授权后按目录读取笔记和可下载的附件，在本机保留文件夹层级。单个文件上限 24 MiB。扩展 1.3.0 会先清点目录，再逐篇读取。可展开「查看逐篇结果」检查漏项。请查看[整库迁移范围与限制](docs/extensions.md#有道个人库迁移)。
+[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以点小木箱左侧的「从网页迁移」。有道个人库迁移只需要一个已登录的有道网页。在同一窗口回到小木箱页面，点扩展图标，核对目标后选择「一键迁移有道全库」。授权后按目录读取笔记和可下载的附件，在本机保留文件夹层级。单个文件上限 24 MiB。扩展 1.4.0 会先清点目录，再逐篇读取。可展开「查看逐篇结果」检查漏项。请查看[整库迁移范围与限制](docs/extensions.md#有道个人库迁移)。
 
 单篇迁移请在笔记正文显示后点工具栏的小木箱。有道白板优先迁移图形数据。若只有 PNG 快照，需从源白板重新迁移才能编辑图形。已用有道两版公开编辑器测试普通笔记。Evernote 和 Notion 使用模拟网页测试。有道整库迁移使用模拟接口和公开样本测试。三个平台均未用真实登录账号验证。
 
@@ -150,6 +168,10 @@ node tests/test-export.mjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/test-offline.cjs
+node tests/test-mobile.cjs
+# 可另装 WebKit 引擎复测触屏布局
+npx playwright install webkit
+node tests/test-mobile.cjs --webkit
 # 批量迁移测试使用 Python 3 独立生成 DOCX、XLSX、PPTX 及冲突样例
 python3 -m pip install python-docx openpyxl python-pptx
 node tests/test-migration.cjs
@@ -174,5 +196,7 @@ CHROME=/usr/bin/chromium node tests/test-import-xlsx.mjs
 ## 来源
 
 本项目基于 Marc Sigmund 的 [ZenOffice](https://github.com/marcsigmund/zenoffice/tree/ea53ee3b25df26d2a31cda7af73dd5df92d3231e)，保留了上游 MIT 许可证、编辑器及文件格式。小木箱加入本地批量迁移、Evernote、Notion 和有道云笔记导入、三栏资料库、中文工作区与模板、手动 S3、离线协作、中文 PDF 字形和断网测试。木箱图标和使用指南插画的源文件分别为 [woodbox.svg](src/woodbox.svg) 和 [guide-cover.svg](src/guide-cover.svg)。
+
+手机交互参考了 [GenOffice](https://github.com/genspark-ai/genoffice) 中本地搜索、快速切换文件和按编辑对象显示工具的设计思路。小木箱在现有离线编辑器内实现了触屏操作。
 
 白板使用 [Rough.js 4.6.6](vendor/roughjs/README.md) 在本机绘制手绘风格的几何图形。[MIT 许可证](vendor/roughjs/LICENSE)随应用内嵌。

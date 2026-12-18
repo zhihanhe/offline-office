@@ -450,6 +450,19 @@
     const finput = Zen.el('input', { spellcheck: 'false', placeholder: '输入值或 =公式' });
     const fhint = Zen.el('span', { style: { fontSize: '11.5px', color: 'var(--ink-2)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap', maxWidth: '40%', overflow: 'hidden' } });
     fbar.append(fref, finput, fhint);
+    const mobile = Zen.mobile.active;
+    let extendRange = false;
+    if (mobile) {
+      finput.setAttribute('aria-label', '编辑单元格或公式');
+      finput.setAttribute('enterkeyhint', 'done');
+      const range = Zen.el('button', { class: 'cell-range', 'aria-pressed': 'false', onclick: () => {
+        extendRange = !extendRange;
+        range.setAttribute('aria-pressed', String(extendRange));
+        if (extendRange) Zen.toast('点另一个单元格，选中两格之间的区域');
+      } }, '选区');
+      fbar.append(range);
+      root.onMobileRead = () => { extendRange = false; range.setAttribute('aria-pressed', 'false'); };
+    }
     const area = Zen.el('div', { class: 'sheet-area' });
     const scrollEl = Zen.el('div', { class: 'grid-scroll', tabindex: '0' });
     const chartLayer = Zen.el('div', { style: { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' } });
@@ -512,6 +525,7 @@
         if (c < frozenC) { th.style.position = 'sticky'; th.style.left = leftAcc + 'px'; th.style.zIndex = '4'; leftAcc += w; }
         th.style.cursor = 'col-resize';
         th.addEventListener('pointerdown', e => {
+          if (mobile || e.pointerType === 'touch') return;
           const rect = th.getBoundingClientRect();
           if (rect.right - e.clientX > 6) { // select whole column
             S.c = S.c2 = c; S.r = 0; S.r2 = t.rows - 1;
@@ -531,7 +545,7 @@
         });
         th.addEventListener('contextmenu', e => {
           e.preventDefault();
-          colMenu(th, c);
+          if (!Zen.mobile.reading) colMenu(th, c);
         });
         hr.append(th);
       }
@@ -539,14 +553,15 @@
 
       const tbody = Zen.el('tbody');
       const b = selBounds();
-      let topAcc = 26;
+      const rowHeight = mobile ? 38 : 26;
+      let topAcc = rowHeight;
       for (let r = 0; r < t.rows; r++) {
         if (hid.has(r)) continue;
         const rowHead = Zen.el('th', { dataset: { row: r } }, String(r + 1));
-        rowHead.addEventListener('pointerdown', () => { S.r = S.r2 = r; S.c = 0; S.c2 = t.cols - 1; renderGrid(); refreshToolbar(); });
-        rowHead.addEventListener('contextmenu', e => { e.preventDefault(); rowMenu(rowHead, r); });
+        rowHead.addEventListener('pointerdown', e => { if (mobile || e.pointerType === 'touch') return; S.r = S.r2 = r; S.c = 0; S.c2 = t.cols - 1; renderGrid(); refreshToolbar(); });
+        rowHead.addEventListener('contextmenu', e => { e.preventDefault(); if (!Zen.mobile.reading) rowMenu(rowHead, r); });
         const tr = Zen.el('tr', null, rowHead);
-        if (r < frozenR) { tr.style.position = 'sticky'; tr.style.top = topAcc + 'px'; tr.style.zIndex = '3'; topAcc += 26; }
+        if (r < frozenR) { tr.style.position = 'sticky'; tr.style.top = topAcc + 'px'; tr.style.zIndex = '3'; topAcc += rowHeight; }
         let leftAcc2 = 44;
         for (let c = 0; c < t.cols; c++) {
           const cl = getCell(r, c);
@@ -568,7 +583,7 @@
           if (c < frozenC) { td.style.position = 'sticky'; td.style.left = leftAcc2 + 'px'; td.style.zIndex = '1'; leftAcc2 += ((t.colWidths || {})[c] || 92); }
           if (r === S.r && c === S.c) td.classList.add('sel');
           else if (r >= b.r1 && r <= b.r2 && c >= b.c1 && c <= b.c2) td.classList.add('in-range');
-          if (r === b.r2 && c === b.c2) {
+          if (!mobile && r === b.r2 && c === b.c2) {
             const fh = Zen.el('div', { style: {
               position: 'absolute', right: '-3px', bottom: '-3px', width: '7px', height: '7px',
               background: 'var(--accent)', cursor: 'crosshair', zIndex: '5',
@@ -626,9 +641,10 @@
             tab().charts = (tab().charts || []).filter(x => x !== ch);
             Zen.markDirty(); renderCharts();
           } }, '✕'));
+        tools.classList.add('sheet-chart-tools');
         box.append(tools);
         box.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button') || Zen.mobile.reading || e.pointerType === 'touch') return;
           e.preventDefault();
           const sx = e.clientX, sy = e.clientY, ox = ch.x || 60, oy = ch.y || 60;
           const mv = ev => {
@@ -811,7 +827,25 @@
       inp.addEventListener('blur', () => setTimeout(() => commit(null), 120));
     }
 
+    // A touch scroll must not rebuild the grid, select a range or capture future moves.
+    scrollEl.addEventListener('pointerup', e => {
+      if ((!mobile && e.pointerType !== 'touch') || !e.isPrimary || e.button !== 0 || S.editing || e.target.closest('button,input,a,.notion-cell')) return;
+      const cell = e.target.closest('th,td');
+      if (!cell) return;
+      finput.blur();
+      const { r, c, row, col } = cell.dataset;
+      if (r != null) {
+        select(+r, +c, extendRange);
+        if (extendRange) root.onMobileRead();
+      } else if (row != null || col != null) {
+        S.r = S.r2 = Number(row || 0); S.c = S.c2 = Number(col || 0);
+        if (row != null) S.c2 = tab().cols - 1;
+        else S.r2 = tab().rows - 1;
+        renderGrid(); refreshToolbar();
+      }
+    });
     scrollEl.addEventListener('pointerdown', e => {
+      if (mobile || e.pointerType === 'touch') return;
       const td = e.target.closest('td');
       if (!td || td.dataset.r === undefined) return;
       const r = Number(td.dataset.r), c = Number(td.dataset.c);
@@ -830,7 +864,7 @@
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
     });
-    scrollEl.addEventListener('dblclick', e => { if (e.target.closest('td')) startEdit(); });
+    scrollEl.addEventListener('dblclick', e => { if (e.target.closest('td') && !mobile) startEdit(); });
 
     scrollEl.addEventListener('keydown', e => {
       if (S.editing) return;
@@ -920,6 +954,8 @@
     });
 
     finput.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (mobile && e.key === 'Enter') { e.preventDefault(); finput.blur(); return; }
       if (e.key === 'Enter') {
         e.preventDefault();
         setRaw(S.r, S.c, finput.value);
@@ -1196,6 +1232,7 @@
     refreshToolbar();
     renderGrid();
     renderTabs();
-    scrollEl.focus();
+    if (!mobile) scrollEl.focus();
+    else if (_ui.r || _ui.c) requestAnimationFrame(() => tableEl.querySelector('td.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   };
 })();

@@ -158,7 +158,7 @@ Zen.buildFileString = function () {
 
 Zen.saveFile = async function () {
   // A keyboard save must also commit the active slide textbox or document title.
-  if (document.activeElement?.isContentEditable) document.activeElement.blur();
+  if (document.activeElement?.isContentEditable || document.activeElement?.closest('.formula-bar,.grid')) document.activeElement.blur();
   Zen.history.flushPending();
   let html;
   try { html = Zen.buildFileString(); }
@@ -166,6 +166,7 @@ Zen.saveFile = async function () {
   const setSaved = () => {
     if (Zen.buildFileString() !== html) { Zen.setStatus("保存期间有新修改，请再次保存"); return; }
     Zen.state.dirty = false;
+    if (Zen.mobile?.active) Zen.toast('已生成工作区文件，请在本机确认保存');
     Zen.setStatus('已保存 ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   };
   if (window.showSaveFilePicker) {
@@ -227,6 +228,8 @@ Zen.history.flushPending = function () {
 
 Zen.setStatus = function (txt) {
   Zen.state.saveStatus = txt;
+  document.getElementById('app')?.classList.toggle('has-changes', Zen.state.dirty);
+  if (Zen.mobile?.active && /失败|再次保存/.test(txt)) Zen.toast(txt);
   const n = document.querySelector('.topbar .status');
   if (n) { n.textContent = txt; n.title = txt; }
 };
@@ -248,20 +251,21 @@ Zen.newDoc = function (type) {
 };
 
 /* ---------- router / shell ---------- */
-Zen.open = function (docId) { Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
+Zen.open = function (docId, edit = false) { Zen.mobile?.open(docId, edit); Zen.library.reveal(docId); Zen.state.view = { name: 'doc', id: docId }; Zen.render(); };
 Zen.goHome = function () { Zen.library.reset(); Zen.state.view = { name: 'home' }; Zen.render(); };
 Zen.currentDoc = function () {
   return Zen.state.view.name === 'doc' ? Zen.state.ws.docs.find(d => d.id === Zen.state.view.id) : null;
 };
 
-Zen.closeMenus = function () { document.querySelectorAll('.menu').forEach(m => m.remove()); };
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu') && !e.target.closest('[data-menu-btn]')) Zen.closeMenus(); });
+Zen.closeMenus = function () { Zen.mobile?.closeSheet(); document.querySelectorAll('.menu').forEach(m => m.remove()); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu,.mobile-sheet') && !e.target.closest('[data-menu-btn]')) Zen.closeMenus(); });
 
 /* items: [{label, hint, icon, danger, onclick}] or 'sep' */
 Zen.showMenu = function (anchorBtn, items, opts) {
   const existing = anchorBtn.parentElement.querySelector('.menu');
   Zen.closeMenus();
   if (existing) return;
+  if (Zen.mobile?.active) return Zen.mobile.sheet(anchorBtn, items, opts?.title);
   const menu = Zen.el('div', { class: 'menu' + ((opts && opts.left) ? ' left' : '') });
   for (const it of items) {
     if (it === 'sep') { menu.append(Zen.el('div', { class: 'sep' })); continue; }
@@ -375,6 +379,8 @@ Zen.render = function () {
   const previous = Zen.library.scroll();
   app.textContent = '';
   const editor = Zen.renderLibrary(app, previous);
+  app.classList.toggle('has-changes', Zen.state.dirty);
+  if (Zen.mobile?.active && !app.classList.contains('reading')) return;
   Zen.renderTopbar(editor);
   const content = Zen.el('div', { class: 'main' }, Zen.el('div', { class: 'content' }));
   editor.append(content);
@@ -382,6 +388,7 @@ Zen.render = function () {
   const doc = Zen.currentDoc();
   if (Zen.state.view.name === 'doc' && doc && Zen.editors[doc.type]) Zen.editors[doc.type](contentEl, doc);
   else Zen.emptyLibrary(contentEl);
+  if (doc && Zen.mobile?.active) Zen.mobile.mount(editor, doc);
 };
 
 window.addEventListener('beforeunload', e => {

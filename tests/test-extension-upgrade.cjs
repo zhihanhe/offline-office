@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
   const testPage = 'https://example.test/#d=d-guide';
   let original;
   try {
-    const previous = process.env.UPGRADE_FROM || '1.2.1';
+    const previous = process.env.UPGRADE_FROM || '1.3.0';
     const downloads = path.join(__dirname, '../downloads');
     const current = process.env.ZIP_DIR || downloads;
     const latest = fs.readdirSync(current).filter(n => /^xiaomuxiang-chromium-[\d.]+\.zip$/.test(n))

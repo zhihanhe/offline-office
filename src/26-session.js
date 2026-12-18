@@ -66,12 +66,12 @@
       if (!ws) return;
       const v = Zen.state.view;
       // hash: the part that must survive even without localStorage
-      const h = v.name === 'doc'
+      const h = v.name === 'doc' && !(Zen.mobile?.active && !Zen.library.reading)
         ? '#d=' + encodeURIComponent(v.id) + (Zen.recallUi(v.id).cur ? '&s=' + (Zen.recallUi(v.id).cur + 1) : '')
         : '';
       if (location.hash !== h) {
         let ok = false;
-        try { history.replaceState(null, '', location.pathname + location.search + h); ok = true; }
+        try { history.replaceState(history.state, '', location.pathname + location.search + h); ok = true; }
         catch (e) { /* Safari refuses replaceState on file:// */ }
         // Fall back to assigning the hash directly. It adds a history entry,
         // but it is the only carrier that always survives a reload.
@@ -82,6 +82,7 @@
           t: Date.now(),
           view: v,
           ui: Zen.uiState,
+          recent: Zen.library.recent,
           fp: fingerprint(ws),
         }));
       } catch (e) { /* private mode / quota */ }
@@ -110,7 +111,10 @@
     } else if (saved && saved.view && saved.view.name === 'doc') {
       if ((ws.docs || []).some(d => d.id === saved.view.id)) target = saved.view;
     }
+    if (Array.isArray(saved?.recent)) Zen.library.recent = saved.recent.filter(x => typeof x === 'string').slice(0, 20);
     if (target) Zen.state.view = target;
+    // Keep the recovery choice visible before an edit can overwrite a local draft.
+    if (m && target && Zen.mobile?.active && !ws.__autosave) Zen.library.reveal(target.id);
 
     // what changed in the file since we last saw it
     const now = fingerprint(ws);

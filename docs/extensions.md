@@ -1,10 +1,10 @@
 # 小木箱搬家助手
 
-[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.3.0.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.3.0.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
+[打开站点安装向导](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=1) · [Chrome 和 Edge 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-chromium-1.4.0.zip) · [Mac 上的 Safari 下载 ZIP](https://raw.githubusercontent.com/zhihanhe/offline-office/main/downloads/xiaomuxiang-safari-1.4.0.zip) · [SHA-256 校验值](../downloads/SHA256SUMS)
 
 ## 从旧版更新
 
-在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.3.0。保存好小木箱网页上的修改，再刷新小木箱和笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
+在 Chrome 或 Edge 中，先在扩展收件箱点「保存」备份 HTML，关闭收件箱。将新版解压到原来的扩展目录，覆盖同名文件。打开 `chrome://extensions` 或 `edge://extensions`，点小木箱的「重新加载」，确认版本为 1.4.0。保存好小木箱网页上的修改，再刷新小木箱和笔记网页。不要先卸载，卸载可能会清空收件箱。Safari 请先保存收件箱，再按下方步骤加载新版。
 
 ## 选定接收笔记的小木箱
 
@@ -21,7 +21,7 @@
 
 ## 有道个人库迁移
 
-[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以从小木箱左侧栏或「工具」选择「从网页迁移」。网页显示步骤，真正的迁移按钮在扩展里。请先按上方步骤更新扩展到 1.3.0。只刷新网页不会更新已加载的扩展。
+[打开有道迁移入口](https://xiaomuxiang.zhihanhe007.chatgpt.site/?extensions=youdao#d=d-guide)，也可以从小木箱左侧栏或「工具」选择「从网页迁移」。网页显示步骤，真正的迁移按钮在扩展里。请先按上方步骤更新扩展到 1.4.0。只刷新网页不会更新已加载的扩展。
 
 1. 在同一浏览器窗口打开并登录[有道云笔记网页版](https://note.youdao.com/web/)，保留一个有道标签页即可。
 2. 回到同一窗口的小木箱网页，点工具栏的小木箱，核对目标地址后点「一键迁移有道全库」。如果只需收件箱副本，点「仅存收件箱」后再启动。浏览器询问时，允许访问有道网站。
@@ -85,7 +85,7 @@ BUNDLE_ID=com.example.woodbox ./extension/package-safari.sh
 
 在有道网页打开一篇笔记，等右侧显示正文后，直接点浏览器工具栏的小木箱。单篇无需再选平台。收件箱会打开迁入的可编辑文档。扩展只读取当前页面已加载的内容，左侧列表中其他笔记不会一起迁入。
 
-如果旧版显示「新增 0 篇」，先按上方步骤更新到 1.3.0 并刷新有道网页。新版会短暂等待正文加载。如果提示找不到编辑器，请确认当前标签页显示的是普通笔记。如果提示没有可读取的正文，请先确认笔记已解锁并显示内容。重试时可以直接回到有道网页点小木箱。如果提示重复，收件箱会打开原文档。
+如果旧版显示「新增 0 篇」，先按上方步骤更新到 1.4.0 并刷新有道网页。新版会短暂等待正文加载。如果提示找不到编辑器，请确认当前标签页显示的是普通笔记。如果提示没有可读取的正文，请先确认笔记已解锁并显示内容。重试时可以直接回到有道网页点小木箱。如果提示重复，收件箱会打开原文档。
 
 ## 有道白板
 
