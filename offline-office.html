@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gmLrbEQlYyGP6ZO48d7+xb3ASMrlH0acm7HujgSyytg='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PLJ7FG6BYwiLahZP7/QvGpUHxFEYQAnlNYSY1go5JYU='; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="application-name" content="小木箱">
@@ -192,17 +192,17 @@ SOFTWARE.
         {
           "id": "b-4",
           "kind": "number",
-          "text": "点「批量迁移」，挑几份文件试试，也可以把整个文件夹拖进来。"
+          "text": "点「批量迁移」，选择本地文件、Evernote 或有道云笔记。"
         },
         {
           "id": "b-5",
           "kind": "number",
-          "text": "看一眼清单。重复的文件会自动跳过，同名的会加上编号。"
+          "text": "笔记和附件一起选。核对清单，重复的会跳过，同名的会加上编号。"
         },
         {
           "id": "b-6",
           "kind": "number",
-          "text": "在「来源文件夹」查看原目录。想逐份核对，可以下载迁移报告。"
+          "text": "在左侧按笔记本、标签或来源文件夹查找。想逐份核对，可以下载迁移报告。"
         },
         {
           "id": "b-7",
@@ -1406,6 +1406,35 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); font-size: 14px; }
 .preview-update a { white-space: nowrap; color: var(--accent); font-weight: 600; }
 .preview-update button { padding: 4px; color: var(--ink-2); }
+/* Source selection and the note filing details above an editable page. */
+.migration-sources { display: flex; gap: 3px; padding: 4px; margin: 0 0 14px; border-radius: 10px; background: var(--bg); }
+.migration-sources .btn { justify-content: center; flex: 1; font-size: 14px; color: var(--ink-2); }
+.migration-sources .btn[aria-pressed=true] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 4px #45260e1a; font-weight: 650; }
+.book-choice { display: flex; gap: 12px; align-items: center; font-size: 13px; margin: 15px 0 0; }
+.book-choice input { min-width: 0; flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 7px; padding: 8px 10px; }
+.migration .book-preview { color: var(--accent); }
+.note-header { border-bottom: 1px solid var(--line); margin: 0 0 20px; padding: 0 0 18px; line-height: 1.55; overflow-wrap: anywhere; }
+.note-source, .note-tags, .note-files > div, .note-header button { display: flex; align-items: center; gap: 7px; }
+.note-source, .note-tags, .note-files > div { flex-wrap: wrap; }
+.note-header svg { width: 16px; height: 16px; flex: none; }
+.note-source { color: var(--ink-2); gap: 6px 14px; font-size: 12px; }
+.note-source button, .note-source a { color: var(--accent); font-size: 13px; font-weight: 560; text-align: left; }
+.note-source button:hover, .note-source a:hover { text-decoration: underline; }
+.note-heading { font-size: clamp(23px,4cqw,30px); font-weight: 700; margin: 10px 0 0; letter-spacing: .01em; line-height: 1.4; }
+.note-tags { margin-top: 12px; }
+.note-tags button { border-radius: 6px; padding: 3px 9px; color: var(--accent); background: var(--sel); font-size: 12px; }
+.note-files { margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+.note-files summary { cursor: pointer; width: fit-content; font-weight: 550; }
+.note-files > div { margin-top: 8px; }
+.note-files button { border-radius: 8px; border: 1px solid var(--line); min-width: 0; max-width: 100%; padding: 8px 11px; background: var(--paper); color: var(--ink); }
+.note-files span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.note-files small { flex: none; color: var(--ink-2); font-size: 11px; }
+.note-tags button:hover, .note-files button:hover { color: var(--accent); background: var(--hover); }
+@media (max-width: 520px) {
+  .migration-sources .btn { padding-inline: 3px; }
+  .book-choice { gap: 6px; font-size: 12px; }
+  .migration .dropzone { padding: 22px 10px; }
+}
 </style>
 </head>
 <body>
@@ -2270,7 +2299,7 @@ window.addEventListener('beforeunload', e => {
     return doc;
   };
 
-  const EXT_ACCEPT = '.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
+  const EXT_ACCEPT = '.enex,.ynt,.note,.ynote,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
   const blockValid = b => record(b) &&
     (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&
@@ -2294,6 +2323,7 @@ window.addEventListener('beforeunload', e => {
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
           (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
+      if (d.note != null && (d.type !== 'doc' || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
       ids.add(d.id);
@@ -2303,6 +2333,7 @@ window.addEventListener('beforeunload', e => {
   };
 
   Zen.parseFile = async function (file, sourcePath = file.name) {
+    if (Zen.notes.native(file.name)) return { noteFile: file };
     const ext = file.name.split('.').pop().toLowerCase();
     const bytes = new Uint8Array(await file.arrayBuffer());
     const name = file.name.replace(/\.[^.]+$/, '');
@@ -2344,7 +2375,8 @@ window.addEventListener('beforeunload', e => {
     Zen.toast('已恢复工作区，可撤销。请保存本地 HTML 文件。');
   };
 
-  Zen.acceptImport = function ({ workspace, doc, report }) {
+  Zen.acceptImport = function ({ workspace, doc, report, noteFile }) {
+    if (noteFile) return Zen.openMigration([noteFile]);
     if (workspace) {
       const count = workspace.docs.length;
       const actions = [{ label: '取消' }, { label: '替换工作区', onclick: close => {
@@ -2416,7 +2448,12 @@ window.addEventListener('beforeunload', e => {
         class: 'doc-name', contenteditable: 'plaintext-only', spellcheck: 'false',
         onblur: () => {
           const name = nm.textContent.trim() || doc.name;
-          if (name !== doc.name) { doc.name = name; Zen.markDirty(); }
+          if (name !== doc.name) {
+            doc.name = name;
+            const heading = document.querySelector('.note-heading');
+            if (heading) heading.textContent = name;
+            Zen.markDirty();
+          }
           nm.textContent = name;
         },
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } },
@@ -3094,20 +3131,37 @@ window.addEventListener('beforeunload', e => {
     dialog.onkeydown = event => event.stopPropagation();
     document.body.append(dialog);
     dialog.showModal();
+    let mode = 'files';
+    const notebook = el('input', { type: 'text', 'aria-label': '统一指定笔记本', placeholder: '留空保留各自的笔记本', maxlength: 200 });
     let rows = [], scanning = false, done = false, filter = 'all';
     const choose = async folder => {
-      const picked = await Zen.pickFiles({ multiple: true, folder });
+      const accept = !folder && mode === 'evernote' ? '.enex,.zip,.html,.htm' : undefined;
+      const picked = await Zen.pickFiles({ multiple: true, folder, accept });
       if (picked.length && dialog.open) scan(migration.fileItems(picked));
     };
     function start() {
       rows = [];
       title.textContent = '批量迁移';
-      summary.textContent = '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。';
+      const sources = [
+        ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
+        ['evernote', 'Evernote', '从 Evernote 桌面端按笔记本导出 ENEX，导出时勾选标签。文件里缺少笔记本名时会使用文件名。', '把 ENEX 文件拖到这里', '可一次导入多个笔记本。使用 HTML 导出时，请选择含附件的文件夹'],
+        ['youdao', '有道云笔记', '选择本地备份，或把导出的笔记和附件放在同一个文件夹里一起迁移。缺少笔记本名时按所在目录归类。', '把有道备份或文件夹拖到这里', '支持 YNT、ZIP、NOTE、YNOTE 和导出的 Markdown、HTML'],
+      ];
+      const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
+      for (const [id, label] of sources) {
+        const tab = button(label, () => {
+          if (mode !== id) { mode = id; notebook.value = ''; start(); body.querySelector('[aria-pressed=true]').focus(); }
+        }, 'subtle');
+        tab.setAttribute('aria-pressed', String(mode === id));
+        tabs.append(tab);
+      }
+      const [, , guide, drop, hint] = sources.find(s => s[0] === mode);
+      summary.textContent = guide;
       const buttons = el('div', { class: 'pick-buttons' }, button('选择文件', () => choose(false), 'primary'));
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
-      body.replaceChildren(el('div', { class: 'dropzone' },
-        Zen.icons.box(), el('b', null, '把文件或文件夹拖到这里'),
-        el('span', null, 'Word、Excel、PowerPoint、PDF、Markdown、CSV、图片等'), buttons));
+      body.replaceChildren(tabs, el('div', { class: 'dropzone' }, Zen.icons.box(), el('b', null, drop),
+        el('span', null, hint), buttons));
+      if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }
     async function scan(items) {
@@ -3122,17 +3176,18 @@ window.addEventListener('beforeunload', e => {
       foot.replaceChildren(button('取消检查', close));
       try {
         let tick = performance.now();
-        for await (const item of items) {
+        summary.textContent = '正在本机读取文件和附件…';
+        const scanned = Zen.notes.scan(items, mode, notebook.value.trim(), () => !dialog.open);
+        for await (const item of scanned) {
           if (!dialog.open) return;
           current.textContent = item.path;
-          summary.textContent = '已检查 ' + rows.length + (items.length ? ' / ' + items.length : '') + ' 份文件';
-          if (items.length) { progress.max = items.length; progress.value = rows.length; }
+          summary.textContent = '已检查 ' + (rows.length + 1) + ' 项';
           if (performance.now() - tick > 32) {
             await new Promise(resolve => setTimeout(resolve, 0));
             if (!dialog.open) return;
             tick = performance.now();
           }
-          rows.push(await migration.inspect(item));
+          rows.push(item);
         }
       } catch (err) {
         rows.push({ path: '读取目录', error: err.message, notes: [], selected: false });
@@ -3148,6 +3203,8 @@ window.addEventListener('beforeunload', e => {
     function report() {
       const records = rows.map(r => ({ source: r.path, bytes: r.size, result: outcome(r, done),
         target: r.selected ? r.target : null, sha256: r.doc?.importSource.sha256 || null,
+        ...(r.doc?.note ? { provider: r.doc.note.provider, notebook: r.doc.note.notebook, tags: r.doc.note.tags,
+          attachments: r.doc.note.attachments.map(({ name, size, mime }) => ({ name, size, mime })) } : {}),
         warnings: r.notes, detail: details(r, done) }));
       Zen.download('migration-report.json', new Blob([JSON.stringify({ completed: done, files: records }, null, 2)], { type: 'application/json' }));
     }
@@ -3171,6 +3228,9 @@ window.addEventListener('beforeunload', e => {
       title.textContent = done ? '迁移完成' : '核对迁移内容';
       summary.textContent = '共 ' + rows.length + ' 份 · ' + (done ? '已迁移 ' : '已选 ') + selected +
         ' · 跳过 ' + skipped + ' · 失败 ' + failed + (warnings ? ' · 需核对 ' + warnings : '');
+      const imported = rows.filter(r => r.selected && r.doc?.note).map(r => r.doc.note);
+      if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
+        new Set(imported.flatMap(n => n.tags)).size + ' 个标签 · ' + imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
       const controls = el('div', { class: 'review-tools' });
       if (done) controls.append(el('span', null, '请保存本地 HTML。关闭后可一次撤销整批迁移。'));
       else {
@@ -3208,8 +3268,12 @@ window.addEventListener('beforeunload', e => {
           body.querySelector('[data-row="' + index + '"]')?.focus({ preventScroll: true });
         };
         const note = details(row, done);
+        const info = row.doc?.note;
         list.append(el('label', { class: 'migration-row' }, done ? null : check,
-          el('span', { class: 'migration-file' }, el('b', null, row.path),
+          el('span', { class: 'migration-file' }, el('b', null, info ? row.doc.name : row.path),
+            info ? el('small', { class: 'book-preview' }, [info.notebook, ...info.tags.map(t => '#' + t),
+              info.attachments.length + ' 个附件'].join(' · ')) : null,
+            info ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
             el('small', null, [fmt(row.size || 0), note].filter(Boolean).join(' · '))),
           el('span', { class: 'migration-flag ' + (row.error ? 'bad' : !row.selected ? 'skip' : row.notes.length ? 'warn' : '') }, outcome(row, done))));
       }
@@ -3307,6 +3371,8 @@ window.addEventListener('beforeunload', e => {
   icons.grid = () => Zen.svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>');
   icons.search = () => Zen.svg('<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>');
   icons.folder = () => svg('M3 5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18');
+  icons.book = () => svg('M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 1 0 0 4h12v-4M9 3v14');
+  icons.tag = () => Zen.svg('<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>');
   icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
   icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
@@ -3323,8 +3389,14 @@ window.addEventListener('beforeunload', e => {
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
+      (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
-    return (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(state.query.trim().toLowerCase());
+    const q = state.query.trim().toLowerCase(), n = doc.note;
+    if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
+    if (!n) return false;
+    return [n.notebook, Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
+      .some(s => s.toLowerCase().includes(q)) || doc.blocks.some(b => b.text?.toLowerCase().includes(q));
   }
   function filtered() {
     const docs = Zen.state.ws.docs.filter(matches);
@@ -3332,15 +3404,16 @@ window.addEventListener('beforeunload', e => {
     if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
     return docs;
   }
-  function select(filter) {
+  function select(filter, id) {
     state.filter = filter;
     state.query = '';
     state.focus = state.reading = false;
-    Zen.state.view = { name: 'home' };
+    Zen.state.view = id ? { name: 'doc', id } : { name: 'home' };
     Zen.render();
     Zen.saveSession();
   }
   function snippet(doc) {
+    if (doc.note) return [doc.note.notebook, ...doc.note.tags.map(t => '#' + t)].join(' · ');
     const folder = folderOf(doc);
     if (folder) return folder;
     switch (doc.type) {
@@ -3357,7 +3430,9 @@ window.addEventListener('beforeunload', e => {
       default: return pathOf(doc) || 'PDF 阅读与批注';
     }
   }
+  const description = d => (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
   function meta(doc) {
+    if (doc.note) return Zen.notes.providers[doc.note.provider] + (doc.note.attachments.length ? ' · ' + doc.note.attachments.length + ' 个附件' : '');
     if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
     if (doc.type === 'sheet') return doc.sheets.length + ' 个工作表';
     if (doc.type === 'slides') return doc.slides.length + ' 张幻灯片';
@@ -3370,6 +3445,7 @@ window.addEventListener('beforeunload', e => {
     Zen.render();
   }
   Zen.library = {
+    select,
     refresh() {},
     scroll() { return {}; },
     reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
@@ -3485,8 +3561,19 @@ window.addEventListener('beforeunload', e => {
     migrate.append(svg('m9 6 6 6-6 6'));
     nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
-      item('模板库', 'grid', Zen.templateGallery),
-      el('h3', null, '文件类型'));
+      item('模板库', 'grid', Zen.templateGallery));
+    const notebooks = new Map(), tags = new Map();
+    for (const { note } of ws.docs) if (note) {
+      notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
+    }
+    for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
+      if (!items.size) continue;
+      tree.append(el('h3', null, label));
+      for (const [name, n] of [...items].sort((a, b) => byName.compare(a[0], b[0])))
+        tree.append(view(icon + ':' + name, icon, n, name));
+    }
+    tree.append(el('h3', null, '文件类型'));
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
     tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
@@ -3514,13 +3601,14 @@ window.addEventListener('beforeunload', e => {
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const query = el('input', { type: 'search', placeholder: '搜索文件名或路径', value: state.query, 'aria-label': '搜索文件名或路径',
+    const searchLabel = notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || state.filter.slice(7);
+    const heading = labels[state.filter] || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
@@ -3555,7 +3643,7 @@ window.addEventListener('beforeunload', e => {
               el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
               Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
             el('span', { class: 'snippet' }, snippet(doc)),
-            el('span', { class: 'meta' }, types[doc.type] + ' · ' + meta(doc))),
+            el('span', { class: 'meta' }, description(doc))),
           el('span', { class: 'menu-wrap' }, more)));
       }
       list.scrollTop = scroll;
@@ -3573,7 +3661,7 @@ window.addEventListener('beforeunload', e => {
       if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
       if (!row) { if (matches(current)) draw(); return; }
       row.querySelector('.snippet').textContent = snippet(current);
-      row.querySelector('.meta').textContent = types[current.type] + ' · ' + meta(current);
+      row.querySelector('.meta').textContent = description(current);
     };
     return editor;
   };
@@ -3582,6 +3670,746 @@ window.addEventListener('beforeunload', e => {
     root.append(el('div', { class: 'empty-editor' }, icons.box(),
       el('h2', null, '选择或新建文件'), el('p', null, '也可以把文件夹拖到窗口中，批量迁移已有资料。'),
       el('button', { class: 'btn primary', onclick: () => Zen.openMigration() }, '批量迁移')));
+  };
+})();
+
+/* ==== src/31-notes.js ==== */
+/* Offline note import. Drafts live only in the review dialog until commit.
+   An image block points into the note's attachment list, so editing the block
+   cannot delete the original file and saving does not duplicate its bytes. */
+(function () {
+  const N = Zen.notes = {};
+  N.providers = { evernote: 'Evernote', youdao: '有道云笔记' };
+  N.native = path => /\.(enex|ynt|ynote|note|zip)$/i.test(path);
+  N.base = path => path.split('/').pop().replace(/\.[^.]+$/, '');
+  N.dir = path => path.split('/').slice(0, -1).join('/');
+  N.child = (el, tag) => Zen.xKids(el, tag)[0];
+  N.value = (el, tag) => N.child(el, tag)?.textContent.trim() || '';
+  N.hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  N.xml = text => {
+    if (/<!ENTITY\b|<!DOCTYPE[^>]*\[/i.test(text)) throw new Error('不支持带自定义实体的 XML。');
+    const doc = new DOMParser().parseFromString(text.replace(/<!DOCTYPE[^>]*>/i, ''), 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('XML 不完整或格式有误，请检查导出文件。');
+    return doc.documentElement;
+  };
+  const images = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
+  const mimeTypes = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+    webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif', pdf: 'application/pdf', txt: 'text/plain',
+    mp3: 'audio/mpeg', mp4: 'video/mp4', wav: 'audio/wav', zip: 'application/zip' };
+  N.filename = name => String(name).split(/[/\\]/).pop().replace(/[\x00-\x1f<>:"|?*\u202a-\u202e\u2066-\u2069]/g, '_')
+    .replace(/[. ]+$/, '').trim();
+  N.draft = (provider, path, notebook) => ({
+    path, name: '', note: { provider, notebook, tags: [], attachments: [] },
+    blocks: [], warnings: new Set(), aliases: new Map(),
+  });
+  N.attach = (d, bytes, name, mime = '') => {
+    const index = d.note.attachments.length;
+    mime = mime.toLowerCase().trim();
+    if (!mime || mime === 'application/octet-stream') {
+      mime = mimeTypes[String(name).split('.').pop().toLowerCase()] || 'application/octet-stream';
+      if (bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) mime = 'image/png';
+      if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) mime = 'image/jpeg';
+    }
+    const ext = Object.keys(mimeTypes).find(t => mimeTypes[t] === mime) || 'bin';
+    name = N.filename(name || '') || '附件-' + (index + 1) + '.' + ext;
+    d.note.attachments.push({ name, mime, size: bytes.length, data: Zen.bytesToB64(bytes) });
+    if (!bytes.length) d.warnings.add('空附件「' + name + '」');
+    return index;
+  };
+  N.valid = note => note && Object.hasOwn(N.providers, note.provider) &&
+    typeof note.notebook === 'string' && Array.isArray(note.tags) && note.tags.every(t => typeof t === 'string') &&
+    Array.isArray(note.attachments) && note.attachments.every(a => a && typeof a.name === 'string' &&
+      typeof a.mime === 'string' && typeof a.data === 'string' && Number.isSafeInteger(a.size));
+  N.imageSource = (doc, block) => {
+    const a = doc.note?.attachments?.[block.attachment];
+    return a && images.test(a.mime) ? 'data:' + a.mime + ';base64,' + a.data : block.src || '';
+  };
+  N.block = (d, kind, data) => d.blocks.push({ id: Zen.uid('b'), kind, ...data });
+  N.text = (d, kind, runs, extra) => {
+    const text = runs.map(r => r.text).join('');
+    if (!text.trim() && kind !== 'todo') return;
+    N.block(d, kind, { text, ...(runs.some(r => Object.keys(r).length > 1) ? { runs } : {}), ...extra });
+  };
+  N.media = async (d, ref, label = '', inline = true) => {
+    let index = d.aliases.get(ref);
+    if (index == null) {
+      try {
+        const data = /^data:([^;,]+);base64,([\s\S]+)$/i.exec(ref);
+        if (data) index = N.attach(d, Zen.b64ToBytes(data[2]), /\.\w+$/.test(label) ? label : '', data[1]);
+        else if (d.resolve) index = await d.resolve(ref, label);
+        if (index != null) d.aliases.set(ref, index);
+      } catch { d.warnings.add('无法解码或读取附件'); }
+    }
+    const a = d.note.attachments[index];
+    if (!a) {
+      const remote = /^(?:https?:)?\/\//i.test(ref);
+      const what = label || ref.split(/[?#]/)[0].split('/').pop()?.slice(0, 70) || '未命名';
+      const why = remote ? '未下载联网资源' : '未找到本地附件';
+      d.warnings.add(why + '「' + what + '」');
+      const run = { text: '〔' + why + ' · ' + what + '〕' };
+      if (/^https?:\/\//i.test(ref)) run.link = ref;
+      N.text(d, 'p', [run]);
+    } else if (inline && images.test(a.mime)) {
+      N.block(d, 'image', { attachment: index, caption: label === a.name ? '' : label });
+    } else N.text(d, 'p', [{ text: '附件 · ' + a.name }]);
+  };
+  N.failure = (path, error, size = 0) => ({ path, error: error.message || error, size, notes: [], selected: false });
+  N.finish = async (d, size, displayPath = d.path) => {
+    const { note, blocks } = d;
+    note.tags = [...new Set(note.tags.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean))];
+    note.notebook = note.notebook?.trim() || N.providers[note.provider];
+    const name = d.name.trim() || N.base(d.path) || '未命名笔记';
+    if (!blocks.length && !note.attachments.length) throw new Error('未找到可读取的笔记正文或附件，请检查格式或加密状态。');
+    if (!blocks.some(b => b.text != null)) N.block(d, 'p', { text: '' });
+    // Include metadata and the decoded resources in the identity. Generated IDs change on every scan.
+    let sha256 = null;
+    if (globalThis.crypto?.subtle) {
+      const data = JSON.stringify({ name, note, blocks: blocks.map(({ id, ...b }) => b) });
+      sha256 = N.hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))));
+    } else d.warnings.add('此浏览器无法计算文件指纹，请手动检查重复项。');
+    const doc = { type: 'doc', name, blocks, note, importSource: { path: d.path, sha256 } };
+    Zen.validateWorkspace({ docs: [doc] });
+    return { path: displayPath, size, selected: false, doc, notes: [...d.warnings] };
+  };
+
+  // Every parser emits the same review rows. Resolve sibling attachments only
+  // from files included in this selection. Never search another archive.
+  N.scan = async function* (items, mode, notebook, cancelled) {
+    const other = [];
+    for await (const item of items) {
+      if (cancelled()) return;
+      const { path, file } = item;
+      if (!file || /(^|\/)(~\$|\.)/.test(path)) { yield await Zen.migration.inspect(item); continue; }
+      try {
+        if (/\.enex$/i.test(path)) yield* N.enex(item, notebook, cancelled);
+        else other.push(item);
+      } catch (e) { yield N.failure(path, e, file.size); }
+    }
+    if (mode !== 'files' || other.some(f => /\.(zip|ynt|note|ynote)$/i.test(f.path) || /(?:^|\/)Notes\/[^/]+\/Content$/i.test(f.path))) {
+      yield* N.folder(other, mode, notebook, '', cancelled);
+    } else for (const item of other) {
+      if (cancelled()) return;
+      yield await Zen.migration.inspect(item);
+    }
+  };
+})();
+
+/* ==== src/32-enex.js ==== */
+/* Evernote ENEX and the safe subset of HTML shared by exported notebooks. */
+(function () {
+  const N = Zen.notes, value = N.value;
+  const meta = (root, key) => Array.from(root.querySelectorAll('meta[name]'))
+    .find(n => n.getAttribute('name').toLowerCase() === key)?.getAttribute('content')?.trim();
+  N.html = async (d, html) => {
+    // A template's contents stay inert, including resource URLs. Only plain text,
+    // known formatting flags and resolved local bytes reach the editable DOM.
+    const template = document.createElement('template');
+    template.innerHTML = html.replace(/<\?xml[^>]*>|<!doctype[^>]*>/gi, '')
+      .replace(/<(en-media|en-todo|yad-attach|attachment)\b([^>]*?)\/\s*>/gi, '<$1$2></$1>');
+    const root = template.content;
+    root.querySelectorAll('script,style,iframe,object,embed,svg,math,noscript,template,link,base').forEach(n => n.remove());
+    d.name ||= root.querySelector('title')?.textContent.trim() || '';
+    d.note.notebook ||= meta(root, 'notebook') || meta(root, 'notebook-name');
+    for (const key of ['tags', 'keywords', 'en-tags']) if (meta(root, key)) d.note.tags.push(...meta(root, key).split(/[,，;；]/));
+    for (const [key, field] of [['created', 'created'], ['updated', 'updated'], ['author', 'author'], ['source-url', 'sourceUrl']]) {
+      const v = meta(root, 'en-' + key) || meta(root, key);
+      if (v) d.note[field] ||= date(v);
+    }
+    for (const node of root.querySelectorAll('title,meta')) node.remove();
+    let runs = [], kind = 'p', extra = {};
+    function flush() {
+      N.text(d, kind, runs, extra);
+      runs = [];
+      if (kind === 'todo') { kind = 'p'; extra = {}; }
+    }
+    const media = n => {
+      const ref = n.getAttribute('hash')?.toLowerCase() || n.getAttribute('src') || n.getAttribute('data-src') ||
+        n.getAttribute('href') || n.getAttribute('resource-id') || '';
+      return N.media(d, ref, n.getAttribute('alt') || n.getAttribute('title') || '');
+    };
+    async function visit(n, style) {
+      if (n.nodeType === 3) {
+        if (runs.length || n.data.trim()) runs.push({ text: n.data.replace(/[\n\r\t]+/g, ' '), ...style });
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      const tag = n.localName;
+      if (tag === 'br') { flush(); return; }
+      if (tag === 'hr') { flush(); N.block(d, 'divider'); return; }
+      if (tag === 'en-todo' || (tag === 'input' && n.type === 'checkbox')) {
+        flush();
+        kind = 'todo';
+        extra = { checked: tag === 'input' ? n.checked : /^(true|1)$/i.test(n.getAttribute('checked')) };
+        return;
+      }
+      if (tag === 'en-crypt') {
+        flush();
+        const raw = new XMLSerializer().serializeToString(n);
+        N.attach(d, new TextEncoder().encode(raw), '加密片段-' + (d.note.attachments.length + 1) + '.xml', 'application/xml');
+        N.text(d, 'p', [{ text: '〔加密片段，原密文见附件〕' }]);
+        d.warnings.add('加密片段仅保留密文，请在原应用解密后重新导出');
+        return;
+      }
+      if (/^(en-media|img|audio|video|source|attachment|yad-attach)$/.test(tag)) {
+        flush();
+        if (n.hasAttribute('src') || !n.querySelector('source')) await media(n);
+        else for (const src of n.querySelectorAll('source')) await media(src);
+        return;
+      }
+      if (tag === 'table') {
+        flush();
+        const rows = [...n.rows].map(row => [...row.cells].map(c => c.textContent.trim())).filter(row => row.length);
+        if (rows.length) N.block(d, 'table', { rows, header: !!n.querySelector('th') });
+        for (const child of n.querySelectorAll('en-media,img,en-crypt,attachment,a[href]')) await visit(child, {});
+        return;
+      }
+      if (tag === 'pre') {
+        flush(); N.text(d, 'code', [{ text: n.textContent }]); return;
+      }
+      if (tag === 'a') {
+        const ref = n.getAttribute('href') || '';
+        if (/^(https?:\/\/|mailto:)/i.test(ref)) style = { ...style, link: ref };
+        else if (/^(?:evernote|yinxiang):/i.test(ref)) d.warnings.add('已保留笔记链接文字，需手动重新关联');
+        else if (ref && !ref.startsWith('#') && !/^(javascript|vbscript):/i.test(ref) && !n.querySelector('en-media')) {
+          const img = n.querySelector('img');
+          if (img && /\.(?:png|gif|jpe?g|webp|bmp|avif)(?:[#?]|$)/i.test(ref)) {
+            flush(); await media(img); return;
+          }
+          flush();
+          await N.media(d, ref, n.textContent.trim() || img?.getAttribute('alt') || '', false);
+          return;
+        }
+      }
+      const s = n.style;
+      style = { ...style };
+      if (tag === 'strong' || tag === 'b' || /bold|[6-9]00/.test(s?.fontWeight)) style.bold = true;
+      if (tag === 'em' || tag === 'i' || s?.fontStyle === 'italic') style.italic = true;
+      if (tag === 'u' || s?.textDecoration.includes('underline')) style.underline = true;
+      if (/^(s|del|strike)$/.test(tag) || s?.textDecoration.includes('line-through')) style.strike = true;
+      if (tag === 'code') style.code = true;
+      const container = /^(h[1-6]|p|div|section|article|li|blockquote|ul|ol|address|header|footer)$/.test(tag);
+      const prev = kind;
+      if (container) {
+        flush();
+        if (/^h[1-6]$/.test(tag)) kind = 'h' + Math.min(3, +tag[1]);
+        else if (tag === 'li' && (s.getPropertyValue('--en-checked') || n.parentElement?.style.getPropertyValue('--en-todo'))) {
+          kind = 'todo'; extra = { checked: s.getPropertyValue('--en-checked').trim() === 'true' };
+        } else if (tag === 'li') kind = n.parentElement?.localName === 'ol' ? 'number' : 'bullet';
+        else if (tag === 'blockquote') kind = 'quote';
+      }
+      for (const child of n.childNodes) await visit(child, style);
+      if (container) { flush(); kind = prev === 'todo' ? 'p' : prev; }
+    }
+    for (const child of root.childNodes) await visit(child, {});
+    flush();
+  };
+
+  const date = str => str.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z');
+  N.enex = async function* ({ file, path }, notebook, cancelled) {
+    const root = N.xml(await file.text());
+    const notes = Zen.xKids(root, 'note');
+    if (root.localName !== 'en-export' || !notes.length) throw new Error('没有找到 Evernote 笔记，请选择 ENEX 导出文件。');
+    for (const [i, node] of notes.entries()) {
+      if (cancelled()) return;
+      const title = value(node, 'title') || '未命名笔记 ' + (i + 1);
+      const label = path + ' · ' + (i + 1) + ' / ' + title;
+      try {
+        const attrs = N.child(node, 'note-attributes');
+        const book = [node, attrs, root].map(x => value(x, 'notebook') || value(x, 'notebook-name') ||
+          x?.getAttribute('notebook') || x?.getAttribute('notebook-name')).find(Boolean);
+        const d = N.draft('evernote', path, notebook || book || N.base(path));
+        d.name = title;
+        d.note.tags = Zen.xKids(node, 'tag').map(tag => tag.textContent);
+        d.note.created = date(value(node, 'created'));
+        d.note.updated = date(value(node, 'updated'));
+        d.note.author = value(attrs, 'author');
+        d.note.sourceUrl = value(attrs, 'source-url');
+        if (value(node, 'guid')) d.note.guid = value(node, 'guid');
+        for (const resource of Zen.xKids(node, 'resource')) {
+          const data = N.child(resource, 'data');
+          const name = value(N.child(resource, 'resource-attributes'), 'file-name');
+          if (!data || !data.textContent.trim() || !/^base64$/i.test(data.getAttribute('encoding') || 'base64')) {
+            d.warnings.add('附件缺少可读取的数据「' + (name || '未命名') + '」');
+            continue;
+          }
+          try {
+            const bytes = Zen.b64ToBytes(data.textContent);
+            const index = N.attach(d, bytes, name, value(resource, 'mime'));
+            // ENML uses the MD5 digest of the binary as its media reference.
+            const hash = N.hex(Zen.PdfCrypto._.md5(bytes));
+            d.aliases.set(hash, index);
+            const stated = data.getAttribute('hash') || value(resource, 'hash');
+            if (stated && stated.toLowerCase() !== hash) d.warnings.add('附件校验值不匹配「' + d.note.attachments[index].name + '」');
+          } catch { d.warnings.add('附件数据损坏「' + (name || '未命名') + '」'); }
+        }
+        const content = N.child(node, 'content');
+        if (content) {
+          const enml = content.children.length ? content.innerHTML : content.textContent;
+          await N.html(d, enml);
+          if (!d.blocks.length && !d.note.attachments.length && /<en-note\b/i.test(enml)) {
+            N.block(d, 'p', { text: '' });
+            d.warnings.add('未读到正文，已保留标题和笔记信息');
+          }
+        } else d.warnings.add('缺少笔记正文');
+        const size = new Blob([new XMLSerializer().serializeToString(node)]).size;
+        yield await N.finish(d, size, label);
+      } catch (e) { yield N.failure(label, e); }
+    }
+  };
+})();
+
+/* ==== src/33-youdao.js ==== */
+/* Youdao document formats. Convert only recognized text and resource fields.
+   The numeric keys are the on-disk aliases used by compressed node trees. */
+(function () {
+  const N = Zen.notes, value = N.value;
+  const string = v => typeof v === 'string' ? v.trim() : '';
+  const unquote = s => s.trim().replace(/^(['"])(.*)\1$/, '$2');
+  const checked = x => /^(true|1|checked|done)$/i.test(x);
+  const heading = level => 'h' + Math.min(3, Math.max(1, parseInt(String(level).replace(/^h/, '')) || 1));
+  N.metadata = (d, meta) => {
+    if (!meta || typeof meta !== 'object') return;
+    d.name ||= string(meta.title) || string(meta.fileName).replace(/\.(note|ynote|md|html?)$/i, '');
+    d.note.notebook ||= string(meta.notebook?.name) || string(meta.notebook) || string(meta.notebookName) || string(meta.folder);
+    const tags = meta.tags || meta.tagNames || meta.tag;
+    if (Array.isArray(tags)) d.note.tags.push(...tags.map(t => string(t?.name) || string(t)));
+    else if (typeof tags === 'string') d.note.tags.push(...tags.replace(/^\[|\]$/g, '').split(/[,，;；]/).map(unquote));
+    for (const [key, v] of Object.entries({ created: meta.created || meta.createTime, updated: meta.updated || meta.modifyTime,
+      sourceUrl: meta.sourceUrl || meta['source-url'], author: meta.author })) {
+      if (string(v) || typeof v === 'number') d.note[key] ||= String(v);
+    }
+  };
+  const marks = { b: 'bold', bold: 'bold', i: 'italic', italic: 'italic', u: 'underline', underline: 'underline',
+    d: 'strike', s: 'strike', delete: 'strike', strike: 'strike', strikethrough: 'strike', code: 'code' };
+  function styleFor(key, href) {
+    if (Object.hasOwn(marks, key)) return { [marks[key]]: true };
+    if (/^(hyperlink|link|href|hf|li)$/.test(key) && /^(https?:\/\/|mailto:)/i.test(href)) return { link: href };
+    return {};
+  }
+  function xmlRuns(node) {
+    const text = N.child(node, 'text')?.textContent || '';
+    const changes = new Map([[0, {}], [text.length, {}]]);
+    for (const range of N.child(node, 'inline-styles')?.children || []) {
+      const from = +value(range, 'from'), to = +value(range, 'to');
+      const val = value(range, 'value');
+      if (!(from >= 0 && to > from && to <= text.length) || val === 'false') continue;
+      const style = styleFor(range.localName, val);
+      for (const prop of Object.keys(style)) {
+        changes.set(from, { ...changes.get(from), [prop]: style[prop] });
+        changes.set(to, { ...changes.get(to), [prop]: null });
+      }
+    }
+    const runs = [], style = {};
+    let last = 0;
+    for (const i of [...changes.keys()].sort((a, b) => a - b)) {
+      if (i > last) runs.push({ text: text.slice(last, i), ...style });
+      for (const [key, v] of Object.entries(changes.get(i))) v == null ? delete style[key] : style[key] = v;
+      last = i;
+    }
+    return runs;
+  }
+  const xmlRef = node => value(node, 'source') || value(node, 'url') || value(node, 'href') ||
+    value(node, 'resource-id') || node.getAttribute('src') || node.getAttribute('resource-id') || '';
+  N.youdaoXML = async (d, root) => {
+    const head = N.child(root, 'head'), body = N.child(root, 'body');
+    if (root.localName !== 'note' || !body) throw new Error('无法识别有道笔记 XML 结构。');
+    for (const el of [root, head].filter(Boolean)) {
+      const tags = [...Zen.xKids(el, 'tag'), ...Zen.xKids(N.child(el, 'tags'), 'tag')].map(n => n.textContent);
+      const field = key => value(el, key) || el.getAttribute(key);
+      N.metadata(d, { title: field('title'), notebook: field('notebook') || field('notebook-name'),
+        tags: tags.length ? tags : field('tags'), created: field('created'), updated: field('updated'), author: field('author') });
+    }
+    const lists = new Map(Zen.xKids(head, 'list').map(n => [n.getAttribute('id'), n.getAttribute('type')]));
+    for (const el of body.children) {
+      const tag = el.localName;
+      if (tag === 'horizontal-line') { N.block(d, 'divider'); continue; }
+      if (/^(image|attachment|file|audio|video|resource)$/.test(tag)) {
+        const label = value(el, 'file-name') || value(el, 'name') || value(el, 'text');
+        await N.media(d, xmlRef(el) || label, label, tag === 'image');
+        continue;
+      }
+      if (tag === 'table') {
+        try {
+          const table = JSON.parse(value(el, 'content'));
+          const cols = table.widths?.length || table.cols;
+          if (!Number.isSafeInteger(cols) || cols <= 0 || !Array.isArray(table.cells) || !table.cells.length) throw Error();
+          const rows = [];
+          for (let i = 0; i < table.cells.length; i += cols)
+            rows.push(table.cells.slice(i, i + cols).map(c => String(c?.value ?? '')));
+          N.block(d, 'table', { rows, header: true });
+        } catch {
+          N.text(d, 'code', [{ text: value(el, 'content') }]);
+          d.warnings.add('表格无法完整还原，请核对原件');
+        }
+        continue;
+      }
+      const extra = {};
+      let kind = 'p';
+      if (tag === 'heading') kind = heading(el.getAttribute('level'));
+      else if (tag === 'list-item') {
+        kind = lists.get(el.getAttribute('list-id')) === 'ordered' ? 'number' : 'bullet';
+        extra.indent = Math.min(8, Math.max(0, +el.getAttribute('level') - 1 || 0));
+      } else if (tag === 'quote' || tag === 'code') kind = tag;
+      else if (tag === 'todo' || tag === 'checklist') {
+        kind = 'todo'; extra.checked = checked(el.getAttribute('checked') || value(el, 'checked'));
+      } else if (tag !== 'para') d.warnings.add('部分特殊内容可能未还原');
+      N.text(d, kind, xmlRuns(el), extra);
+      for (const a of el.querySelectorAll('attachment,image')) await N.media(d, xmlRef(a), value(a, 'file-name'));
+    }
+  };
+
+  const kids = node => node[5] || node.nodes || [];
+  const props = node => node[4] || node.data || {};
+  const type = node => node[6] || node.name || node.type || '';
+  const reference = p => p.u || p.url || p.hf || p.href || p.ri || p.resourceId || p.sr || p.source || '';
+  const media = /^(im|image|a|at|attachment|file|audio|video|hw|handwriting)$/;
+  function runsOf(node, style = {}) {
+    const href = reference(props(node));
+    if (href) style = { ...style, ...styleFor(type(node), href) };
+    const leaves = node[7] || node.leaves || (node.text != null || node[8] != null ? [node] : []);
+    const runs = leaves.map(leaf => {
+      const run = { text: String(leaf[8] ?? leaf.text ?? ''), ...style };
+      for (const mark of leaf[9] || leaf.marks || []) Object.assign(run, styleFor(mark[2] || mark.type, reference(props(mark))));
+      return run;
+    });
+    for (const child of kids(node)) if (!media.test(type(child))) runs.push(...runsOf(child, style));
+    return runs;
+  }
+  const plain = node => runsOf(node).map(r => r.text).join('');
+  async function jsonMedia(d, node) {
+    const p = props(node), name = string(p.fn || p.fileName || p.name);
+    const resource = p.re || p.resource || {};
+    const ref = string(reference(p)) || string(reference(resource)) || string(resource) || name;
+    await N.media(d, ref, name || plain(node), /^(im|image|hw|handwriting)$/.test(type(node)));
+  }
+  async function nestedMedia(d, node) {
+    for (const child of kids(node)) {
+      if (media.test(type(child))) await jsonMedia(d, child);
+      else await nestedMedia(d, child);
+    }
+  }
+  N.youdaoJSON = async (d, obj) => {
+    const root = obj.document || obj.value?.document || obj;
+    N.metadata(d, obj); N.metadata(d, props(root));
+    if (!Array.isArray(root[5] || root.nodes)) throw new Error('无法识别有道笔记 JSON 结构。');
+    if (typeof root[3] === 'string' || typeof root.id === 'string') d.note.guid = root[3] || root.id;
+    for (const node of kids(root)) {
+      const tag = type(node), p = props(node), extra = {};
+      if (media.test(tag)) { await jsonMedia(d, node); continue; }
+      if (tag === 'hr' || tag === 'horizontal-line') { N.block(d, 'divider'); continue; }
+      if (tag === 't' || tag === 'table') {
+        const rows = kids(node).map(r => kids(r).map(plain)).filter(r => r.length);
+        if (rows.length) N.block(d, 'table', { rows, header: true });
+        else d.warnings.add('表格无法完整还原，请核对原件');
+      } else if (tag === 'cd' || tag === 'code') {
+        N.text(d, 'code', [{ text: kids(node).map(plain).join('\n') || plain(node) }], { lang: string(p.la || p.language) });
+      } else {
+        let kind = 'p';
+        if (/^(h|heading)$/.test(tag)) kind = heading(p.l || p.level);
+        else if (/^(q|quote)$/.test(tag)) kind = 'quote';
+        else if (/^(td|todo)$/.test(tag) || p.lt === 'todo') { kind = 'todo'; extra.checked = checked(p.c ?? p.checked); }
+        else if (/^(l|ul|ol|list-item|ordered-list|unordered-list)$/.test(tag)) {
+          kind = p.lt === 'ordered' || tag === 'ol' || tag === 'ordered-list' ? 'number' : 'bullet';
+          extra.indent = Math.min(8, Math.max(0, Number(p.ll || p.level) - 1 || 0));
+        } else if (tag && !/^(p|paragraph|block|text|0)$/.test(tag)) d.warnings.add('部分特殊内容可能未还原');
+        N.text(d, kind, runsOf(node), extra);
+      }
+      await nestedMedia(d, node);
+    }
+  };
+
+  N.youdaoMD = async (d, text) => {
+    // Handle simple export front matter without evaluating YAML types or tags.
+    const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+    if (front) {
+      const meta = Object.create(null);
+      let key;
+      for (const line of front[1].split(/\r?\n/)) {
+        const kv = /^([\w-]+):\s*(.*)$/.exec(line);
+        if (kv) { key = kv[1]; meta[key] = unquote(kv[2]); }
+        else if (key === 'tags' && /^\s*-\s+/.test(line)) {
+          if (!Array.isArray(meta.tags)) meta.tags = [];
+          meta.tags.push(unquote(line.replace(/^\s*-\s+/, '')));
+        }
+      }
+      N.metadata(d, meta);
+      text = text.slice(front[0].length);
+    }
+    // Preserve fenced code verbatim. Inline file links and images become
+    // references to selected files, never external image URLs.
+    const buffer = [];
+    function flush() {
+      if (buffer.join('').trim()) for (const block of Zen.mdToBlocks(buffer.join('\n'))) {
+        if (block.kind !== 'image') d.blocks.push(block);
+        else d.warnings.add('图片路径无法识别，请核对原件');
+      }
+      buffer.length = 0;
+    }
+    let fence = false;
+    for (const line of text.split(/\r?\n/)) {
+      if (/^```/.test(line)) { fence = !fence; buffer.push(line); continue; }
+      if (fence) { buffer.push(line); continue; }
+      let last = 0;
+      for (const m of line.matchAll(/(!?)\[([^\]]*)\]\(([^)]+)\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+        const ref = (m[3] || m[4]).trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, '');
+        if (!m[1] && !m[4] && /^(https?:|mailto:|#)/i.test(ref)) continue;
+        buffer.push(line.slice(last, m.index)); flush();
+        await N.media(d, ref, m[2] || '', !!(m[1] || m[4]));
+        last = m.index + m[0].length;
+      }
+      buffer.push(line.slice(last));
+    }
+    flush();
+  };
+})();
+
+/* ==== src/34-note-files.js ==== */
+/* Virtual file trees for exported folders and ZIP-based Youdao YNT backups. */
+(function () {
+  const N = Zen.notes;
+  const limit = 128 * 1024 * 1024;
+  const legacy = /(?:^|\/)Notes\/[^/]+\/Content$/i;
+  const resource = /(?:^|\/)(?:attachments?|assets|resources?|images?|附件|图片|[^/]+[_ .-](?:files|resources))\//i;
+  const hidden = /(?:^|\/)(?:\.|~\$|__MACOSX\/)/;
+  const utf16 = new TextDecoder('utf-16le');
+  const key = path => path.normalize('NFC').toLowerCase();
+  const leaf = path => path.split('/').pop();
+  const bytesOf = async file => new Uint8Array(await file.arrayBuffer());
+  const isZip = b => b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4;
+  function decode(bytes) {
+    if (bytes[0] === 255 && bytes[1] === 254) return utf16.decode(bytes);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { return new TextDecoder('gb18030').decode(bytes); }
+  }
+  async function infoText(item) {
+    if (!item) return '';
+    const bytes = await bytesOf(item.file);
+    return utf16.decode(bytes.subarray(4)).replace(/\ufffd/g, '');
+  }
+  function childPath(dir, path) {
+    const parts = path.startsWith('/') || !dir ? [] : dir.split('/');
+    for (const part of path.split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') { if (!parts.length) return null; parts.pop(); }
+      else parts.push(part);
+    }
+    return parts.join('/');
+  }
+  // Avoid binding a resource to a same-named file in a different notebook.
+  function indexFiles(items) {
+    const exact = new Map(), names = new Map(), stems = new Map();
+    for (const item of items) {
+      for (const [index, id] of [[exact, key(item.path)], [names, key(leaf(item.path))], [stems, key(N.base(item.path))]])
+        index.set(id, index.has(id) ? null : item);
+    }
+    return { get: path => exact.get(key(path)), unique: name => names.get(key(name)), byId: id => stems.get(key(id)) };
+  }
+  function resolver(d, item, index, used) {
+    const dir = N.dir(item.path);
+    const attached = new Map();
+    return async (ref, label) => {
+      let path = ref.split(/[?#]/)[0];
+      try { path = decodeURIComponent(path); } catch {}
+      path = path.replace(/\\/g, '/').trim();
+      const name = leaf(path);
+      if (!name || /^(?:javascript|file|blob|data):/i.test(path)) return;
+      for (const alias of [path, name, key(name)]) if (d.aliases.has(alias)) return d.aliases.get(alias);
+      const remote = /^(https?:)?\/\//i.test(path);
+      if (remote && !/^(?:https?:)?\/\/(?:[\w-]+\.)*youdao\.com\//i.test(path)) return;
+      const internal = remote || /^(?:ynote|note|youdao|resource):/i.test(path);
+      const target = internal ? '' : childPath(dir, path);
+      let entry = target && index.get(target);
+      if (!entry && (internal || !path.includes('/'))) {
+        entry = index.unique(name);
+        if (!entry && internal && /^[\w-]{12,}$/.test(name)) entry = index.byId(name);
+        if (!entry && label && internal) entry = index.unique(label);
+      }
+      if (!entry || entry === item || hidden.test(entry.path)) return;
+      if (!attached.has(entry)) {
+        const title = internal && /\.\w{1,12}$/.test(label) ? label : leaf(entry.path);
+        const idx = N.attach(d, await bytesOf(entry.file), title, entry.file.type);
+        attached.set(entry, idx);
+        used.add(entry);
+      }
+      return attached.get(entry);
+    };
+  }
+  async function legacyData(d, item, index, resources, used, bytes) {
+    const parent = N.dir(item.path);
+    const info = index.get(parent + '/Info');
+    if (info) {
+      const raw = await infoText(info);
+      d.name = raw.split(/\.note\b|[\x00-\x1f]/i)[0].trim();
+      used.add(info);
+    }
+    for (const entry of resources || []) {
+      const resourceDir = N.dir(entry.path), id = leaf(resourceDir);
+      const meta = index.get(resourceDir + '/Info');
+      const raw = await infoText(meta);
+      const hash = raw.slice(0, 32).replace(/[\x00-\x1f]/g, '').trim();
+      const fields = raw.slice(32).split(/[\x00-\x1f/\\]+/).map(s => s.trim()).filter(Boolean);
+      const filename = fields.find(f => /\.[\w]{1,12}$/.test(f)) || fields[0] || id;
+      const idx = N.attach(d, await bytesOf(entry.file), filename);
+      for (const alias of [id, hash, filename].filter(Boolean)) {
+        d.aliases.set(alias, idx);
+        d.aliases.set(key(alias), idx);
+      }
+      used.add(entry);
+      if (meta) used.add(meta);
+    }
+    if (bytes.length < 5) throw new Error('备份中的 Content 文件为空或损坏。');
+    const raw = utf16.decode(bytes.subarray(4)).split('\0')[0].trim();
+    if (!/^[<{]/.test(raw)) throw new Error('无法识别此版本的有道备份，请导出 HTML 或 Markdown 文件夹。');
+    return raw;
+  }
+  async function parseNote(d, item, index, assets, used) {
+    const path = item.path;
+    const sidecar = index.get(path + '.json') || index.get(path.replace(/\.[^/.]+$/, '.meta.json'));
+    if (sidecar && sidecar !== item) {
+      try { N.metadata(d, JSON.parse(await sidecar.file.text())); used.add(sidecar); }
+      catch { d.warnings.add('元数据文件无法读取'); }
+    }
+    d.resolve = resolver(d, item, index, used);
+    let bytes = await bytesOf(item.file);
+    if (bytes[0] === 31 && bytes[1] === 139) bytes = await Zen.inflate(bytes, 'gzip', limit);
+    const old = legacy.test(path);
+    const text = old ? await legacyData(d, item, index, assets, used, bytes) : decode(bytes).trim();
+    if (!text || text.includes('\0')) throw new Error('正文为空或使用了不支持的编码。');
+    if (/\.(md|markdown)$/i.test(path)) await N.youdaoMD(d, text);
+    else if (text.startsWith('{')) {
+      const obj = JSON.parse(text);
+      if (Array.isArray(obj.docs)) throw new Error('工作区 JSON 请使用「导入文件」单独导入。');
+      N.metadata(d, obj);
+      if (typeof obj.content === 'string') {
+        if (/^\s*</.test(obj.content)) await N.html(d, obj.content);
+        else await N.youdaoMD(d, obj.content);
+      } else await N.youdaoJSON(d, obj);
+    } else if (/^(?:<\?xml[^>]*>\s*)?(?:<!doctype note[^>]*>\s*)?<note(?:\s|>)/i.test(text)) await N.youdaoXML(d, N.xml(text));
+    else if (text.startsWith('<') && !/\.xml$/i.test(path)) {
+      if (text.includes('id="zenoffice-data"')) throw new Error('工作区 HTML 请使用「导入文件」单独导入。');
+      await N.html(d, text);
+    } else throw new Error('无法识别此笔记，请选择有道导出的笔记、HTML 或 Markdown 文件。');
+    if (old && !d.name) d.name = leaf(N.dir(path));
+  }
+  N.folder = async function* (items, mode, notebook, archive, cancelled) {
+    const show = path => archive ? archive + '/' + path : path;
+    const index = indexFiles(items), used = new Set(), legacyAssets = new Map();
+    const candidates = [];
+    const exported = mode !== 'files' || !!archive;
+    for (const item of items) {
+      const path = item.path;
+      if (hidden.test(path)) continue;
+      const res = /^(.*(?:^|\/)Notes\/[^/]+)\/Resources\/[^/]+\/Content$/i.exec(path);
+      if (res) {
+        const k = key(res[1]);
+        if (!legacyAssets.has(k)) legacyAssets.set(k, []);
+        legacyAssets.get(k).push(item);
+      } else if (legacy.test(path) || /\.(note|ynote)$/i.test(path) ||
+          (exported && (mode === 'evernote' ? /\.html?$/i : /\.(html?|md|markdown|json|xml)$/i).test(path) && !resource.test(path) &&
+            !/\.(?:note|ynote|html?|md|markdown|meta)\.json$/i.test(path))) candidates.push(item);
+    }
+    for (const item of candidates) {
+      if (cancelled()) return;
+      const { path, file } = item, old = legacy.test(path);
+      const provider = mode === 'evernote' && /\.html?$/i.test(path) ? 'evernote' : 'youdao';
+      const d = N.draft(provider, show(path), notebook);
+      try {
+        if (!archive && /\.(note|ynote)$/i.test(path) && isZip(await bytesOf(file.slice(0, 4)))) {
+          yield* N.archive(item, 'youdao', notebook, cancelled);
+        } else {
+          await parseNote(d, item, index, legacyAssets.get(key(N.dir(path))), used);
+          const parent = old ? N.dir(N.dir(N.dir(path))) : N.dir(path);
+          if (old && !d.note.notebook) d.warnings.add('备份未注明笔记本，已按目录或备份名归类');
+          d.note.notebook ||= parent || N.base(archive) || N.providers[provider];
+          yield await N.finish(d, file.size, old ? show(path) + ' · ' + d.name : show(path));
+        }
+      } catch (e) { yield N.failure(show(path), e, file.size); }
+      used.add(item);
+    }
+    for (const item of items) {
+      if (cancelled()) return;
+      if (used.has(item) || hidden.test(item.path)) continue;
+      // A ZIP referenced by a note is itself an attachment. Open only standalone
+      // archives after references have been resolved, and never nest extraction.
+      if (!archive && /\.(zip|ynt)$/i.test(item.path) && !resource.test(item.path)) {
+        try { yield* N.archive(item, mode, notebook, cancelled); }
+        catch (e) { yield N.failure(item.path, e, item.file.size); }
+      } else if (exported) yield { path: show(item.path), size: item.file.size, notes: [], selected: false,
+        skip: '未关联到笔记，未导入。请检查附件路径或用「本地文件」导入。' };
+      else yield await Zen.migration.inspect(item);
+    }
+  };
+  N.archive = async function* ({ file, path }, mode, notebook, cancelled) {
+    if (file.size > limit) throw new Error('备份包超过 128 MB，请先解压并分批选择文件夹。');
+    const bytes = await bytesOf(file);
+    if (!isZip(bytes)) throw new Error('无法识别此备份格式。请先解压，或从有道导出 HTML、Markdown 和附件。');
+    const entries = await Zen.unzip(bytes, { bytes: limit, entries: 10000, cancelled });
+    const other = [];
+    let hasENEX = false;
+    for (const [name, data] of entries) {
+      if (cancelled()) return;
+      if (hidden.test(name)) continue;
+      const entry = new File([data], leaf(name));
+      if (/\.enex$/i.test(name)) {
+        hasENEX = true;
+        try { yield* N.enex({ file: entry, path: path + '/' + name }, notebook, cancelled); }
+        catch (e) { yield N.failure(path + '/' + name, e, entry.size); }
+      } else other.push({ path: name, file: entry });
+    }
+    if (mode === 'files' && /\.(ynt|ynote|note)$/i.test(path)) mode = 'youdao';
+    if (hasENEX && mode === 'files') mode = 'evernote';
+    if (other.length && mode === 'files' && !other.some(i => legacy.test(i.path) || /\.(note|ynote)$/i.test(i.path)))
+      throw new Error('未识别到原生笔记。导出的 HTML 或 Markdown 压缩包请选「有道云笔记」后导入。');
+    if (!hasENEX && !other.length) throw new Error('备份包里没有可读取的笔记。');
+    yield* N.folder(other, mode, notebook, path, cancelled);
+  };
+})();
+
+/* ==== src/35-note-view.js ==== */
+/* Local note metadata and attachment downloads. No automatic link previews. */
+(function () {
+  const N = Zen.notes, el = Zen.el;
+  const size = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.ceil(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  const date = s => {
+    const d = new Date(/^\d{10,13}$/.test(s) ? Number(s) * (s.length === 10 ? 1000 : 1) : s);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('zh-CN');
+  };
+  N.header = doc => {
+    const n = doc.note;
+    const header = el('section', { class: 'note-header', 'aria-label': '原笔记信息' });
+    const source = el('div', { class: 'note-source' }, el('button', {
+      title: '查看笔记本', onclick: () => Zen.library.select('book:' + n.notebook, doc.id),
+    }, Zen.icons.book(), n.notebook), el('span', null, N.providers[n.provider]));
+    if (n.updated || n.created) {
+      const dates = [n.created && '创建于 ' + date(n.created), n.updated && '更新于 ' + date(n.updated)].filter(Boolean);
+      source.append(el('time', { title: dates.join(' · ') }, dates.at(-1)));
+    }
+    if (typeof n.author === 'string' && n.author) source.append(el('span', null, n.author));
+    if (typeof n.sourceUrl === 'string' && /^https?:\/\//i.test(n.sourceUrl)) source.append(
+      el('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener noreferrer', title: n.sourceUrl }, '原文 ↗'));
+    header.append(source, el('h1', { class: 'note-heading' }, doc.name));
+    if (n.tags.length) header.append(el('div', { class: 'note-tags' }, n.tags.map(tag =>
+      el('button', { title: '按标签筛选', onclick: () => Zen.library.select('tag:' + tag, doc.id) }, '#' + tag))));
+    if (n.attachments.length) {
+      const files = el('details', { class: 'note-files', open: n.attachments.length <= 3 },
+        el('summary', null, '附件 · ' + n.attachments.length));
+      const list = el('div');
+      for (const file of n.attachments) {
+        const save = () => {
+          try {
+            const bytes = Zen.b64ToBytes(file.data);
+            if (bytes.length !== file.size) throw Error();
+            Zen.download(N.filename(file.name) || '附件', new Blob([bytes], { type: 'application/octet-stream' }));
+          } catch { Zen.toast('附件数据损坏，无法下载。'); }
+        };
+        list.append(el('button', { title: file.name, 'aria-label': '下载附件 ' + file.name, onclick: save },
+          Zen.svg('<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'),
+          el('span', null, file.name), el('small', null, size(file.size))));
+      }
+      files.append(list);
+      header.append(files);
+    }
+    return header;
   };
 })();
 
@@ -5234,6 +6062,7 @@ window.addEventListener('beforeunload', e => {
     /* ---------- render ---------- */
     function renderPage() {
       page.textContent = '';
+      if (doc.note) page.append(Zen.notes.header(doc));
       let numCounter = 0;
       for (const b of blocks()) {
         if (b.kind !== 'number') numCounter = 0;
@@ -5246,7 +6075,7 @@ window.addEventListener('beforeunload', e => {
         if (b.kind === 'image') {
           const cap = Zen.el('div', { class: 'cap', contenteditable: 'plaintext-only', 'data-ph': '图片说明' }, b.caption || '');
           cap.addEventListener('input', () => { b.caption = cap.textContent; Zen.markDirty(); });
-          wrap.append(Zen.el('img', { src: b.src || '' }), cap);
+          wrap.append(Zen.el('img', { src: Zen.notes.imageSource(doc, b) }), cap);
           page.append(wrap); continue;
         }
         if (b.kind === 'table') {
@@ -10490,6 +11319,8 @@ window.addEventListener('beforeunload', e => {
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
 
+  Zen.crc32 = crc32;
+
   async function deflateRaw(bytes) {
     if (typeof CompressionStream === 'undefined') return null;
     try {
@@ -10925,10 +11756,12 @@ window.addEventListener('beforeunload', e => {
         body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/>' +
           '<w:tblBorders><w:top w:val="single" w:sz="4" w:color="D1D5DB"/><w:left w:val="single" w:sz="4" w:color="D1D5DB"/><w:bottom w:val="single" w:sz="4" w:color="D1D5DB"/><w:right w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideH w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideV w:val="single" w:sz="4" w:color="D1D5DB"/></w:tblBorders></w:tblPr>' +
           rows + '</w:tbl><w:p/>');
-      } else if (b.kind === 'image' && b.src) {
-        let info = Zen.dataUrlBytes(b.src);
+      } else if (b.kind === 'image') {
+        const src = b.src || Zen.notes?.imageSource(doc, b);
+        if (!src) continue;
+        let info = Zen.dataUrlBytes(src);
         if (info) {
-          const dims = await imageInfo(b.src) || { w: 600, h: 400 };
+          const dims = await imageInfo(src) || { w: 600, h: 400 };
           // Store a broadly supported PNG for vector artwork and other browser image formats.
           if (info.ext === 'svg' || info.ext === 'bin') {
             if (!dims.im || !dims.w || !dims.h) continue;
@@ -11503,14 +12336,30 @@ window.addEventListener('beforeunload', e => {
 /* Minimal ZIP reader (counterpart to 80-zip.js) for OOXML import. */
 (function () {
   const dv = b => new DataView(b.buffer, b.byteOffset, b.byteLength);
-  async function inflateRaw(bytes) {
-    const ds = new DecompressionStream('deflate-raw');
-    const resp = new Response(new Blob([bytes]).stream().pipeThrough(ds));
-    return new Uint8Array(await resp.arrayBuffer());
-  }
+  Zen.inflate = async function (bytes, format, maxBytes = Infinity) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+    if (!Number.isFinite(maxBytes)) return new Uint8Array(await new Response(stream).arrayBuffer());
+    // Count actual output as it arrives, even for a false central directory size.
+    const reader = stream.getReader(), chunks = [];
+    let length = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > maxBytes) {
+        await reader.cancel();
+        throw new Error('解压后文件过大，请分批迁移。');
+      }
+      chunks.push(value);
+    }
+    const result = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; }
+    return result;
+  };
 
   /* bytes -> Map(name -> Uint8Array), read via the central directory. */
-  Zen.unzip = async function (bytes) {
+  Zen.unzip = async function (bytes, limits) {
     const d = dv(bytes);
     // locate End Of Central Directory (scan back over the max comment length)
     let eocd = -1;
@@ -11531,18 +12380,32 @@ window.addEventListener('beforeunload', e => {
         }
       }
     }
+    if (limits && count > limits.entries) throw new Error('备份包内文件过多，请分批迁移。');
+    let remaining = limits?.bytes ?? Infinity;
     const out = new Map();
     let p = cdOffset;
     const dec = new TextDecoder();
-    for (let i = 0; i < count && p + 46 <= bytes.length; i++) {
-      if (d.getUint32(p, true) !== 0x02014b50) break;
+    for (let i = 0; i < count; i++) {
+      if (limits?.cancelled?.()) throw new Error('已取消检查。');
+      if (p + 46 > bytes.length) throw new Error('ZIP 目录不完整。');
+      if (d.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP 目录损坏。');
+      const flags = d.getUint16(p + 8, true);
+      const crc = d.getUint32(p + 16, true);
       const method = d.getUint16(p + 10, true);
       let csize = d.getUint32(p + 20, true);
       const nameLen = d.getUint16(p + 28, true);
       const extraLen = d.getUint16(p + 30, true);
       const commentLen = d.getUint16(p + 32, true);
       let localOff = d.getUint32(p + 42, true);
-      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      const nameBytes = bytes.subarray(p + 46, p + 46 + nameLen);
+      let name = dec.decode(nameBytes);
+      if (limits) {
+        if ((flags & 1) || ![0, 8].includes(method)) throw new Error('备份包已加密或压缩方式不支持，请先在本机解压。');
+        if (!(flags & 0x800) && name.includes('\ufffd')) name = new TextDecoder('gb18030').decode(nameBytes);
+        name = name.replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+        if (/^(\/|[a-z]:)|(^|\/)\.\.(\/|$)|\0/i.test(name) || out.has(name))
+          throw new Error('备份包包含越界或重复路径。');
+      }
       // ZIP64 extra field for oversized entries
       if (csize === 0xFFFFFFFF || localOff === 0xFFFFFFFF) {
         let e = p + 46 + nameLen;
@@ -11563,13 +12426,20 @@ window.addEventListener('beforeunload', e => {
       p += 46 + nameLen + extraLen + commentLen;
       if (name.endsWith('/')) continue; // directory entry
       // read the local header to find where the data actually starts
-      if (d.getUint32(localOff, true) !== 0x04034b50) continue;
+      if (d.getUint32(localOff, true) !== 0x04034b50) {
+        if (limits) throw new Error('备份包缺少文件头。');
+        continue;
+      }
       const lNameLen = d.getUint16(localOff + 26, true);
       const lExtraLen = d.getUint16(localOff + 28, true);
       const start = localOff + 30 + lNameLen + lExtraLen;
       const raw = bytes.subarray(start, start + csize);
       try {
-        out.set(name, method === 8 ? await inflateRaw(raw) : raw.slice());
+        if (raw.length !== csize || (method === 0 && raw.length > remaining)) throw new Error('文件不完整或解压后过大。');
+        const data = method === 8 ? await Zen.inflate(raw, 'deflate-raw', remaining) : raw.slice();
+        if (limits && Zen.crc32(data) !== crc) throw new Error('文件校验失败。');
+        remaining -= data.length;
+        out.set(name, data);
       } catch (e) {
         throw new Error('could not decompress "' + name + '": ' + e.message);
       }
@@ -12865,7 +13735,11 @@ window.addEventListener('beforeunload', e => {
 
   Zen.exporters.md = async function (doc) {
     let md;
-    if (doc.type === 'doc') md = Zen.blocksToMd(doc.blocks);
+    if (doc.type === 'doc') {
+      const blocks = doc.note ? doc.blocks.map(b => b.kind === 'image' && Number.isInteger(b.attachment)
+        ? { ...b, src: doc.note.attachments[b.attachment]?.name } : b) : doc.blocks;
+      md = Zen.blocksToMd(blocks);
+    }
     else if (doc.type === 'slides') {
       md = (doc.slides || []).map((s, i) => {
         const texts = (s.elements || []).filter(e => e.kind === 'text').map(e => e.text);

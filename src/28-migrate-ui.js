@@ -27,20 +27,37 @@
     dialog.onkeydown = event => event.stopPropagation();
     document.body.append(dialog);
     dialog.showModal();
+    let mode = 'files';
+    const notebook = el('input', { type: 'text', 'aria-label': '统一指定笔记本', placeholder: '留空保留各自的笔记本', maxlength: 200 });
     let rows = [], scanning = false, done = false, filter = 'all';
     const choose = async folder => {
-      const picked = await Zen.pickFiles({ multiple: true, folder });
+      const accept = !folder && mode === 'evernote' ? '.enex,.zip,.html,.htm' : undefined;
+      const picked = await Zen.pickFiles({ multiple: true, folder, accept });
       if (picked.length && dialog.open) scan(migration.fileItems(picked));
     };
     function start() {
       rows = [];
       title.textContent = '批量迁移';
-      summary.textContent = '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。';
+      const sources = [
+        ['files', '本地文件', '把电脑上的文件或从其他应用导出的资料搬进小木箱。整个过程都在本机完成。', '把文件或文件夹拖到这里', 'Word、Excel、PowerPoint、PDF、图片、笔记等'],
+        ['evernote', 'Evernote', '从 Evernote 桌面端按笔记本导出 ENEX，导出时勾选标签。文件里缺少笔记本名时会使用文件名。', '把 ENEX 文件拖到这里', '可一次导入多个笔记本。使用 HTML 导出时，请选择含附件的文件夹'],
+        ['youdao', '有道云笔记', '选择本地备份，或把导出的笔记和附件放在同一个文件夹里一起迁移。缺少笔记本名时按所在目录归类。', '把有道备份或文件夹拖到这里', '支持 YNT、ZIP、NOTE、YNOTE 和导出的 Markdown、HTML'],
+      ];
+      const tabs = el('div', { class: 'migration-sources', role: 'group', 'aria-label': '迁移来源' });
+      for (const [id, label] of sources) {
+        const tab = button(label, () => {
+          if (mode !== id) { mode = id; notebook.value = ''; start(); body.querySelector('[aria-pressed=true]').focus(); }
+        }, 'subtle');
+        tab.setAttribute('aria-pressed', String(mode === id));
+        tabs.append(tab);
+      }
+      const [, , guide, drop, hint] = sources.find(s => s[0] === mode);
+      summary.textContent = guide;
       const buttons = el('div', { class: 'pick-buttons' }, button('选择文件', () => choose(false), 'primary'));
       if ('webkitdirectory' in document.createElement('input')) buttons.append(button('选择文件夹', () => choose(true)));
-      body.replaceChildren(el('div', { class: 'dropzone' },
-        Zen.icons.box(), el('b', null, '把文件或文件夹拖到这里'),
-        el('span', null, 'Word、Excel、PowerPoint、PDF、Markdown、CSV、图片等'), buttons));
+      body.replaceChildren(tabs, el('div', { class: 'dropzone' }, Zen.icons.box(), el('b', null, drop),
+        el('span', null, hint), buttons));
+      if (mode !== 'files') body.append(el('label', { class: 'book-choice' }, '统一指定笔记本', notebook));
       foot.replaceChildren(el('small', null, '确认后才写入工作区。保留来源相对路径，原文件不变。'));
     }
     async function scan(items) {
@@ -55,17 +72,18 @@
       foot.replaceChildren(button('取消检查', close));
       try {
         let tick = performance.now();
-        for await (const item of items) {
+        summary.textContent = '正在本机读取文件和附件…';
+        const scanned = Zen.notes.scan(items, mode, notebook.value.trim(), () => !dialog.open);
+        for await (const item of scanned) {
           if (!dialog.open) return;
           current.textContent = item.path;
-          summary.textContent = '已检查 ' + rows.length + (items.length ? ' / ' + items.length : '') + ' 份文件';
-          if (items.length) { progress.max = items.length; progress.value = rows.length; }
+          summary.textContent = '已检查 ' + (rows.length + 1) + ' 项';
           if (performance.now() - tick > 32) {
             await new Promise(resolve => setTimeout(resolve, 0));
             if (!dialog.open) return;
             tick = performance.now();
           }
-          rows.push(await migration.inspect(item));
+          rows.push(item);
         }
       } catch (err) {
         rows.push({ path: '读取目录', error: err.message, notes: [], selected: false });
@@ -81,6 +99,8 @@
     function report() {
       const records = rows.map(r => ({ source: r.path, bytes: r.size, result: outcome(r, done),
         target: r.selected ? r.target : null, sha256: r.doc?.importSource.sha256 || null,
+        ...(r.doc?.note ? { provider: r.doc.note.provider, notebook: r.doc.note.notebook, tags: r.doc.note.tags,
+          attachments: r.doc.note.attachments.map(({ name, size, mime }) => ({ name, size, mime })) } : {}),
         warnings: r.notes, detail: details(r, done) }));
       Zen.download('migration-report.json', new Blob([JSON.stringify({ completed: done, files: records }, null, 2)], { type: 'application/json' }));
     }
@@ -104,6 +124,9 @@
       title.textContent = done ? '迁移完成' : '核对迁移内容';
       summary.textContent = '共 ' + rows.length + ' 份 · ' + (done ? '已迁移 ' : '已选 ') + selected +
         ' · 跳过 ' + skipped + ' · 失败 ' + failed + (warnings ? ' · 需核对 ' + warnings : '');
+      const imported = rows.filter(r => r.selected && r.doc?.note).map(r => r.doc.note);
+      if (imported.length) summary.textContent += '　|　' + new Set(imported.map(n => n.notebook)).size + ' 个笔记本 · ' +
+        new Set(imported.flatMap(n => n.tags)).size + ' 个标签 · ' + imported.reduce((s, n) => s + n.attachments.length, 0) + ' 个附件';
       const controls = el('div', { class: 'review-tools' });
       if (done) controls.append(el('span', null, '请保存本地 HTML。关闭后可一次撤销整批迁移。'));
       else {
@@ -141,8 +164,12 @@
           body.querySelector('[data-row="' + index + '"]')?.focus({ preventScroll: true });
         };
         const note = details(row, done);
+        const info = row.doc?.note;
         list.append(el('label', { class: 'migration-row' }, done ? null : check,
-          el('span', { class: 'migration-file' }, el('b', null, row.path),
+          el('span', { class: 'migration-file' }, el('b', null, info ? row.doc.name : row.path),
+            info ? el('small', { class: 'book-preview' }, [info.notebook, ...info.tags.map(t => '#' + t),
+              info.attachments.length + ' 个附件'].join(' · ')) : null,
+            info ? el('small', null, Zen.notes.providers[info.provider] + ' · ' + row.doc.importSource.path) : null,
             el('small', null, [fmt(row.size || 0), note].filter(Boolean).join(' · '))),
           el('span', { class: 'migration-flag ' + (row.error ? 'bad' : !row.selected ? 'skip' : row.notes.length ? 'warn' : '') }, outcome(row, done))));
       }

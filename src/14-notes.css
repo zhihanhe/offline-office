@@ -1,0 +1,29 @@
+/* Source selection and the note filing details above an editable page. */
+.migration-sources { display: flex; gap: 3px; padding: 4px; margin: 0 0 14px; border-radius: 10px; background: var(--bg); }
+.migration-sources .btn { justify-content: center; flex: 1; font-size: 14px; color: var(--ink-2); }
+.migration-sources .btn[aria-pressed=true] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 4px #45260e1a; font-weight: 650; }
+.book-choice { display: flex; gap: 12px; align-items: center; font-size: 13px; margin: 15px 0 0; }
+.book-choice input { min-width: 0; flex: 1; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 7px; padding: 8px 10px; }
+.migration .book-preview { color: var(--accent); }
+.note-header { border-bottom: 1px solid var(--line); margin: 0 0 20px; padding: 0 0 18px; line-height: 1.55; overflow-wrap: anywhere; }
+.note-source, .note-tags, .note-files > div, .note-header button { display: flex; align-items: center; gap: 7px; }
+.note-source, .note-tags, .note-files > div { flex-wrap: wrap; }
+.note-header svg { width: 16px; height: 16px; flex: none; }
+.note-source { color: var(--ink-2); gap: 6px 14px; font-size: 12px; }
+.note-source button, .note-source a { color: var(--accent); font-size: 13px; font-weight: 560; text-align: left; }
+.note-source button:hover, .note-source a:hover { text-decoration: underline; }
+.note-heading { font-size: clamp(23px,4cqw,30px); font-weight: 700; margin: 10px 0 0; letter-spacing: .01em; line-height: 1.4; }
+.note-tags { margin-top: 12px; }
+.note-tags button { border-radius: 6px; padding: 3px 9px; color: var(--accent); background: var(--sel); font-size: 12px; }
+.note-files { margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+.note-files summary { cursor: pointer; width: fit-content; font-weight: 550; }
+.note-files > div { margin-top: 8px; }
+.note-files button { border-radius: 8px; border: 1px solid var(--line); min-width: 0; max-width: 100%; padding: 8px 11px; background: var(--paper); color: var(--ink); }
+.note-files span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.note-files small { flex: none; color: var(--ink-2); font-size: 11px; }
+.note-tags button:hover, .note-files button:hover { color: var(--accent); background: var(--hover); }
+@media (max-width: 520px) {
+  .migration-sources .btn { padding-inline: 3px; }
+  .book-choice { gap: 6px; font-size: 12px; }
+  .migration .dropzone { padding: 22px 10px; }
+}

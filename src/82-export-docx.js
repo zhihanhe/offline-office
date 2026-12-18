@@ -91,10 +91,12 @@
         body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/>' +
           '<w:tblBorders><w:top w:val="single" w:sz="4" w:color="D1D5DB"/><w:left w:val="single" w:sz="4" w:color="D1D5DB"/><w:bottom w:val="single" w:sz="4" w:color="D1D5DB"/><w:right w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideH w:val="single" w:sz="4" w:color="D1D5DB"/><w:insideV w:val="single" w:sz="4" w:color="D1D5DB"/></w:tblBorders></w:tblPr>' +
           rows + '</w:tbl><w:p/>');
-      } else if (b.kind === 'image' && b.src) {
-        let info = Zen.dataUrlBytes(b.src);
+      } else if (b.kind === 'image') {
+        const src = b.src || Zen.notes?.imageSource(doc, b);
+        if (!src) continue;
+        let info = Zen.dataUrlBytes(src);
         if (info) {
-          const dims = await imageInfo(b.src) || { w: 600, h: 400 };
+          const dims = await imageInfo(src) || { w: 600, h: 400 };
           // Store a broadly supported PNG for vector artwork and other browser image formats.
           if (info.ext === 'svg' || info.ext === 'bin') {
             if (!dims.im || !dims.w || !dims.h) continue;

@@ -303,7 +303,11 @@
 
   Zen.exporters.md = async function (doc) {
     let md;
-    if (doc.type === 'doc') md = Zen.blocksToMd(doc.blocks);
+    if (doc.type === 'doc') {
+      const blocks = doc.note ? doc.blocks.map(b => b.kind === 'image' && Number.isInteger(b.attachment)
+        ? { ...b, src: doc.note.attachments[b.attachment]?.name } : b) : doc.blocks;
+      md = Zen.blocksToMd(blocks);
+    }
     else if (doc.type === 'slides') {
       md = (doc.slides || []).map((s, i) => {
         const texts = (s.elements || []).filter(e => e.kind === 'text').map(e => e.text);

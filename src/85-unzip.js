@@ -1,14 +1,30 @@
 /* Minimal ZIP reader (counterpart to 80-zip.js) for OOXML import. */
 (function () {
   const dv = b => new DataView(b.buffer, b.byteOffset, b.byteLength);
-  async function inflateRaw(bytes) {
-    const ds = new DecompressionStream('deflate-raw');
-    const resp = new Response(new Blob([bytes]).stream().pipeThrough(ds));
-    return new Uint8Array(await resp.arrayBuffer());
-  }
+  Zen.inflate = async function (bytes, format, maxBytes = Infinity) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+    if (!Number.isFinite(maxBytes)) return new Uint8Array(await new Response(stream).arrayBuffer());
+    // Count actual output as it arrives, even for a false central directory size.
+    const reader = stream.getReader(), chunks = [];
+    let length = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > maxBytes) {
+        await reader.cancel();
+        throw new Error('解压后文件过大，请分批迁移。');
+      }
+      chunks.push(value);
+    }
+    const result = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; }
+    return result;
+  };
 
   /* bytes -> Map(name -> Uint8Array), read via the central directory. */
-  Zen.unzip = async function (bytes) {
+  Zen.unzip = async function (bytes, limits) {
     const d = dv(bytes);
     // locate End Of Central Directory (scan back over the max comment length)
     let eocd = -1;
@@ -29,18 +45,32 @@
         }
       }
     }
+    if (limits && count > limits.entries) throw new Error('备份包内文件过多，请分批迁移。');
+    let remaining = limits?.bytes ?? Infinity;
     const out = new Map();
     let p = cdOffset;
     const dec = new TextDecoder();
-    for (let i = 0; i < count && p + 46 <= bytes.length; i++) {
-      if (d.getUint32(p, true) !== 0x02014b50) break;
+    for (let i = 0; i < count; i++) {
+      if (limits?.cancelled?.()) throw new Error('已取消检查。');
+      if (p + 46 > bytes.length) throw new Error('ZIP 目录不完整。');
+      if (d.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP 目录损坏。');
+      const flags = d.getUint16(p + 8, true);
+      const crc = d.getUint32(p + 16, true);
       const method = d.getUint16(p + 10, true);
       let csize = d.getUint32(p + 20, true);
       const nameLen = d.getUint16(p + 28, true);
       const extraLen = d.getUint16(p + 30, true);
       const commentLen = d.getUint16(p + 32, true);
       let localOff = d.getUint32(p + 42, true);
-      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      const nameBytes = bytes.subarray(p + 46, p + 46 + nameLen);
+      let name = dec.decode(nameBytes);
+      if (limits) {
+        if ((flags & 1) || ![0, 8].includes(method)) throw new Error('备份包已加密或压缩方式不支持，请先在本机解压。');
+        if (!(flags & 0x800) && name.includes('\ufffd')) name = new TextDecoder('gb18030').decode(nameBytes);
+        name = name.replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+        if (/^(\/|[a-z]:)|(^|\/)\.\.(\/|$)|\0/i.test(name) || out.has(name))
+          throw new Error('备份包包含越界或重复路径。');
+      }
       // ZIP64 extra field for oversized entries
       if (csize === 0xFFFFFFFF || localOff === 0xFFFFFFFF) {
         let e = p + 46 + nameLen;
@@ -61,13 +91,20 @@
       p += 46 + nameLen + extraLen + commentLen;
       if (name.endsWith('/')) continue; // directory entry
       // read the local header to find where the data actually starts
-      if (d.getUint32(localOff, true) !== 0x04034b50) continue;
+      if (d.getUint32(localOff, true) !== 0x04034b50) {
+        if (limits) throw new Error('备份包缺少文件头。');
+        continue;
+      }
       const lNameLen = d.getUint16(localOff + 26, true);
       const lExtraLen = d.getUint16(localOff + 28, true);
       const start = localOff + 30 + lNameLen + lExtraLen;
       const raw = bytes.subarray(start, start + csize);
       try {
-        out.set(name, method === 8 ? await inflateRaw(raw) : raw.slice());
+        if (raw.length !== csize || (method === 0 && raw.length > remaining)) throw new Error('文件不完整或解压后过大。');
+        const data = method === 8 ? await Zen.inflate(raw, 'deflate-raw', remaining) : raw.slice();
+        if (limits && Zen.crc32(data) !== crc) throw new Error('文件校验失败。');
+        remaining -= data.length;
+        out.set(name, data);
       } catch (e) {
         throw new Error('could not decompress "' + name + '": ' + e.message);
       }

@@ -149,6 +149,7 @@
     /* ---------- render ---------- */
     function renderPage() {
       page.textContent = '';
+      if (doc.note) page.append(Zen.notes.header(doc));
       let numCounter = 0;
       for (const b of blocks()) {
         if (b.kind !== 'number') numCounter = 0;
@@ -161,7 +162,7 @@
         if (b.kind === 'image') {
           const cap = Zen.el('div', { class: 'cap', contenteditable: 'plaintext-only', 'data-ph': '图片说明' }, b.caption || '');
           cap.addEventListener('input', () => { b.caption = cap.textContent; Zen.markDirty(); });
-          wrap.append(Zen.el('img', { src: b.src || '' }), cap);
+          wrap.append(Zen.el('img', { src: Zen.notes.imageSource(doc, b) }), cap);
           page.append(wrap); continue;
         }
         if (b.kind === 'table') {

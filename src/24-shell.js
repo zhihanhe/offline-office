@@ -9,7 +9,7 @@
     return doc;
   };
 
-  const EXT_ACCEPT = '.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
+  const EXT_ACCEPT = '.enex,.ynt,.note,.ynote,.zip,.pptx,.docx,.xlsx,.pdf,.csv,.tsv,.md,.markdown,.txt,.json,.html,.htm,image/*';
   const record = v => v && typeof v === 'object' && !Array.isArray(v);
   const blockValid = b => record(b) &&
     (b.runs == null || (Array.isArray(b.runs) && b.runs.every(record))) &&
@@ -33,6 +33,7 @@
         (d.type === 'pdf' && typeof d.data === 'string' && d.data.length &&
           (!d.annotations || (Array.isArray(d.annotations) && d.annotations.every(record))))
       )) throw new Error('文档类型或内容无效，未导入。');
+      if (d.note != null && (d.type !== 'doc' || !Zen.notes.valid(d.note))) throw new Error('笔记元数据或附件无效。');
       if (!d.id) d.id = Zen.uid('d');
       if (typeof d.id !== 'string' || ids.has(d.id)) throw new Error('文档 ID 无效或重复。');
       ids.add(d.id);
@@ -42,6 +43,7 @@
   };
 
   Zen.parseFile = async function (file, sourcePath = file.name) {
+    if (Zen.notes.native(file.name)) return { noteFile: file };
     const ext = file.name.split('.').pop().toLowerCase();
     const bytes = new Uint8Array(await file.arrayBuffer());
     const name = file.name.replace(/\.[^.]+$/, '');
@@ -83,7 +85,8 @@
     Zen.toast('已恢复工作区，可撤销。请保存本地 HTML 文件。');
   };
 
-  Zen.acceptImport = function ({ workspace, doc, report }) {
+  Zen.acceptImport = function ({ workspace, doc, report, noteFile }) {
+    if (noteFile) return Zen.openMigration([noteFile]);
     if (workspace) {
       const count = workspace.docs.length;
       const actions = [{ label: '取消' }, { label: '替换工作区', onclick: close => {
@@ -155,7 +158,12 @@
         class: 'doc-name', contenteditable: 'plaintext-only', spellcheck: 'false',
         onblur: () => {
           const name = nm.textContent.trim() || doc.name;
-          if (name !== doc.name) { doc.name = name; Zen.markDirty(); }
+          if (name !== doc.name) {
+            doc.name = name;
+            const heading = document.querySelector('.note-heading');
+            if (heading) heading.textContent = name;
+            Zen.markDirty();
+          }
           nm.textContent = name;
         },
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } },

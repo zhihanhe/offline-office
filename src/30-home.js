@@ -7,6 +7,8 @@
   icons.grid = () => Zen.svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>');
   icons.search = () => Zen.svg('<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>');
   icons.folder = () => svg('M3 5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18');
+  icons.book = () => svg('M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 1 0 0 4h12v-4M9 3v14');
+  icons.tag = () => Zen.svg('<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>');
   icons.migrate = () => svg('M3 7V5a1 1 0 0 1 1-1h5l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1v-2M2 13h12m-4-4 4 4-4 4');
   icons.star = () => svg('m12 2 3 6.3 7 .9-5 4.9 1.2 7L12 18l-6.2 3.1 1.2-7-5-4.9 7-.9Z');
   icons.all = () => svg('M7 2h9l5 5v11H7z M16 2v5h5M3 6v16h14');
@@ -23,8 +25,14 @@
   function matches(doc) {
     const f = state.filter;
     if (!(f === 'all' || f === doc.type || (f === 'star' && isStar(doc)) ||
+      (f.startsWith('book:') && doc.note?.notebook === f.slice(5)) ||
+      (f.startsWith('tag:') && doc.note?.tags.includes(f.slice(4))) ||
       (f === 'migrate' && pathOf(doc)) || (f.startsWith('folder:') && folderOf(doc) === f.slice(7)))) return false;
-    return (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(state.query.trim().toLowerCase());
+    const q = state.query.trim().toLowerCase(), n = doc.note;
+    if (!q || (doc.name + '\n' + pathOf(doc)).toLowerCase().includes(q)) return true;
+    if (!n) return false;
+    return [n.notebook, Zen.notes.providers[n.provider], ...n.tags.map(t => '#' + t), ...n.attachments.map(a => a.name)]
+      .some(s => s.toLowerCase().includes(q)) || doc.blocks.some(b => b.text?.toLowerCase().includes(q));
   }
   function filtered() {
     const docs = Zen.state.ws.docs.filter(matches);
@@ -32,15 +40,16 @@
     if (state.sort === 'type') docs.sort((a, b) => a.type.localeCompare(b.type) || byName.compare(a.name, b.name));
     return docs;
   }
-  function select(filter) {
+  function select(filter, id) {
     state.filter = filter;
     state.query = '';
     state.focus = state.reading = false;
-    Zen.state.view = { name: 'home' };
+    Zen.state.view = id ? { name: 'doc', id } : { name: 'home' };
     Zen.render();
     Zen.saveSession();
   }
   function snippet(doc) {
+    if (doc.note) return [doc.note.notebook, ...doc.note.tags.map(t => '#' + t)].join(' · ');
     const folder = folderOf(doc);
     if (folder) return folder;
     switch (doc.type) {
@@ -57,7 +66,9 @@
       default: return pathOf(doc) || 'PDF 阅读与批注';
     }
   }
+  const description = d => (d.note ? '笔记' : types[d.type]) + ' · ' + meta(d);
   function meta(doc) {
+    if (doc.note) return Zen.notes.providers[doc.note.provider] + (doc.note.attachments.length ? ' · ' + doc.note.attachments.length + ' 个附件' : '');
     if (doc.type === 'doc') return doc.blocks.length + ' 个内容块';
     if (doc.type === 'sheet') return doc.sheets.length + ' 个工作表';
     if (doc.type === 'slides') return doc.slides.length + ' 张幻灯片';
@@ -70,6 +81,7 @@
     Zen.render();
   }
   Zen.library = {
+    select,
     refresh() {},
     scroll() { return {}; },
     reset() { Object.assign(state, { filter: 'all', query: '', reading: false, focus: false }); },
@@ -185,8 +197,19 @@
     migrate.append(svg('m9 6 6 6-6 6'));
     nav.append(migrate);
     tree.append(view('all', 'all', ws.docs.length), view('star', 'star', count(isStar)),
-      item('模板库', 'grid', Zen.templateGallery),
-      el('h3', null, '文件类型'));
+      item('模板库', 'grid', Zen.templateGallery));
+    const notebooks = new Map(), tags = new Map();
+    for (const { note } of ws.docs) if (note) {
+      notebooks.set(note.notebook, (notebooks.get(note.notebook) || 0) + 1);
+      for (const t of note.tags) tags.set(t, (tags.get(t) || 0) + 1);
+    }
+    for (const [items, label, icon] of [[notebooks, '笔记本', 'book'], [tags, '标签', 'tag']]) {
+      if (!items.size) continue;
+      tree.append(el('h3', null, label));
+      for (const [name, n] of [...items].sort((a, b) => byName.compare(a[0], b[0])))
+        tree.append(view(icon + ':' + name, icon, n, name));
+    }
+    tree.append(el('h3', null, '文件类型'));
     for (const type in types) tree.append(view(type, type, count(d => d.type === type)));
     tree.append(el('h3', null, '导入与存储'), view('migrate', 'folder', count(pathOf)),
       item('S3 对象存储', 'cloud', Zen.openS3));
@@ -214,13 +237,14 @@
 
     const countLabel = el('span', { class: 'file-count' });
     const list = el('div', { class: 'doc-list' });
-    const query = el('input', { type: 'search', placeholder: '搜索文件名或路径', value: state.query, 'aria-label': '搜索文件名或路径',
+    const searchLabel = notebooks.size ? '搜索文件、笔记、标签或附件' : '搜索文件名或路径';
+    const query = el('input', { type: 'search', placeholder: searchLabel, value: state.query, 'aria-label': searchLabel,
       oninput: () => { state.query = query.value; list.scrollTop = 0; draw(); } });
     const sort = el('button', { class: 'btn subtle', 'data-menu-btn': '1', title: '排序', 'aria-label': '排序' }, icons.sort());
     sort.onclick = () => Zen.showMenu(sort, [['default', '工作区顺序'], ['name', '按名称'], ['type', '按类型']].map(([id, label]) => ({
       label: label + (state.sort === id ? ' ✓' : ''), onclick: () => { state.sort = id; draw(); },
     })));
-    const heading = labels[state.filter] || state.filter.slice(7);
+    const heading = labels[state.filter] || state.filter.slice(state.filter.indexOf(':') + 1);
     library.append(el('header', null,
       el('button', { class: 'btn nav-toggle', 'aria-label': '展开导航', onclick: () => app.classList.add('nav-open') }, icons.box(), icons.panel()),
       el('h1', { title: heading }, heading), countLabel,
@@ -255,7 +279,7 @@
               el('b', { class: 'nm' }, doc.name), isStar(doc) ? icons.star() : null,
               Zen.changedDocs?.has(doc.id) ? el('span', { class: 'change-dot', title: '文件有改动' }) : null),
             el('span', { class: 'snippet' }, snippet(doc)),
-            el('span', { class: 'meta' }, types[doc.type] + ' · ' + meta(doc))),
+            el('span', { class: 'meta' }, description(doc))),
           el('span', { class: 'menu-wrap' }, more)));
       }
       list.scrollTop = scroll;
@@ -273,7 +297,7 @@
       if (row && row.querySelector('.nm').textContent !== current.name) { draw(); return; }
       if (!row) { if (matches(current)) draw(); return; }
       row.querySelector('.snippet').textContent = snippet(current);
-      row.querySelector('.meta').textContent = types[current.type] + ' · ' + meta(current);
+      row.querySelector('.meta').textContent = description(current);
     };
     return editor;
   };

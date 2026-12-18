@@ -19,6 +19,11 @@ src/27-migration.js
 src/28-migrate-ui.js
 src/29-site-preview.js
 src/30-home.js
+src/31-notes.js
+src/32-enex.js
+src/33-youdao.js
+src/34-note-files.js
+src/35-note-view.js
 src/40-slides.js
 src/41-slides-extras.js
 src/42-slides-paint.js
@@ -61,6 +66,7 @@ src/90-boot.js
   [ -f src/11-styles-v2.css ] && cat src/11-styles-v2.css
   cat src/12-workspace.css
   cat src/13-library.css
+  cat src/14-notes.css
   printf '</style>\n'
   printf '</head>\n<body>\n<div id="app"></div>\n<script>\n'
   for f in $JS_FILES; do

@@ -16,6 +16,8 @@
     return (c ^ 0xFFFFFFFF) >>> 0;
   }
 
+  Zen.crc32 = crc32;
+
   async function deflateRaw(bytes) {
     if (typeof CompressionStream === 'undefined') return null;
     try {
